@@ -1,0 +1,188 @@
+import { useEffect, useState } from 'react';
+import { SlidersHorizontal, Table2, X } from 'lucide-react';
+import { MathInspectorPanel } from './components/MathInspectorPanel';
+import { RobotConfigPanel } from './components/RobotConfigPanel';
+import { Viewport3D } from './components/Viewport3D';
+import { useLabStore } from './store/useLabStore';
+
+export default function App() {
+  const robotId = useLabStore((s) => s.robotId);
+  const leftPanelOpen = useLabStore((s) => s.leftPanelOpen);
+  const rightPanelOpen = useLabStore((s) => s.rightPanelOpen);
+  const guideSectionOpen = useLabStore((s) => s.guideSectionOpen);
+  const statusMessage = useLabStore((s) => s.statusMessage);
+
+  const selectRobot = useLabStore((s) => s.selectRobot);
+  const setRightPanelOpen = useLabStore((s) => s.setRightPanelOpen);
+  const setGuideSectionOpen = useLabStore((s) => s.setGuideSectionOpen);
+  const resetHome = useLabStore((s) => s.resetHome);
+  const clearStatusMessage = useLabStore((s) => s.clearStatusMessage);
+
+  // Mobile/tablet slide-over drawers (< lg) preserving full-screen 3D viewport
+  const [mobileDrawer, setMobileDrawer] = useState<'none' | 'left' | 'right'>('none');
+
+  useEffect(() => {
+    if (!statusMessage) return;
+    const timer = window.setTimeout(() => clearStatusMessage(), 3500);
+    return () => window.clearTimeout(timer);
+  }, [statusMessage, clearStatusMessage]);
+
+  const navItems: Array<{ label: string; active: boolean; onClick: () => void }> = [
+    {
+      label: 'Planar 2R',
+      active: robotId === 'planar-2r',
+      onClick: () => selectRobot('planar-2r'),
+    },
+    {
+      label: 'RRP Spherical',
+      active: robotId === 'rrp-spherical',
+      onClick: () => selectRobot('rrp-spherical'),
+    },
+    {
+      label: 'RPP Cylindrical',
+      active: robotId === 'rpp-cylindrical',
+      onClick: () => selectRobot('rpp-cylindrical'),
+    },
+    {
+      label: 'Concept Guide',
+      active: guideSectionOpen,
+      onClick: () => {
+        setRightPanelOpen(true);
+        setGuideSectionOpen(!guideSectionOpen);
+      },
+    },
+  ];
+
+  return (
+    <div className="h-screen w-screen bg-[#080B11] text-[#E6ECF5] flex flex-col overflow-hidden">
+      {/* Compact 3-Zone Top Bar Contract: [Brand] — [4 single-line nav links] — [1 primary action] */}
+      <header className="h-12 shrink-0 flex items-center justify-between gap-8 px-5 bg-[#0A0E16] border-b border-slate-800/90">
+        <a
+          href="#manipulator-studio"
+          onClick={(e) => {
+            e.preventDefault();
+            selectRobot('planar-2r');
+          }}
+          className="font-display text-[15px] font-semibold tracking-tight text-slate-100 whitespace-nowrap shrink-0"
+        >
+          Robotics Lab
+        </a>
+
+        <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium">
+          {navItems.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              onClick={item.onClick}
+              className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
+                item.active
+                  ? 'text-cyan-300 border-cyan-400'
+                  : 'text-slate-400 hover:text-slate-100 border-transparent'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="flex items-center shrink-0">
+          <button
+            type="button"
+            onClick={resetHome}
+            className="px-3.5 py-1.5 text-xs font-medium text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Reset Home
+          </button>
+        </div>
+      </header>
+
+      {/* Main Full-Screen Hero-First Three-Panel Engineering Workspace */}
+      <main className="flex-1 min-h-0 flex overflow-hidden relative">
+        {/* Desktop Left Collapsible Panel */}
+        {leftPanelOpen && (
+          <div className="hidden lg:flex h-full shrink-0">
+            <RobotConfigPanel />
+          </div>
+        )}
+
+        {/* Central 3D Manipulator Viewport (~60-68% desktop width, 100% when collapsed) */}
+        <section
+          aria-label="3D Manipulator Simulation Viewport"
+          className="flex-1 min-w-0 h-full relative"
+        >
+          <Viewport3D />
+
+          {/* Compact Mobile/Tablet Drawer Triggers (< lg only) */}
+          <div className="lg:hidden absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMobileDrawer('left')}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-200 bg-[#111622] border border-slate-700 rounded-md cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Robot</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileDrawer('right')}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-200 bg-[#111622] border border-slate-700 rounded-md cursor-pointer"
+            >
+              <Table2 className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Math & Axes</span>
+            </button>
+          </div>
+        </section>
+
+        {/* Desktop Right Collapsible Panel */}
+        {rightPanelOpen && (
+          <div className="hidden lg:flex h-full shrink-0">
+            <MathInspectorPanel />
+          </div>
+        )}
+
+        {/* Mobile/Tablet Slide-Over Drawers (< lg) */}
+        {mobileDrawer !== 'none' && (
+          <div className="lg:hidden fixed inset-0 z-40 flex">
+            <div
+              className="fixed inset-0 bg-black/60"
+              onClick={() => setMobileDrawer('none')}
+            />
+            <div
+              className={`relative z-50 h-full w-[310px] max-w-[88vw] bg-[#0D111A] flex flex-col shadow-2xl ${
+                mobileDrawer === 'right' ? 'ml-auto' : ''
+              }`}
+            >
+              <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-800 bg-[#0A0E16]">
+                <span className="text-xs font-semibold text-slate-200">
+                  {mobileDrawer === 'left' ? 'Robot Configuration' : 'Mathematical Inspector'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawer('none')}
+                  aria-label="Close drawer"
+                  className="p-1 text-slate-400 hover:text-slate-100 rounded cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-hidden">
+                {mobileDrawer === 'left' ? <RobotConfigPanel /> : <MathInspectorPanel />}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Transient status confirmation */}
+        {statusMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-4 right-4 z-40 max-w-sm px-3.5 py-2 text-xs text-slate-100 bg-[#131C2B] border border-cyan-500/45 rounded-md shadow-lg"
+          >
+            {statusMessage}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

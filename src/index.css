@@ -1,0 +1,114 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  html, body {
+    font-family: var(--font-sans);
+    background-color: #080B11;
+    color: #E6ECF5;
+    letter-spacing: 0.01em;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Precision engineering range inputs */
+input[type="range"].eng-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: #1E2736;
+  outline: none;
+}
+
+input[type="range"].eng-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: #06B6D4;
+  border: 1px solid #67E8F9;
+  cursor: pointer;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease;
+}
+
+input[type="range"].eng-slider::-webkit-slider-thumb:hover {
+  background: #22D3EE;
+  transform: scale(1.12);
+}
+
+input[type="range"].eng-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: #06B6D4;
+  border: 1px solid #67E8F9;
+  cursor: pointer;
+}
+
+input[type="range"].eng-slider-amber::-webkit-slider-thumb {
+  background: #F59E0B;
+  border: 1px solid #FDE68A;
+}
+
+input[type="range"].eng-slider-amber::-moz-range-thumb {
+  background: #F59E0B;
+  border: 1px solid #FDE68A;
+}
+
+/* Subtle dark scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B0F17;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #232F42;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334560;
+}
+
+/* KaTeX legibility on dark surfaces */
+.katex {
+  color: #E6ECF5;
+  font-size: 0.96em;
+}
+
+.katex-display {
+  margin: 0.5rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
