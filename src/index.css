@@ -103,17 +103,50 @@ input[type="range"].eng-slider-amber::-moz-range-thumb {
   background: #334560;
 }
 
-/* KaTeX legibility on dark surfaces */
+/* Textbook-grade KaTeX mathematical typography on dark surfaces */
 .katex {
   color: #E6ECF5;
-  font-size: 0.96em;
+  font-size: 1.03em;
+  line-height: 1.48;
+  letter-spacing: 0.01em;
+  vertical-align: -0.04em;
+  text-rendering: geometricPrecision;
 }
 
 .katex-display {
-  margin: 0.5rem 0;
+  margin: 0.65rem 0;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.25rem 0;
+  padding: 0.45rem 0.35rem;
+  scrollbar-width: thin;
+}
+
+.katex-display > .katex {
+  font-size: 1.06em;
+  line-height: 1.55;
+  display: inline-block;
+  min-width: max-content;
+}
+
+.katex .mfrac .frac-line {
+  border-bottom-width: 0.06em;
+  border-color: currentColor;
+}
+
+.katex .msupsub {
+  font-size: 0.78em;
+}
+
+.eq-card .katex-display {
+  margin: 0.35rem 0;
+}
+
+.eq-compact .katex {
+  font-size: 0.96em;
+}
+
+.eq-compact .katex-display > .katex {
+  font-size: 0.98em;
 }
 
 @media (prefers-reduced-motion: reduce) {

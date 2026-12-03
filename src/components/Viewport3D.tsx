@@ -18,6 +18,7 @@ import { analyzeJacobian, JacobianAnalysis, sampleWorkspacePoints } from '../mat
 import { Mat4, mat4FromRAndP, rpyToMat3, validateSE3, Vec3 } from '../math/matrix';
 import { ROBOT_PRESETS } from '../math/robots';
 import { CameraPreset, useLabStore } from '../store/useLabStore';
+import { createMobileRobotViewportController } from './ViewportMobileRobot3D';
 import { createMultiRobotViewportController } from './ViewportMultiRobot3D';
 import { createEngineeringOverlays } from './ViewportOverlays3D';
 
@@ -838,6 +839,26 @@ export function Viewport3D() {
   const graspPlanResult = useLabStore((s) => s.graspPlanResult);
   const activeInspectorTab = useLabStore((s) => s.activeInspectorTab);
 
+  // Mobile Robotics state
+  const mobileModeEnabled = useLabStore((s) => s.mobileModeEnabled);
+  const mobileRobotParams = useLabStore((s) => s.mobileRobotParams);
+  const mobilePose = useLabStore((s) => s.mobilePose);
+  const mobileWheelAngleL = useLabStore((s) => s.mobileWheelAngleL);
+  const mobileWheelAngleR = useLabStore((s) => s.mobileWheelAngleR);
+  const mobileTrail = useLabStore((s) => s.mobileTrail);
+  const mobileObstacles = useLabStore((s) => s.mobileObstacles);
+  const mobileOdomPose = useLabStore((s) => s.mobileOdomPose);
+  const mobileEkfState = useLabStore((s) => s.mobileEkfState);
+  const lidarScan = useLabStore((s) => s.lidarScan);
+  const mobileShowLidarRays = useLabStore((s) => s.mobileShowLidarRays);
+  const occupancyGrid = useLabStore((s) => s.occupancyGrid);
+  const mobileShowGridOverlay = useLabStore((s) => s.mobileShowGridOverlay);
+  const mobilePlanResult = useLabStore((s) => s.mobilePlanResult);
+  const mobileLastPPCommand = useLabStore((s) => s.mobileLastPPCommand);
+  const mobileGoalXY = useLabStore((s) => s.mobileGoalXY);
+  const mobileManipScenario = useLabStore((s) => s.mobileManipScenario);
+  const mobileManipState = useLabStore((s) => s.mobileManipState);
+
   const leftPanelOpen = useLabStore((s) => s.leftPanelOpen);
   const rightPanelOpen = useLabStore((s) => s.rightPanelOpen);
   const isAnimatingDemo = useLabStore((s) => s.isAnimatingDemo);
@@ -899,6 +920,24 @@ export function Viewport3D() {
     showPlannerOverlay,
     graspPlanResult,
     activeInspectorTab,
+    mobileModeEnabled,
+    mobileRobotParams,
+    mobilePose,
+    mobileWheelAngleL,
+    mobileWheelAngleR,
+    mobileTrail,
+    mobileObstacles,
+    mobileOdomPose,
+    mobileEkfState,
+    lidarScan,
+    mobileShowLidarRays,
+    occupancyGrid,
+    mobileShowGridOverlay,
+    mobilePlanResult,
+    mobileLastPPCommand,
+    mobileGoalXY,
+    mobileManipScenario,
+    mobileManipState,
   });
 
   stateRef.current = {
@@ -944,6 +983,24 @@ export function Viewport3D() {
     showPlannerOverlay,
     graspPlanResult,
     activeInspectorTab,
+    mobileModeEnabled,
+    mobileRobotParams,
+    mobilePose,
+    mobileWheelAngleL,
+    mobileWheelAngleR,
+    mobileTrail,
+    mobileObstacles,
+    mobileOdomPose,
+    mobileEkfState,
+    lidarScan,
+    mobileShowLidarRays,
+    occupancyGrid,
+    mobileShowGridOverlay,
+    mobilePlanResult,
+    mobileLastPPCommand,
+    mobileGoalXY,
+    mobileManipScenario,
+    mobileManipState,
   };
 
   const [singularityStatus, setSingularityStatus] = useState<JacobianAnalysis['status']>('Nominal');
@@ -1133,9 +1190,10 @@ export function Viewport3D() {
     ikTargetMarker.visible = false;
     robotRoot.add(ikTargetMarker);
 
-    // Engineering Overlays & Multi-Robot Viewport Controller
+    // Engineering Overlays, Multi-Robot & Mobile-Robot Viewport Controllers
     const engOverlays = createEngineeringOverlays(robotRoot);
     const multiCtrl = createMultiRobotViewportController(scene, robotRoot);
+    const mobileCtrl = createMobileRobotViewportController(scene);
     const rebuildOverlays = () => {
       const s = stateRef.current;
       engOverlays.rebuildCartesianAndObstacles({
@@ -1153,6 +1211,7 @@ export function Viewport3D() {
         s.plannerResult,
         s.graspPlanResult
       );
+      mobileCtrl.rebuildObstacles(s.mobileObstacles);
     };
     rebuildOverlays();
 
@@ -1594,16 +1653,37 @@ export function Viewport3D() {
         showSingularityIndicator: st.showSingularityIndicator,
       });
 
-      pedestalGroup.visible = !st.multiRobotEnabled;
-      dynamicRobotGroup.visible = !st.multiRobotEnabled;
+      const singleManipVisible = !st.multiRobotEnabled && !st.mobileModeEnabled;
+      pedestalGroup.visible = singleManipVisible;
+      dynamicRobotGroup.visible = singleManipVisible;
       multiCtrl.updateFrame({
-        multiRobotEnabled: st.multiRobotEnabled,
+        multiRobotEnabled: st.multiRobotEnabled && !st.mobileModeEnabled,
         instances: st.robotInstances,
         obj: st.manipulatedObject,
         plannerRes: st.plannerResult,
         showPlannerOverlay: st.showPlannerOverlay,
         graspPlan: st.graspPlanResult,
         showGraspOverlay: st.activeInspectorTab === 'grasp',
+      });
+      mobileCtrl.updateFrame({
+        mobileModeEnabled: st.mobileModeEnabled,
+        robotParams: st.mobileRobotParams,
+        pose: st.mobilePose,
+        wheelAngleL: st.mobileWheelAngleL,
+        wheelAngleR: st.mobileWheelAngleR,
+        trail: st.mobileTrail,
+        odomPose: st.mobileOdomPose,
+        ekfState: st.mobileEkfState,
+        lidarScan: st.lidarScan,
+        showLidarRays: st.mobileShowLidarRays,
+        occupancyGrid: st.occupancyGrid,
+        showGridOverlay: st.mobileShowGridOverlay,
+        planResult: st.mobilePlanResult,
+        lastPPCommand: st.mobileLastPPCommand,
+        goalXY: st.mobileGoalXY,
+        showArmOverlay: st.activeInspectorTab === 'mobile-manip' || Boolean(st.mobileManipState && st.mobileModeEnabled),
+        manipScenario: st.mobileManipScenario,
+        manipState: st.mobileManipState,
       });
       const eeTriad = frameTriads[st.dhRows.length];
       if (eeTriad) {
@@ -1790,6 +1870,7 @@ export function Viewport3D() {
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       engOverlays.dispose();
       multiCtrl.dispose();
+      mobileCtrl.dispose();
       controls.dispose();
       disposeObjectTree(scene);
       mats.dispose();
@@ -1840,7 +1921,7 @@ export function Viewport3D() {
   useEffect(() => {
     sceneApiRef.current?.rebuildOverlays();
     sceneApiRef.current?.requestRender();
-  }, [obstacles, cartResult, cartWaypoints, dhRows, multiTopologyKey, manipulatedObject.shape, manipulatedObject.dimensions, plannerResult, graspPlanResult]);
+  }, [obstacles, cartResult, cartWaypoints, dhRows, multiTopologyKey, manipulatedObject.shape, manipulatedObject.dimensions, plannerResult, graspPlanResult, mobileObstacles]);
 
   // Re-render on every kinematic or visualization flag change
   useEffect(() => {
@@ -1878,6 +1959,22 @@ export function Viewport3D() {
     manipulatedObject,
     showPlannerOverlay,
     activeInspectorTab,
+    mobileModeEnabled,
+    mobileRobotParams,
+    mobilePose,
+    mobileWheelAngleL,
+    mobileWheelAngleR,
+    mobileTrail,
+    mobileOdomPose,
+    mobileEkfState,
+    lidarScan,
+    mobileShowLidarRays,
+    occupancyGrid,
+    mobileShowGridOverlay,
+    mobilePlanResult,
+    mobileLastPPCommand,
+    mobileGoalXY,
+    mobileManipState,
   ]);
 
   useEffect(() => {

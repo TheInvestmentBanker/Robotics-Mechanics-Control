@@ -699,19 +699,19 @@ export const MODULES_1_TO_3: LearningModule[] = [
           'For P joint: v_i = q_dot_i z_{i-1}, and link orientation does not rotate (omega_i = 0).',
         ],
         engineeringInterpretation:
-          'In the Jacobian Lab, click any column header J_i(R) or J_i(P) to inspect its exact cross-product or pure-translation derivation.',
+          'In the Jacobian Lab, click any column header $J_i(R)$ or $J_i(P)$ to inspect its exact cross-product or pure-translation derivation.',
         commonMistakes: [
-          'Crossing z_{i-1} with (o_n - o_{i-1}) for a prismatic joint.',
+          'Crossing $z_{i-1}$ with $(o_n - o_{i-1})$ for a prismatic joint.',
         ],
         practicalExample:
-          'In SCARA (R-R-P-R), column 3 (Quill Stroke P) has [0, 0, -1, 0, 0, 0]^T.',
+          'In SCARA (R-R-P-R), column 3 (Quill Stroke P) equals $[0,\\,0,\\,-1,\\,0,\\,0,\\,0]^T$.',
         visualizer: 'jacobian',
         relatedExperimentId: 'exp-4',
         knowledgeCheck: {
-          prompt: 'What are the bottom three rows (J_omega) of a prismatic joint column in the geometric Jacobian?',
-          options: ['z_{i-1}', '[0, 0, 1]^T', '[0, 0, 0]^T', 'z_{i-1} x o_n'],
+          prompt: 'What are the bottom three rows ($J_\\omega$) of a prismatic joint column in the geometric Jacobian?',
+          options: ['$z_{i-1}$', '$[0, 0, 1]^T$', '$[0, 0, 0]^T$', '$z_{i-1} \\times o_n$'],
           correctIndex: 2,
-          explanation: 'A prismatic joint creates pure linear translation without rotating the end-effector, so J_omega = 0.',
+          explanation: 'A prismatic joint creates pure linear translation without rotating the end-effector, so $J_\\omega = 0$.',
         },
       }),
       makeLesson('m3', 5, {
@@ -805,23 +805,23 @@ export const MODULES_1_TO_3: LearningModule[] = [
           { symbol: '\\tau', meaning: 'Static joint torques/forces balancing wrench F', unit: 'N·m, N' },
         ],
         derivationSteps: [
-          'Equate virtual work in joint space and Cartesian space: tau^T dq = F^T (J dq).',
-          'Since dq is arbitrary, transpose to obtain tau = J(q)^T F.',
+          'Equate virtual work in joint space and Cartesian space: $\\tau^T \\delta q = F^T (J\\,\\delta q)$.',
+          'Since $\\delta q$ is arbitrary, transpose to obtain $\\tau = J(q)^T F$.',
         ],
         engineeringInterpretation:
-          'Near singularities where J loses velocity capability along a direction, the robot can theoretically resist infinite static force along that locked structural direction.',
+          'Near singularities where $J$ loses velocity capability along a direction, the robot can theoretically resist infinite static force along that locked structural direction.',
         commonMistakes: [
-          'Forgetting the transpose in tau = J^T F (using J instead of J^T fails dimensionally!).',
+          'Forgetting the transpose in $\\tau = J^T F$ (using $J$ instead of $J^T$ fails dimensionally!).',
         ],
         practicalExample:
-          'In Experiment 4, adjust q_dot sliders and inspect linear ||v|| and angular ||omega|| magnitudes.',
+          'In Experiment 4, adjust $\\dot{q}$ sliders and inspect linear $\\|v\\|$ and angular $\\|\\omega\\|$ magnitudes.',
         visualizer: 'jacobian',
         relatedExperimentId: 'exp-4',
         knowledgeCheck: {
-          prompt: 'Which equation maps an applied 6D end-effector wrench F to static joint torques/forces tau?',
-          options: ['tau = J F', 'tau = J^T F', 'tau = J^{-1} F', 'F = J^T tau'],
+          prompt: 'Which equation maps an applied 6D end-effector wrench $F$ to static joint torques/forces $\\tau$?',
+          options: ['$\\tau = J F$', '$\\tau = J^T F$', '$\\tau = J^{-1} F$', '$F = J^T \\tau$'],
           correctIndex: 1,
-          explanation: 'By virtual work duality, tau = J(q)^T F.',
+          explanation: 'By virtual work duality, $\\tau = J(q)^T F$.',
         },
       }),
     ],

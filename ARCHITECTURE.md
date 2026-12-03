@@ -113,3 +113,21 @@ src/
   - `src/components/MultiRobotCollabTabs.tsx` & `src/components/CalibrationSensorPlannerTabs.tsx`: Interactive workbench panels (`2-Rob`, `Grasp`, `Calib`, `Imped`, `Sens`, `RRT`) wired into `MathInspectorPanel`.
 - **Academy Expansion (`src/academy/curriculumPart4.ts`, `experiments.ts`, `assessments.ts`):** Module 8 (`MODULE_8_COLLAB_AUTONOMY`) adds 14 lessons (`m8-l1`–`m8-l14`), 5 experiments (`exp-15`–`exp-19`), and 8 assessment items (`q-m8-1`–`q-m8-8`) while preserving all prior IDs (`m1`–`m7`, `exp-1`–`exp-14`) and `schemaVersion` persistence.
 - **Test Verification (`src/math/__tests__/milestone9.test.ts`):** 64 total tests across 6 test files verified passing (`robotics.test.ts`, `verification.test.ts`, `academy.test.ts`, `demo.test.ts`, `milestone8.test.ts`, `milestone9.test.ts`).
+
+---
+
+## 10. Milestone 10 Architecture Additions
+
+- **Pure Math Extensions (`src/math/`):**
+  - `src/math/mobileRobot.ts`: Differential-drive forward/inverse wheel-twist kinematics, actuator/parameter validation, and fixed-step RK4 integration (`stepDiffDriveRK4`, `simulateDiffDriveConstant`).
+  - `src/math/lidar.ts`: Analytic 2D ray intersection against segments, rectangles, and circles with deterministic Mulberry32 + Box–Muller noise, dropouts, sensor frame composition, and CSV export (`simulateLidarScan`, `serializeLidarScanCSV`).
+  - `src/math/occupancyGrid.ts`: Clamped log-odds 2D occupancy grid, world/grid conversions, Bresenham inverse sensor model, and C-space obstacle inflation (`updateGridFromLidarScan`, `computeInflatedGridMask`).
+  - `src/math/mobilePlanning.ts`: Bounded 4/8-connected A* planner with corner-cutting prevention, unknown-space policy, collision-re-validated shortcut smoothing, and Pure Pursuit tracking controller (`planAStarGrid`, `computePurePursuitCommand`, `simulatePurePursuitNavigation`).
+  - `src/math/localization.ts`: Biased/noisy wheel odometry dead-reckoning and 3-state range-bearing EKF localization with Joseph-form PSD covariance updates and outlier gating (`ekfPredictStep`, `ekfUpdateLandmark`, `simulateLocalizationExperiment`).
+  - `src/math/mobileManipulation.ts`: Combined mobile base + PUMA 560 World composition ($T_W^{\text{tool}} = T_W^{\text{base}}\,T_{\text{base}}^0\,T_0^6(q)$), 7-stage pickup-transit-place scenario (`buildMobileManipScenario`), and combined base+arm collision validation (`validateMobileManipCollisions`).
+- **Mathematical Typography & UI Integration (`src/components/`, `src/index.css`):**
+  - `src/components/MathTex.tsx` & `src/index.css`: Enhanced offline KaTeX typography, standardized `EquationBlock` containers with symbol notation guides, and `MathRichText` inline/display math rendering across Academy prompts, options, derivation steps, and Workbench panels.
+  - `src/components/ViewportMobileRobot3D.ts`: Three.js World `{W}` mobile arena renderer (chassis, spinning wheels, caster, LiDAR turret, live ray segments/hits, `DataTexture` floor occupancy grid, A* paths, odometry/EKF rings, landmark pylons, and mounted PUMA 560 arm + payload).
+  - `src/components/MobileRobotLabTabs.tsx` & `src/components/MobileNavigationManipTabs.tsx`: Interactive workbench panels (`Mob`, `LiDAR`, `Nav/A*`, `EKF`, `MobArm`) wired into `MathInspectorPanel`.
+- **Academy Expansion (`src/academy/curriculumPart5.ts`, `experiments.ts`, `assessments.ts`):** Module 9 (`MODULE_9_MOBILE_AUTONOMY`) adds 16 lessons (`m9-l1`–`m9-l16`), 5 experiments (`exp-20`–`exp-24`), and 10 assessment questions (`q-m9-1`–`q-m9-10`) while preserving all prior IDs (`m1`–`m8`, `exp-1`–`exp-19`) and `schemaVersion` persistence.
+- **Test Verification (`src/math/__tests__/milestone10.test.ts`):** 73 total tests across 7 test files (`robotics.test.ts`, `verification.test.ts`, `academy.test.ts`, `demo.test.ts`, `milestone8.test.ts`, `milestone9.test.ts`, `milestone10.test.ts`).

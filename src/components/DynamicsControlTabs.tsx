@@ -25,7 +25,7 @@ import { cleanZero, RAD2DEG, Vec3 } from '../math/matrix';
 import { ROBOT_PRESETS } from '../math/robots';
 import { TrajectoryMethod } from '../math/trajectory';
 import { useLabStore } from '../store/useLabStore';
-import { MathTex } from './MathTex';
+import { EquationBlock, MathTex } from './MathTex';
 
 function fmt(n: number, digits = 3): string {
   if (!Number.isFinite(n)) return 'NaN';
@@ -357,11 +357,19 @@ export function DynamicsLabPanel() {
         </button>
 
         {equationOpen && (
-          <div className="p-2 rounded bg-[#0D111A] border border-slate-800 text-[10px] text-slate-300 space-y-1">
-            <div>• <strong className="text-cyan-200">M(q)q̈:</strong> Inertial coupling torque from joint accelerations.</div>
-            <div>• <strong className="text-slate-100">C(q,q̇)q̇:</strong> Generalized velocity-dependent Coriolis &amp; centrifugal vector computed via RNEA (a unique torque vector, without factorizing a non-unique matrix C(q,q̇)).</div>
-            <div>• <strong className="text-amber-200">G(q):</strong> Static gravitational wrench holding torque against g₀.</div>
-            <div>• <strong className="text-slate-300">τ_f(q̇):</strong> Viscous damping b·q̇ + Coulomb friction.</div>
+          <div className="p-2.5 rounded bg-[#0D111A] border border-slate-800 text-[10.5px] text-slate-300 space-y-1.5">
+            <div>
+              • <span className="text-cyan-200"><MathTex math={String.raw`M(q)\ddot{q}`} /></span>: Inertial coupling torque from joint accelerations.
+            </div>
+            <div>
+              • <span className="text-slate-100"><MathTex math={String.raw`C(q,\dot{q})\dot{q}`} /></span>: Generalized velocity-dependent Coriolis &amp; centrifugal torque vector computed directly via RNEA (a unique torque vector, without factorizing a non-unique matrix <MathTex math={String.raw`C(q,\dot{q})`} />).
+            </div>
+            <div>
+              • <span className="text-amber-200"><MathTex math={String.raw`G(q)`} /></span>: Static gravitational wrench holding torque against <MathTex math={String.raw`g_0`} />.
+            </div>
+            <div>
+              • <span className="text-slate-200"><MathTex math={String.raw`\tau_f(\dot{q})`} /></span>: Viscous damping <MathTex math={String.raw`b\,\dot{q}`} /> plus Coulomb friction.
+            </div>
           </div>
         )}
 
@@ -1080,16 +1088,18 @@ export function MotionControlLabPanel() {
           ))}
         </div>
 
-        <div className="overflow-x-auto text-slate-200">
-          <MathTex
-            display
-            math={
-              ctrlArchitecture === 'computed-torque'
-                ? String.raw`\tau = \hat{M}(q)(\ddot{q}_d + K_d \dot{e} + K_p e) + \hat{C}(q,\dot{q})\dot{q} + \hat{G}(q) + \hat{F}(\dot{q})`
-                : String.raw`\tau_{\mathrm{cmd}} = K_p e + K_i \!\int e\,dt - K_d \dot{q} + G(q)`
-            }
-          />
-        </div>
+        <EquationBlock
+          compact
+          variant="governing"
+          math={
+            ctrlArchitecture === 'computed-torque'
+              ? String.raw`\tau = \hat{M}(q)\big(\ddot{q}_d + K_d \dot{e} + K_p e\big) + \hat{C}(q,\dot{q})\dot{q} + \hat{G}(q) + \hat{F}(\dot{q})`
+              : String.raw`\tau_{\mathrm{cmd}} = K_p e + K_i \!\int e\,dt - K_d \dot{q} + G(q)`
+          }
+          notation={[
+            { symbol: String.raw`e,\,\dot{e}`, meaning: 'Tracking error q_d - q and velocity error', unit: 'rad or m' },
+          ]}
+        />
 
         <div className="space-y-1.5 text-[11px]">
           <label className="flex items-center justify-between text-slate-300 cursor-pointer">
@@ -1303,9 +1313,11 @@ export function MotionControlLabPanel() {
             {opSpace.isSingular ? 'Damped (Singular)' : 'Full Rank'}
           </span>
         </div>
-        <div className="overflow-x-auto text-slate-200">
-          <MathTex display math={String.raw`\Lambda(q) = \big[J(q)\,M(q)^{-1} J(q)^T\big]^{-1}`} />
-        </div>
+        <EquationBlock
+          compact
+          variant="matrix"
+          math={String.raw`\Lambda(q) = \big[\,J(q)\,M(q)^{-1} J(q)^T\,\big]^{-1}`}
+        />
         <div className="text-[10px] font-mono text-slate-300">{opSpace.taskLabel}</div>
         <div className="text-[9.5px] font-mono text-slate-400">{opSpace.statusMessage}</div>
         {opSpace.valid && opSpace.lambdaMatrix.length > 0 && (

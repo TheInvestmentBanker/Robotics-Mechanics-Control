@@ -39,7 +39,16 @@ import {
   TrajectoryLabPanel,
 } from './DynamicsControlTabs';
 import { IKLabPanel, JacobianLabPanel, WorkspaceLabPanel } from './KinematicsLabTabs';
-import { MathTex } from './MathTex';
+import { EquationBlock, MathTex } from './MathTex';
+import {
+  LidarMappingLabPanel,
+  MobileRobotLabPanel,
+} from './MobileRobotLabTabs';
+import {
+  MobileLocalizationPanel,
+  MobileManipulationPanel,
+  MobileNavPlanningPanel,
+} from './MobileNavigationManipTabs';
 
 const CELL_MEANINGS: string[][] = [
   [
@@ -602,6 +611,33 @@ export function MathInspectorPanel() {
             );
           })}
         </div>
+        <div className="grid grid-cols-5 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+          {(
+            [
+              ['mobile-base', 'Mob'],
+              ['mobile-lidar', 'LiDAR'],
+              ['mobile-nav', 'Nav/A*'],
+              ['mobile-ekf', 'EKF'],
+              ['mobile-manip', 'MobArm'],
+            ] as Array<[InspectorTab, string]>
+          ).map(([tabId, label]) => {
+            const active = activeInspectorTab === tabId;
+            return (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => setActiveInspectorTab(tabId)}
+                className={`px-0.5 py-1 text-[9px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-sky-500/20 text-sky-200 border border-sky-500/45'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3.5">
@@ -619,6 +655,11 @@ export function MathInspectorPanel() {
         {activeInspectorTab === 'impedance' && <ImpedanceControlPanel />}
         {activeInspectorTab === 'sensors' && <SensorsLabPanel />}
         {activeInspectorTab === 'planners' && <SamplingPlannerPanel />}
+        {activeInspectorTab === 'mobile-base' && <MobileRobotLabPanel />}
+        {activeInspectorTab === 'mobile-lidar' && <LidarMappingLabPanel />}
+        {activeInspectorTab === 'mobile-nav' && <MobileNavPlanningPanel />}
+        {activeInspectorTab === 'mobile-ekf' && <MobileLocalizationPanel />}
+        {activeInspectorTab === 'mobile-manip' && <MobileManipulationPanel />}
         {activeInspectorTab === 'inspector' && (
           <>
         {/* ======================== A. END-EFFECTOR POSITION & ORIENTATION ======================== */}
@@ -1047,14 +1088,18 @@ export function MathInspectorPanel() {
 
           {calcOpen && (
             <div className="mt-2.5 space-y-3">
-              <div className="p-2 rounded bg-[#080B11] border border-slate-800/80 overflow-x-auto">
-                <MathTex
-                  display
-                  math={String.raw`T_0^{${dhRows.length}} = ${dhRows
-                    .map((_, i) => `T_${i}^{${i + 1}}`)
-                    .join(' \\times ')}`}
-                />
-              </div>
+              <EquationBlock
+                compact
+                variant="matrix"
+                title="Forward Kinematics Chain"
+                math={String.raw`T_0^{${dhRows.length}} = ${dhRows
+                  .map((_, i) => `T_${i}^{${i + 1}}`)
+                  .join(' \\, ')}`}
+                notation={[
+                  { symbol: String.raw`T_{i-1}^{i}`, meaning: 'Standard DH link transform from frame i-1 to i', unit: 'SE(3)' },
+                  { symbol: String.raw`T_0^{${dhRows.length}}`, meaning: 'End-effector pose expressed in base frame {0}', unit: 'SE(3)' },
+                ]}
+              />
 
               {/* Step-by-step link transforms */}
               <div className="space-y-2.5">

@@ -20,7 +20,7 @@ import { computeForwardKinematics } from '../math/dh';
 import { cleanZero, DEG2RAD, RAD2DEG, Vec3 } from '../math/matrix';
 import { ROBOT_PRESETS } from '../math/robots';
 import { useLabStore } from '../store/useLabStore';
-import { MathTex } from './MathTex';
+import { EquationBlock } from './MathTex';
 
 function fmt(n: number, digits = 3): string {
   if (!Number.isFinite(n)) return 'NaN';
@@ -97,15 +97,12 @@ export function CartesianLabPanel() {
             <span>Reset</span>
           </button>
         </div>
-        <div className="overflow-x-auto text-slate-200">
-          <MathTex
-            display
-            math={String.raw`R(u) = \operatorname{SLERP}\!\big(R_0, R_1; s(u)\big) \in SO(3), \quad p(u) = p_0 + s(u)(p_1 - p_0)`}
-          />
-        </div>
-        <p className="text-[10px] text-slate-400 leading-snug">
-          Uses shortest-arc unit-quaternion SLERP (avoiding Euler angle gimbal/wrap artifacts) with intrinsic ZYX RPY boundaries and previous-q IK seeding.
-        </p>
+        <EquationBlock
+          compact
+          variant="governing"
+          math={String.raw`R(u) = \operatorname{SLERP}\!\big(R_0, R_1;\, s(u)\big) \in SO(3), \qquad p(u) = p_0 + s(u)(p_1 - p_0)`}
+          explanation="Uses shortest-arc unit-quaternion SLERP (avoiding Euler angle gimbal/wrap artifacts) with intrinsic ZYX RPY boundaries and previous-$q$ IK seeding."
+        />
       </div>
 
       {/* Planner Parameters */}

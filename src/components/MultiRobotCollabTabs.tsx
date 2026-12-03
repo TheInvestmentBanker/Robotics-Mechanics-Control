@@ -23,7 +23,7 @@ import {
 import { cleanZero, DEG2RAD, mat4ExtractP, mat4FromRAndP, RAD2DEG, rpyToMat3, Vec3 } from '../math/matrix';
 import { ROBOT_LIST, RobotId } from '../math/robots';
 import { useLabStore } from '../store/useLabStore';
-import { MathTex } from './MathTex';
+import { EquationBlock } from './MathTex';
 
 function fmt(n: number, d = 3): string {
   return Number.isFinite(n) ? cleanZero(n, 1e-8).toFixed(d) : 'NaN';
@@ -387,15 +387,16 @@ export function GraspLabPanel() {
             Show Scene
           </button>
         </div>
-        <div className="overflow-x-auto text-slate-200">
-          <MathTex
-            display
-            math={String.raw`T_W^{\text{grasp}} = T_W^{\text{obj}}\,T_{\text{obj}}^{\text{grasp}}, \qquad T_{\text{ee}}^{\text{obj}} = (T_W^{\text{ee}})^{-1} T_W^{\text{obj}}`}
-          />
-        </div>
-        <p className="text-[10px] text-amber-200/85 leading-snug">
-          Simplified rigid attachment + geometric antipodal grasp analysis. Does not simulate elastic contact mechanics or finger-pad micro-slip.
-        </p>
+        <EquationBlock
+          compact
+          variant="equation"
+          math={String.raw`T_W^{\text{grasp}} = T_W^{\text{obj}}\,T_{\text{obj}}^{\text{grasp}}, \qquad T_{\text{ee}}^{\text{obj}} = \big(T_W^{\text{ee}}\big)^{-1} T_W^{\text{obj}}`}
+          notation={[
+            { symbol: String.raw`W,\,\text{obj}`, meaning: 'World floor frame and target object frame', unit: 'SE(3)' },
+            { symbol: String.raw`\text{ee}`, meaning: 'Selected manipulator end-effector frame', unit: 'SE(3)' },
+          ]}
+          explanation="Simplified rigid attachment + geometric antipodal grasp analysis. Does not simulate elastic contact mechanics or finger-pad micro-slip."
+        />
       </div>
 
       {/* Object Pose & Shape Editor */}

@@ -2,6 +2,7 @@ import { MODULES_1_TO_3 } from './curriculumPart1';
 import { MODULES_4_TO_6 } from './curriculumPart2';
 import { MODULE_7_ADVANCED } from './curriculumPart3';
 import { MODULE_8_COLLAB_AUTONOMY } from './curriculumPart4';
+import { MODULE_9_MOBILE_AUTONOMY } from './curriculumPart5';
 import type { LearningModule, Lesson } from './types';
 
 export const LEARNING_MODULES: LearningModule[] = [
@@ -9,6 +10,7 @@ export const LEARNING_MODULES: LearningModule[] = [
   ...MODULES_4_TO_6,
   MODULE_7_ADVANCED,
   MODULE_8_COLLAB_AUTONOMY,
+  MODULE_9_MOBILE_AUTONOMY,
 ];
 
 export const ALL_LESSONS: Lesson[] = LEARNING_MODULES.flatMap((m) => m.lessons);

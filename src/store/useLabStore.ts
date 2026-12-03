@@ -90,6 +90,55 @@ import {
   SamplingPlanResult,
 } from '../math/planners';
 import {
+  DEFAULT_DIFF_DRIVE_PARAMS,
+  DiffDriveParams,
+  MobileCommand,
+  MobilePose2D,
+  resolveClampedMobileCommand,
+  stepDiffDriveRK4,
+  wheelSpeedsToTwist,
+  wrapAngle,
+} from '../math/mobileRobot';
+import {
+  DEFAULT_LIDAR_CONFIG,
+  DEFAULT_MOBILE_ARENA_OBSTACLES,
+  LidarConfig,
+  LidarObstacle2D,
+  LidarScanResult,
+  simulateLidarScan,
+} from '../math/lidar';
+import {
+  createOccupancyGrid,
+  OccupancyGrid,
+  UnknownSpacePolicy,
+  updateGridFromLidarScan,
+} from '../math/occupancyGrid';
+import {
+  computePurePursuitCommand,
+  DEFAULT_PURE_PURSUIT_CONFIG,
+  MobilePlanResult,
+  planAStarGrid,
+  PurePursuitCommand,
+  PurePursuitConfig,
+} from '../math/mobilePlanning';
+import {
+  DEFAULT_LOCALIZATION_CONFIG,
+  DEFAULT_LOCALIZATION_LANDMARKS,
+  ekfPredictStep,
+  ekfUpdateLandmark,
+  EKFState,
+  LocalizationConfig,
+  LocalizationSimResult,
+  simulateLocalizationExperiment,
+  stepWheelOdometry,
+} from '../math/localization';
+import {
+  buildMobileManipScenario,
+  evaluateMobileManipAtTime,
+  MobileManipEvalState,
+  MobileManipScenario,
+} from '../math/mobileManipulation';
+import {
   computeGuidedDemoBundle,
   DEMO_JOINT_VELOCITIES,
   DEMO_TARGET_REF_Q,
@@ -116,7 +165,12 @@ export type InspectorTab =
   | 'calibration'
   | 'impedance'
   | 'sensors'
-  | 'planners';
+  | 'planners'
+  | 'mobile-base'
+  | 'mobile-lidar'
+  | 'mobile-nav'
+  | 'mobile-ekf'
+  | 'mobile-manip';
 
 export interface IKTargetPose {
   x: number;
@@ -303,6 +357,41 @@ export interface LabState {
   plannerPlayTime: number;
   showPlannerOverlay: boolean;
 
+  // Milestone 10: Mobile Robotics, LiDAR, Occupancy Grid, A*, Pure Pursuit, EKF & Mobile Manipulation
+  mobileModeEnabled: boolean;
+  mobileRobotParams: DiffDriveParams;
+  mobilePose: MobilePose2D;
+  mobileCommand: MobileCommand;
+  mobileSimPlaying: boolean;
+  mobileSimTime: number;
+  mobileSimSpeed: number;
+  mobileWheelAngleL: number;
+  mobileWheelAngleR: number;
+  mobileTrail: Array<[number, number]>;
+  mobileObstacles: LidarObstacle2D[];
+  lidarConfig: LidarConfig;
+  lidarScan: LidarScanResult | null;
+  lidarScanNonce: number;
+  occupancyGrid: OccupancyGrid;
+  mobileGoalXY: [number, number];
+  mobileAStarAllowDiag: boolean;
+  mobileAStarInflationM: number;
+  mobileUnknownPolicy: UnknownSpacePolicy;
+  mobilePlanResult: MobilePlanResult | null;
+  purePursuitConfig: PurePursuitConfig;
+  mobileNavPlaying: boolean;
+  mobileLastPPCommand: PurePursuitCommand | null;
+  mobileOdomPose: MobilePose2D;
+  mobileEkfState: EKFState;
+  localizationConfig: LocalizationConfig;
+  localizationReport: LocalizationSimResult | null;
+  mobileShowGridOverlay: boolean;
+  mobileShowLidarRays: boolean;
+  mobileManipScenario: MobileManipScenario | null;
+  mobileManipState: MobileManipEvalState | null;
+  mobileManipPlaying: boolean;
+  mobileManipTime: number;
+
   // Simulation playback & viewport camera
   isAnimatingDemo: boolean;
   isViewportFullscreen: boolean;
@@ -338,6 +427,7 @@ export interface LabState {
     showAxis: boolean;
     showLabels: boolean;
     multiRobotEnabled: boolean;
+    mobileModeEnabled: boolean;
   } | null;
 
   // Actions
@@ -517,6 +607,39 @@ export interface LabState {
   runSamplingPlannerAction: () => SamplingPlanResult;
   setPlannerPlaying: (playing: boolean) => void;
   setPlannerPlayTime: (t: number) => void;
+
+  // Milestone 10 Actions: Mobile Robotics, LiDAR, Mapping, A* Navigation, EKF & Mobile Manipulation
+  setMobileModeEnabled: (enabled: boolean) => void;
+  setMobileRobotParams: (patch: Partial<DiffDriveParams>) => void;
+  setMobileCommand: (patch: Partial<MobileCommand>) => void;
+  setMobilePose: (pose: MobilePose2D) => void;
+  setMobileSimPlaying: (playing: boolean) => void;
+  setMobileSimSpeed: (speed: number) => void;
+  tickMobileSimulation: (dt: number) => void;
+  resetMobileRobot: () => void;
+  setLidarConfig: (patch: Partial<LidarConfig>) => void;
+  runLidarScanAction: (updateMap?: boolean) => LidarScanResult;
+  clearOccupancyGridAction: () => void;
+  runMultiScanMappingDemo: () => void;
+  setMobileNavConfig: (patch: {
+    goalXY?: [number, number];
+    allowDiag?: boolean;
+    inflationM?: number;
+    unknownPolicy?: UnknownSpacePolicy;
+    lookaheadDistanceM?: number;
+    targetSpeedMps?: number;
+    showGridOverlay?: boolean;
+    showLidarRays?: boolean;
+  }) => void;
+  planMobileAStarAction: () => MobilePlanResult;
+  setMobileNavPlaying: (playing: boolean) => void;
+  tickMobileNavFollow: (dt: number) => void;
+  setLocalizationConfig: (patch: Partial<LocalizationConfig>) => void;
+  runLocalizationComparisonAction: () => LocalizationSimResult;
+  buildMobileManipAction: () => MobileManipScenario;
+  setMobileManipPlaying: (playing: boolean) => void;
+  setMobileManipTime: (t: number) => void;
+  stepMobileManipStage: (dir: 1 | -1) => void;
 }
 
 function checkHasSavedConfig(): boolean {
@@ -737,6 +860,48 @@ export const useLabStore = create<LabState>((set, get) => ({
   plannerPlayTime: 0,
   showPlannerOverlay: true,
 
+  // Milestone 10 defaults
+  mobileModeEnabled: false,
+  mobileRobotParams: { ...DEFAULT_DIFF_DRIVE_PARAMS },
+  mobilePose: { x: -1.5, y: -0.9, theta: 0.35 },
+  mobileCommand: { mode: 'wheel-speeds', omegaL: 4.5, omegaR: 5.5, v: 0.4, omega: 0.22 },
+  mobileSimPlaying: false,
+  mobileSimTime: 0,
+  mobileSimSpeed: 1.0,
+  mobileWheelAngleL: 0,
+  mobileWheelAngleR: 0,
+  mobileTrail: [[-1.5, -0.9]],
+  mobileObstacles: DEFAULT_MOBILE_ARENA_OBSTACLES.map((o) => ({ ...o })),
+  lidarConfig: { ...DEFAULT_LIDAR_CONFIG },
+  lidarScan: null,
+  lidarScanNonce: 0,
+  occupancyGrid: createOccupancyGrid({ width: 76, height: 76, resolution: 0.1 }),
+  mobileGoalXY: [1.9, 1.8],
+  mobileAStarAllowDiag: true,
+  mobileAStarInflationM: 0.28,
+  mobileUnknownPolicy: 'allow-unknown',
+  mobilePlanResult: null,
+  purePursuitConfig: { ...DEFAULT_PURE_PURSUIT_CONFIG },
+  mobileNavPlaying: false,
+  mobileLastPPCommand: null,
+  mobileOdomPose: { x: -1.5, y: -0.9, theta: 0.35 },
+  mobileEkfState: {
+    pose: { x: -1.5, y: -0.9, theta: 0.35 },
+    covariance: [
+      [0.01, 0, 0],
+      [0, 0.01, 0],
+      [0, 0, 0.01],
+    ],
+  },
+  localizationConfig: { ...DEFAULT_LOCALIZATION_CONFIG },
+  localizationReport: null,
+  mobileShowGridOverlay: true,
+  mobileShowLidarRays: true,
+  mobileManipScenario: null,
+  mobileManipState: null,
+  mobileManipPlaying: false,
+  mobileManipTime: 0,
+
   isAnimatingDemo: false,
   isViewportFullscreen: false,
   cameraPreset: 'iso',
@@ -875,10 +1040,28 @@ export const useLabStore = create<LabState>((set, get) => ({
   toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
   setGuideSectionOpen: (open) => set({ guideSectionOpen: open }),
   setActiveInspectorTab: (tab) =>
-    set((s) => ({
-      activeInspectorTab: tab,
-      showIKTarget: tab === 'ik' ? true : s.showIKTarget,
-    })),
+    set((s) => {
+      const isMobileTab = tab.startsWith('mobile-');
+      const isMultiTab = tab === 'multi-robot' || tab === 'grasp';
+      const next: Partial<LabState> = {
+        activeInspectorTab: tab,
+        showIKTarget: tab === 'ik' ? true : s.showIKTarget,
+      };
+      if (isMobileTab) {
+        next.mobileModeEnabled = true;
+        next.multiRobotEnabled = false;
+        if (!s.lidarScan) {
+          const scan = simulateLidarScan(s.mobilePose, s.mobileObstacles, s.lidarConfig, 0);
+          next.lidarScan = scan;
+          next.occupancyGrid = updateGridFromLidarScan(s.occupancyGrid, scan);
+        }
+      } else if (isMultiTab) {
+        next.mobileModeEnabled = false;
+      } else if (s.mobileModeEnabled) {
+        next.mobileModeEnabled = false;
+      }
+      return next;
+    }),
 
   setIKTargetField: (field, value) =>
     set((s) => ({
@@ -1771,6 +1954,7 @@ export const useLabStore = create<LabState>((set, get) => ({
           showAxis: s.showAxis,
           showLabels: s.showLabels,
           multiRobotEnabled: s.multiRobotEnabled,
+          mobileModeEnabled: s.mobileModeEnabled,
         };
 
     const bundle = computeGuidedDemoBundle();
@@ -1785,8 +1969,12 @@ export const useLabStore = create<LabState>((set, get) => ({
       guidedDemoBundle: bundle,
       demoSnapshot: snapshot,
       multiRobotEnabled: false,
+      mobileModeEnabled: false,
       collabPlaying: false,
       plannerPlaying: false,
+      mobileSimPlaying: false,
+      mobileNavPlaying: false,
+      mobileManipPlaying: false,
       robotId: 'puma-560',
       dhRows,
       isCustomDH: false,
@@ -1947,10 +2135,14 @@ export const useLabStore = create<LabState>((set, get) => ({
       showAxis: snap.showAxis,
       showLabels: snap.showLabels,
       multiRobotEnabled: snap.multiRobotEnabled,
+      mobileModeEnabled: snap.mobileModeEnabled,
       trajPlaying: false,
       ctrlPlaying: false,
       collabPlaying: false,
       plannerPlaying: false,
+      mobileSimPlaying: false,
+      mobileNavPlaying: false,
+      mobileManipPlaying: false,
       isAnimatingDemo: false,
       cameraPreset: 'iso',
       cameraResetNonce: s.cameraResetNonce + 1,
@@ -2311,6 +2503,398 @@ export const useLabStore = create<LabState>((set, get) => ({
         q: qSample,
         directMatrix: s.transformMode === 'robot' ? mat4Clone(fk.endEffector) : s.directMatrix,
         ...(clamped >= 2.5 ? { plannerPlaying: false } : {}),
+      };
+    }),
+
+  // Milestone 10 Mobile Robotics & Autonomy Actions
+  setMobileModeEnabled: (enabled) =>
+    set((s) => {
+      const next: Partial<LabState> = {
+        mobileModeEnabled: enabled,
+        ...(enabled ? { multiRobotEnabled: false } : { mobileSimPlaying: false, mobileNavPlaying: false, mobileManipPlaying: false }),
+      };
+      if (enabled && !s.lidarScan) {
+        const scan = simulateLidarScan(s.mobilePose, s.mobileObstacles, s.lidarConfig, 0);
+        next.lidarScan = scan;
+        next.occupancyGrid = updateGridFromLidarScan(s.occupancyGrid, scan);
+      }
+      return next;
+    }),
+
+  setMobileRobotParams: (patch) =>
+    set((s) => {
+      const candidate = { ...s.mobileRobotParams, ...patch };
+      if (candidate.wheelRadius <= 0 || candidate.wheelSeparation <= 0) return s;
+      return {
+        mobileRobotParams: candidate,
+        lidarConfig: { ...s.lidarConfig, mountOffset: [...candidate.lidarMountOffset] },
+      };
+    }),
+
+  setMobileCommand: (patch) =>
+    set((s) => {
+      const nextCmd = { ...s.mobileCommand, ...patch };
+      const r = s.mobileRobotParams.wheelRadius;
+      const L = s.mobileRobotParams.wheelSeparation;
+      if (nextCmd.mode === 'wheel-speeds') {
+        const tw = wheelSpeedsToTwist(nextCmd.omegaL, nextCmd.omegaR, r, L);
+        nextCmd.v = tw.v;
+        nextCmd.omega = tw.omega;
+      } else {
+        const wL = (nextCmd.v - 0.5 * L * nextCmd.omega) / r;
+        const wR = (nextCmd.v + 0.5 * L * nextCmd.omega) / r;
+        nextCmd.omegaL = wL;
+        nextCmd.omegaR = wR;
+      }
+      return { mobileCommand: nextCmd };
+    }),
+
+  setMobilePose: (pose) =>
+    set((s) => {
+      const wrapped = { x: pose.x, y: pose.y, theta: wrapAngle(pose.theta) };
+      const scan = simulateLidarScan(wrapped, s.mobileObstacles, s.lidarConfig, s.lidarScanNonce + 1);
+      return {
+        mobilePose: wrapped,
+        lidarScan: scan,
+        lidarScanNonce: s.lidarScanNonce + 1,
+        occupancyGrid: updateGridFromLidarScan(s.occupancyGrid, scan),
+      };
+    }),
+
+  setMobileSimPlaying: (playing) =>
+    set({
+      mobileSimPlaying: playing,
+      mobileNavPlaying: false,
+      mobileManipPlaying: false,
+    }),
+
+  setMobileSimSpeed: (speed) =>
+    set({ mobileSimSpeed: Math.max(0.25, Math.min(3.0, speed)) }),
+
+  tickMobileSimulation: (dt) =>
+    set((s) => {
+      if (!s.mobileSimPlaying) return s;
+      const effDt = Math.min(0.1, Math.max(0.004, dt * s.mobileSimSpeed));
+      const cmd = resolveClampedMobileCommand(s.mobileCommand, s.mobileRobotParams);
+      const nextPose = stepDiffDriveRK4(s.mobilePose, cmd.v, cmd.omega, effDt);
+      const nextTime = s.mobileSimTime + effDt;
+
+      // Deterministic pseudo-random encoder jitter from step count for educational odom vs EKF comparison
+      const stepIdx = s.lidarScanNonce + 1;
+      const pseudoA = Math.sin(stepIdx * 12.9898) * 0.5;
+      const pseudoB = Math.cos(stepIdx * 78.233) * 0.5;
+      const omLMeas = cmd.omegaL * (1 + s.localizationConfig.wheelBiasLeftPct) + s.localizationConfig.encoderNoiseStd * pseudoA;
+      const omRMeas = cmd.omegaR * (1 + s.localizationConfig.wheelBiasRightPct) + s.localizationConfig.encoderNoiseStd * pseudoB;
+      const nextOdom = stepWheelOdometry(s.mobileOdomPose, omLMeas, omRMeas, effDt, s.mobileRobotParams);
+      let nextEkf = ekfPredictStep(s.mobileEkfState, omLMeas, omRMeas, effDt, s.localizationConfig, s.mobileRobotParams);
+
+      if (stepIdx % 4 === 0) {
+        for (const lm of DEFAULT_LOCALIZATION_LANDMARKS) {
+          const dx = lm.x - nextPose.x;
+          const dy = lm.y - nextPose.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= s.localizationConfig.maxLandmarkRange) {
+            const bear = wrapAngle(Math.atan2(dy, dx) - nextPose.theta);
+            nextEkf = ekfUpdateLandmark(
+              nextEkf,
+              lm,
+              {
+                landmarkId: lm.id,
+                range: Math.max(0.1, dist + s.localizationConfig.landmarkRangeNoiseStd * pseudoA * 0.4),
+                bearing: wrapAngle(bear + s.localizationConfig.landmarkBearingNoiseStd * pseudoB * 0.4),
+                valid: true,
+              },
+              s.localizationConfig.landmarkRangeNoiseStd,
+              s.localizationConfig.landmarkBearingNoiseStd
+            ).state;
+          }
+        }
+      }
+
+      const prevTail = s.mobileTrail[s.mobileTrail.length - 1];
+      const nextTrail =
+        !prevTail || Math.hypot(nextPose.x - prevTail[0], nextPose.y - prevTail[1]) > 0.05
+          ? [...s.mobileTrail.slice(-280), [nextPose.x, nextPose.y] as [number, number]]
+          : s.mobileTrail;
+
+      const scan = simulateLidarScan(nextPose, s.mobileObstacles, s.lidarConfig, stepIdx);
+      const nextGrid = stepIdx % 3 === 0 ? updateGridFromLidarScan(s.occupancyGrid, scan) : s.occupancyGrid;
+
+      return {
+        mobilePose: nextPose,
+        mobileSimTime: nextTime,
+        mobileWheelAngleL: s.mobileWheelAngleL + cmd.omegaL * effDt,
+        mobileWheelAngleR: s.mobileWheelAngleR + cmd.omegaR * effDt,
+        mobileTrail: nextTrail,
+        mobileOdomPose: nextOdom,
+        mobileEkfState: nextEkf,
+        lidarScan: scan,
+        lidarScanNonce: stepIdx,
+        occupancyGrid: nextGrid,
+      };
+    }),
+
+  resetMobileRobot: () =>
+    set((s) => {
+      const start = { x: -1.5, y: -0.9, theta: 0.35 };
+      const grid = createOccupancyGrid({ width: 76, height: 76, resolution: 0.1 });
+      const scan = simulateLidarScan(start, s.mobileObstacles, s.lidarConfig, 0);
+      const updated = updateGridFromLidarScan(grid, scan);
+      return {
+        mobilePose: start,
+        mobileOdomPose: { ...start },
+        mobileEkfState: {
+          pose: { ...start },
+          covariance: [
+            [0.01, 0, 0],
+            [0, 0.01, 0],
+            [0, 0, 0.01],
+          ],
+        },
+        mobileSimPlaying: false,
+        mobileNavPlaying: false,
+        mobileManipPlaying: false,
+        mobileSimTime: 0,
+        mobileWheelAngleL: 0,
+        mobileWheelAngleR: 0,
+        mobileTrail: [[start.x, start.y]],
+        lidarScan: scan,
+        lidarScanNonce: 1,
+        occupancyGrid: updated,
+        mobilePlanResult: null,
+        mobileLastPPCommand: null,
+        statusMessage: 'Reset mobile robot pose, odometry/EKF, and occupancy grid.',
+      };
+    }),
+
+  setLidarConfig: (patch) =>
+    set((s) => {
+      const cfg = { ...s.lidarConfig, ...patch };
+      const scan = simulateLidarScan(s.mobilePose, s.mobileObstacles, cfg, s.lidarScanNonce + 1);
+      return { lidarConfig: cfg, lidarScan: scan, lidarScanNonce: s.lidarScanNonce + 1 };
+    }),
+
+  runLidarScanAction: (updateMap = true) => {
+    const s = get();
+    const nextNonce = s.lidarScanNonce + 1;
+    const scan = simulateLidarScan(s.mobilePose, s.mobileObstacles, s.lidarConfig, nextNonce);
+    const nextGrid = updateMap ? updateGridFromLidarScan(s.occupancyGrid, scan) : s.occupancyGrid;
+    set({
+      lidarScan: scan,
+      lidarScanNonce: nextNonce,
+      occupancyGrid: nextGrid,
+      statusMessage: `LiDAR scan captured (${scan.validHitsCount} hits, ${scan.invalidCount} dropped).`,
+    });
+    return scan;
+  },
+
+  clearOccupancyGridAction: () =>
+    set({
+      occupancyGrid: createOccupancyGrid({ width: 76, height: 76, resolution: 0.1 }),
+      mobilePlanResult: null,
+      statusMessage: 'Cleared occupancy grid back to unknown prior.',
+    }),
+
+  runMultiScanMappingDemo: () =>
+    set((s) => {
+      let grid = createOccupancyGrid({ width: 76, height: 76, resolution: 0.1 });
+      const sweepPoses: MobilePose2D[] = [
+        { x: -1.5, y: -0.9, theta: 0.35 },
+        { x: -1.6, y: 0.6, theta: 0.0 },
+        { x: -1.4, y: 1.7, theta: -0.35 },
+        { x: 0.0, y: 1.65, theta: -1.4 },
+        { x: 1.4, y: 2.0, theta: -2.2 },
+        { x: 2.1, y: 0.1, theta: 2.5 },
+        { x: 1.7, y: -1.6, theta: 2.6 },
+        { x: 0.0, y: -2.0, theta: 1.57 },
+      ];
+      let lastScan = s.lidarScan;
+      sweepPoses.forEach((p, idx) => {
+        const sc = simulateLidarScan(p, s.mobileObstacles, { ...s.lidarConfig, fovRad: 2 * Math.PI, numRays: 200 }, idx + 1);
+        grid = updateGridFromLidarScan(grid, sc);
+        if (idx === 0) lastScan = sc;
+      });
+      const curScan = simulateLidarScan(s.mobilePose, s.mobileObstacles, s.lidarConfig, s.lidarScanNonce + 1);
+      grid = updateGridFromLidarScan(grid, curScan);
+      return {
+        occupancyGrid: grid,
+        lidarScan: curScan ?? lastScan,
+        lidarScanNonce: s.lidarScanNonce + 1,
+        statusMessage: `Built multi-scan arena map (${grid.scanCount} scans integrated).`,
+      };
+    }),
+
+  setMobileNavConfig: (patch) =>
+    set((s) => ({
+      ...(patch.goalXY !== undefined ? { mobileGoalXY: patch.goalXY } : {}),
+      ...(patch.allowDiag !== undefined ? { mobileAStarAllowDiag: patch.allowDiag } : {}),
+      ...(patch.inflationM !== undefined ? { mobileAStarInflationM: patch.inflationM } : {}),
+      ...(patch.unknownPolicy !== undefined ? { mobileUnknownPolicy: patch.unknownPolicy } : {}),
+      ...(patch.showGridOverlay !== undefined ? { mobileShowGridOverlay: patch.showGridOverlay } : {}),
+      ...(patch.showLidarRays !== undefined ? { mobileShowLidarRays: patch.showLidarRays } : {}),
+      purePursuitConfig: {
+        ...s.purePursuitConfig,
+        ...(patch.lookaheadDistanceM !== undefined ? { lookaheadDistanceM: patch.lookaheadDistanceM } : {}),
+        ...(patch.targetSpeedMps !== undefined ? { targetSpeedMps: patch.targetSpeedMps } : {}),
+      },
+    })),
+
+  planMobileAStarAction: () => {
+    const s = get();
+    const res = planAStarGrid(s.occupancyGrid, [s.mobilePose.x, s.mobilePose.y], s.mobileGoalXY, {
+      allowDiagonal: s.mobileAStarAllowDiag,
+      inflationRadiusM: s.mobileAStarInflationM,
+      unknownPolicy: s.mobileUnknownPolicy,
+      smoothPath: true,
+    });
+    set({
+      mobilePlanResult: res,
+      mobileNavPlaying: false,
+      mobileLastPPCommand: null,
+      statusMessage: res.success
+        ? `A* planned ${res.path.length} waypoints (${res.pathLengthM.toFixed(2)} m, ${res.expandedNodes} nodes).`
+        : res.failureReason ?? 'A* failed to find a path.',
+    });
+    return res;
+  },
+
+  setMobileNavPlaying: (playing) =>
+    set((s) => {
+      if (playing && (!s.mobilePlanResult || !s.mobilePlanResult.success || s.mobilePlanResult.path.length < 2)) {
+        return { mobileNavPlaying: false, statusMessage: 'Plan an A* path before starting Pure Pursuit navigation.' };
+      }
+      return {
+        mobileNavPlaying: playing,
+        mobileSimPlaying: false,
+        mobileManipPlaying: false,
+      };
+    }),
+
+  tickMobileNavFollow: (dt) =>
+    set((s) => {
+      if (!s.mobileNavPlaying || !s.mobilePlanResult || !s.mobilePlanResult.success) return s;
+      const effDt = Math.min(0.08, Math.max(0.005, dt * s.mobileSimSpeed));
+      const cmd = computePurePursuitCommand(
+        s.mobilePose,
+        s.mobilePlanResult.path,
+        s.purePursuitConfig,
+        s.mobileRobotParams
+      );
+      if (cmd.goalReached) {
+        return {
+          mobileNavPlaying: false,
+          mobileLastPPCommand: cmd,
+          statusMessage: `Goal reached! Final distance ${(cmd.distanceToGoalM * 100).toFixed(1)} cm.`,
+        };
+      }
+      const nextPose = stepDiffDriveRK4(s.mobilePose, cmd.v, cmd.omega, effDt);
+      const r = s.mobileRobotParams.wheelRadius;
+      const L = s.mobileRobotParams.wheelSeparation;
+      const omL = (cmd.v - 0.5 * L * cmd.omega) / r;
+      const omR = (cmd.v + 0.5 * L * cmd.omega) / r;
+      const stepIdx = s.lidarScanNonce + 1;
+      const scan = simulateLidarScan(nextPose, s.mobileObstacles, s.lidarConfig, stepIdx);
+      const nextGrid = stepIdx % 3 === 0 ? updateGridFromLidarScan(s.occupancyGrid, scan) : s.occupancyGrid;
+      const prevTail = s.mobileTrail[s.mobileTrail.length - 1];
+      const nextTrail =
+        !prevTail || Math.hypot(nextPose.x - prevTail[0], nextPose.y - prevTail[1]) > 0.05
+          ? [...s.mobileTrail.slice(-280), [nextPose.x, nextPose.y] as [number, number]]
+          : s.mobileTrail;
+
+      return {
+        mobilePose: nextPose,
+        mobileSimTime: s.mobileSimTime + effDt,
+        mobileWheelAngleL: s.mobileWheelAngleL + omL * effDt,
+        mobileWheelAngleR: s.mobileWheelAngleR + omR * effDt,
+        mobileLastPPCommand: cmd,
+        mobileTrail: nextTrail,
+        lidarScan: scan,
+        lidarScanNonce: stepIdx,
+        occupancyGrid: nextGrid,
+      };
+    }),
+
+  setLocalizationConfig: (patch) =>
+    set((s) => ({ localizationConfig: { ...s.localizationConfig, ...patch } })),
+
+  runLocalizationComparisonAction: () => {
+    const s = get();
+    const rep = simulateLocalizationExperiment({
+      durationSec: 12,
+      dt: 0.04,
+      config: s.localizationConfig,
+      robotParams: s.mobileRobotParams,
+      useLandmarkUpdates: true,
+    });
+    set({
+      localizationReport: rep,
+      statusMessage: `EKF RMS error ${rep.rmsEkfPosErrorM.toFixed(3)} m vs raw Odometry ${rep.rmsOdomPosErrorM.toFixed(3)} m.`,
+    });
+    return rep;
+  },
+
+  buildMobileManipAction: () => {
+    const scen = buildMobileManipScenario();
+    const st = evaluateMobileManipAtTime(scen, 0);
+    set({
+      mobileModeEnabled: true,
+      multiRobotEnabled: false,
+      mobileManipScenario: scen,
+      mobileManipState: st,
+      mobileManipPlaying: false,
+      mobileManipTime: 0,
+      mobilePose: st.mobilePose,
+      statusMessage: scen.allIKOk
+        ? 'Planned 7-stage Mobile Manipulation mission (Dock -> Pick -> Stow -> Place).'
+        : scen.failureReason ?? 'Mobile Manipulation planning failed.',
+    });
+    return scen;
+  },
+
+  setMobileManipPlaying: (playing) =>
+    set((s) => {
+      const scen = s.mobileManipScenario ?? buildMobileManipScenario();
+      const startAtZero = playing && s.mobileManipTime >= scen.totalDuration - 0.01;
+      const nextT = startAtZero ? 0 : s.mobileManipTime;
+      const st = evaluateMobileManipAtTime(scen, nextT);
+      return {
+        mobileManipScenario: scen,
+        mobileManipState: st,
+        mobileManipPlaying: playing,
+        mobileManipTime: nextT,
+        mobilePose: st.mobilePose,
+        mobileSimPlaying: false,
+        mobileNavPlaying: false,
+      };
+    }),
+
+  setMobileManipTime: (t) =>
+    set((s) => {
+      const scen = s.mobileManipScenario;
+      if (!scen) return s;
+      const clamped = Math.max(0, Math.min(scen.totalDuration, t));
+      const st = evaluateMobileManipAtTime(scen, clamped);
+      return {
+        mobileManipTime: clamped,
+        mobileManipState: st,
+        mobilePose: st.mobilePose,
+        ...(clamped >= scen.totalDuration ? { mobileManipPlaying: false } : {}),
+      };
+    }),
+
+  stepMobileManipStage: (dir) =>
+    set((s) => {
+      const scen = s.mobileManipScenario ?? buildMobileManipScenario();
+      const curIdx = s.mobileManipState?.stage.index ?? 0;
+      const targetIdx = Math.max(0, Math.min(scen.stages.length - 1, curIdx + dir));
+      const stage = scen.stages[targetIdx];
+      const st = evaluateMobileManipAtTime(scen, stage.startTime);
+      return {
+        mobileManipScenario: scen,
+        mobileManipState: st,
+        mobileManipPlaying: false,
+        mobileManipTime: stage.startTime,
+        mobilePose: st.mobilePose,
       };
     }),
 }));

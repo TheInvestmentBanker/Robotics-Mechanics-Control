@@ -13,7 +13,7 @@ import { formatJointOffset } from '../math/calibration';
 import { cleanZero, RAD2DEG } from '../math/matrix';
 import { ROBOT_PRESETS } from '../math/robots';
 import { useLabStore } from '../store/useLabStore';
-import { MathTex } from './MathTex';
+import { EquationBlock, MathTex } from './MathTex';
 
 function fmt(n: number, d = 3): string {
   return Number.isFinite(n) ? cleanZero(n, 1e-8).toFixed(d) : 'NaN';
@@ -116,21 +116,18 @@ export function CalibrationLabPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
-          <Compass className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Kinematic Calibration Lab · {ROBOT_PRESETS[robotId].shortName}</span>
-        </div>
-        <div className="overflow-x-auto text-slate-200">
-          <MathTex
-            display
-            math={String.raw`\Delta\phi = \big(J_\phi^T J_\phi + \lambda I\big)^{-1} J_\phi^T \big(p_{\text{meas}} - p_{\text{FK}}(q,\phi)\big)`}
-          />
-        </div>
-        <p className="text-[10px] text-amber-200/85 leading-snug">
-          Uses damped Levenberg-Marquardt nonlinear least squares over synthetic seeded FK measurements (not physical metrology hardware).
-        </p>
-      </div>
+      <EquationBlock
+        compact
+        variant="governing"
+        title={`Kinematic Calibration · ${ROBOT_PRESETS[robotId].shortName}`}
+        label="Levenberg–Marquardt"
+        math={String.raw`\Delta\phi = \big(J_\phi^T J_\phi + \lambda I\big)^{-1} J_\phi^T \big(p_{\text{meas}} - p_{\text{FK}}(q,\phi)\big)`}
+        notation={[
+          { symbol: String.raw`J_\phi`, meaning: 'Parameter sensitivity Jacobian over FK residuals', unit: 'm/unit' },
+          { symbol: String.raw`\lambda`, meaning: 'Damping parameter preventing singular inversion', unit: '—' },
+        ]}
+        explanation="Uses damped Levenberg-Marquardt nonlinear least squares over synthetic seeded FK measurements (not physical metrology hardware)."
+      />
 
       <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="grid grid-cols-3 gap-1.5 font-mono">
@@ -203,7 +200,8 @@ export function CalibrationLabPanel() {
           <div className="p-2 rounded bg-[#0B1E1A] border border-emerald-500/40 text-[10px] text-emerald-200 space-y-1">
             <div className="font-semibold">{calibResult.statusMessage}</div>
             <div className="font-mono text-[9.5px] text-slate-300">
-              Identifiable modes: {calibResult.identifiableParamCount}/{calibResult.totalParamCount} · κ(J_φ):{' '}
+              Identifiable modes: {calibResult.identifiableParamCount}/{calibResult.totalParamCount} ·{' '}
+              <MathTex math={String.raw`\kappa(J_\phi)`} />:{' '}
               {Number.isFinite(calibResult.conditionNumber) ? calibResult.conditionNumber.toFixed(1) : '∞'}
             </div>
           </div>
@@ -226,7 +224,9 @@ export function CalibrationLabPanel() {
               <tbody className="divide-y divide-slate-800/60">
                 {dhRows.map((r, i) => (
                   <tr key={r.id}>
-                    <td className="py-0.5 text-slate-300">Δq{i + 1}</td>
+                    <td className="py-0.5 text-slate-300">
+                      <MathTex math={String.raw`\Delta q_${i + 1}`} />
+                    </td>
                     <td className="py-0.5 text-right text-slate-400">
                       {formatJointOffset(calibResult.trueParams.jointOffsets[i] ?? 0, r.jointType)}
                     </td>
@@ -272,21 +272,18 @@ export function ImpedanceControlPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
-          <Sliders className="w-3.5 h-3.5 text-amber-400" />
-          <span>Cartesian Impedance &amp; Contact Lab</span>
-        </div>
-        <div className="overflow-x-auto text-slate-200">
-          <MathTex
-            display
-            math={String.raw`M_d \ddot{x} + B_d \dot{x} + K_d(x - x_d) = F_{\text{ext}}, \qquad \tau = J_v(q)^T F`}
-          />
-        </div>
-        <p className="text-[10px] text-amber-200/85 leading-snug">
-          Simulates fixed-step RK4 Cartesian spring-mass-damper compliance against a unilateral virtual contact wall (not full rigid-body impact mechanics).
-        </p>
-      </div>
+      <EquationBlock
+        compact
+        variant="governing"
+        title="Cartesian Impedance & Contact Law"
+        label="RK4 + JvᵀF"
+        math={String.raw`M_d \ddot{x} + B_d \dot{x} + K_d(x - x_d) = F_{\text{ext}}, \qquad \tau = J_v(q)^T F`}
+        notation={[
+          { symbol: String.raw`M_d, B_d, K_d`, meaning: 'Desired virtual mass, damping, and stiffness', unit: 'kg, N·s/m, N/m' },
+          { symbol: String.raw`J_v(q)^T F`, meaning: 'Static wrench projection mapping Cartesian force to joints', unit: 'N·m' },
+        ]}
+        explanation="Simulates fixed-step RK4 Cartesian spring-mass-damper compliance against a unilateral virtual contact wall (not full rigid-body impact mechanics)."
+      />
 
       <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="grid grid-cols-3 gap-1.5 font-mono">

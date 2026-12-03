@@ -82,7 +82,12 @@ export interface ExperimentSpec {
     | 'grasp'
     | 'calibration'
     | 'impedance'
-    | 'sensors';
+    | 'sensors'
+    | 'mobile-base'
+    | 'mobile-lidar'
+    | 'mobile-nav'
+    | 'mobile-ekf'
+    | 'mobile-manip';
 }
 
 export interface AssessmentQuestion {

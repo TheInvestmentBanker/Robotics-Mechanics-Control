@@ -47,6 +47,10 @@ export default function App() {
   const cartPlaying = useLabStore((s) => s.cartPlaying);
   const collabPlaying = useLabStore((s) => s.collabPlaying);
   const plannerPlaying = useLabStore((s) => s.plannerPlaying);
+  const mobileSimPlaying = useLabStore((s) => s.mobileSimPlaying);
+  const mobileNavPlaying = useLabStore((s) => s.mobileNavPlaying);
+  const mobileManipPlaying = useLabStore((s) => s.mobileManipPlaying);
+  const mobileModeEnabled = useLabStore((s) => s.mobileModeEnabled);
 
   // App-wide section mode: Engineering Workbench vs Learning Academy / Experiments / Assessments / Progress
   const [appMode, setAppMode] = useState<AppViewMode>('workbench');
@@ -58,7 +62,18 @@ export default function App() {
 
   // Time-based simulation playback clock (wall-clock dt in seconds, independent of frame rate)
   useEffect(() => {
-    if (!trajPlaying && !ctrlPlaying && !cartPlaying && !collabPlaying && !plannerPlaying) return;
+    if (
+      !trajPlaying &&
+      !ctrlPlaying &&
+      !cartPlaying &&
+      !collabPlaying &&
+      !plannerPlaying &&
+      !mobileSimPlaying &&
+      !mobileNavPlaying &&
+      !mobileManipPlaying
+    ) {
+      return;
+    }
     let rafId = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -75,6 +90,12 @@ export default function App() {
         st.setCollabTime(st.collabTime + dt);
       } else if (st.plannerPlaying) {
         st.setPlannerPlayTime(st.plannerPlayTime + dt);
+      } else if (st.mobileSimPlaying) {
+        st.tickMobileSimulation(dt);
+      } else if (st.mobileNavPlaying) {
+        st.tickMobileNavFollow(dt);
+      } else if (st.mobileManipPlaying) {
+        st.setMobileManipTime(st.mobileManipTime + dt);
       }
       const next = useLabStore.getState();
       if (
@@ -82,14 +103,52 @@ export default function App() {
         next.ctrlPlaying ||
         next.cartPlaying ||
         next.collabPlaying ||
-        next.plannerPlaying
+        next.plannerPlaying ||
+        next.mobileSimPlaying ||
+        next.mobileNavPlaying ||
+        next.mobileManipPlaying
       ) {
         rafId = requestAnimationFrame(tick);
       }
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [trajPlaying, ctrlPlaying, cartPlaying, collabPlaying, plannerPlaying]);
+  }, [trajPlaying, ctrlPlaying, cartPlaying, collabPlaying, plannerPlaying, mobileSimPlaying, mobileNavPlaying, mobileManipPlaying]);
+
+  // Keyboard teleoperation (WASD) when Mobile Robotics mode is active
+  useEffect(() => {
+    if (!mobileModeEnabled || guidedDemoActive || appMode !== 'workbench') return;
+    const handleKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (!['w', 'a', 's', 'd', ' '].includes(k)) return;
+      const st = useLabStore.getState();
+      if (k === ' ') {
+        e.preventDefault();
+        st.setMobileCommand({ mode: 'twist', v: 0, omega: 0 });
+        st.setMobileSimPlaying(false);
+        return;
+      }
+      e.preventDefault();
+      let v = 0;
+      let omega = 0;
+      if (k === 'w') v = 0.55;
+      else if (k === 's') v = -0.45;
+      else if (k === 'a') omega = 1.4;
+      else if (k === 'd') omega = -1.4;
+      st.setMobileCommand({ mode: 'twist', v, omega });
+      st.setMobileSimPlaying(true);
+      st.tickMobileSimulation(0.05);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [mobileModeEnabled, guidedDemoActive, appMode]);
 
   useEffect(() => {
     if (!statusMessage) return;

@@ -34,7 +34,7 @@ import { analyzeJacobian, sampleWorkspaceMetrics, solveAllInverseKinematics } fr
 import { cleanZero, RAD2DEG } from '../math/matrix';
 import { ROBOT_PRESETS } from '../math/robots';
 import { useLabStore, type InspectorTab } from '../store/useLabStore';
-import { MathTex } from './MathTex';
+import { EquationBlock, MathRichText, MathTex } from './MathTex';
 import { LessonVisualizer } from './VisualExplainers';
 
 function triggerDownload(filename: string, content: string, mime: string) {
@@ -150,7 +150,7 @@ export function AcademyView({
                   <span className="font-mono text-[10px] text-slate-500 shrink-0">
                     {activeModule.order}.{lesson.order}
                   </span>
-                  <span className="truncate">{lesson.title}</span>
+                  <span className="truncate"><MathRichText text={lesson.title} /></span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   {bm && <Bookmark className="w-3 h-3 text-amber-400" />}
@@ -172,7 +172,7 @@ export function AcademyView({
                 Module {activeModule.order}: {activeModule.title} · Lesson {activeLesson.order} · ~{activeLesson.durationMin} min
               </div>
               <h1 className="text-xl font-display font-semibold text-slate-100 mt-1">
-                {activeLesson.title}
+                <MathRichText text={activeLesson.title} />
               </h1>
             </div>
             <div className="flex items-center gap-2">
@@ -210,7 +210,7 @@ export function AcademyView({
             </h2>
             <ul className="list-disc list-inside text-xs text-slate-300 space-y-1">
               {activeLesson.objectives.map((obj, idx) => (
-                <li key={idx}>{obj}</li>
+                <li key={idx}><MathRichText text={obj} /></li>
               ))}
             </ul>
           </section>
@@ -219,11 +219,13 @@ export function AcademyView({
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-slate-100">Concept &amp; Formulation</h2>
             <p className="text-sm text-slate-300 leading-relaxed">
-              {activeLesson.conceptExplanation}
+              <MathRichText text={activeLesson.conceptExplanation} />
             </p>
-            <div className="p-3.5 rounded-lg bg-[#0D111A] border border-slate-800 overflow-x-auto">
-              <MathTex display math={activeLesson.mathLatex} />
-            </div>
+            <EquationBlock
+              variant="governing"
+              title="Governing Mathematical Formulation"
+              math={activeLesson.mathLatex}
+            />
 
             {activeLesson.variables.length > 0 && (
               <div className="rounded-lg border border-slate-800 overflow-hidden">
@@ -263,22 +265,22 @@ export function AcademyView({
               <h3 className="text-xs font-semibold text-slate-100">Step-by-Step Derivation</h3>
               <ol className="list-decimal list-inside text-xs text-slate-300 space-y-1.5 leading-relaxed">
                 {activeLesson.derivationSteps.map((s, i) => (
-                  <li key={i}>{s}</li>
+                  <li key={i}><MathRichText text={s} /></li>
                 ))}
               </ol>
             </section>
             <section className="p-3.5 rounded-lg bg-[#0D111A] border border-slate-800 space-y-2">
               <h3 className="text-xs font-semibold text-amber-300">Engineering &amp; Common Mistakes</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                {activeLesson.engineeringInterpretation}
+                <MathRichText text={activeLesson.engineeringInterpretation} />
               </p>
               <ul className="list-disc list-inside text-xs text-rose-200/90 space-y-1">
                 {activeLesson.commonMistakes.map((m, i) => (
-                  <li key={i}>{m}</li>
+                  <li key={i}><MathRichText text={m} /></li>
                 ))}
               </ul>
               <p className="text-xs text-cyan-200/90 pt-1 border-t border-slate-800">
-                <strong>Practical Example:</strong> {activeLesson.practicalExample}
+                <strong>Practical Example:</strong> <MathRichText text={activeLesson.practicalExample} />
               </p>
             </section>
           </div>
@@ -302,7 +304,7 @@ export function AcademyView({
               </button>
             </div>
 
-            <p className="text-sm text-slate-100">{kc.prompt}</p>
+            <p className="text-sm text-slate-100"><MathRichText text={kc.prompt} /></p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {kc.options.map((opt, idx) => {
                 const picked = kcSelection === idx;
@@ -329,7 +331,7 @@ export function AcademyView({
                         : 'bg-[#080B11] border-slate-800 text-slate-500'
                     }`}
                   >
-                    {opt}
+                    <MathRichText text={opt} />
                   </button>
                 );
               })}
@@ -343,7 +345,7 @@ export function AcademyView({
                 }`}
               >
                 {kcSelection === kc.correctIndex ? 'Correct! ' : 'Not quite. '}
-                {kc.explanation}
+                <MathRichText text={kc.explanation} />
               </div>
             )}
           </section>
@@ -463,6 +465,16 @@ export function ExperimentsView({
       ? 'impedance'
       : experiment.focusMode === 'sensors'
       ? 'sensors'
+      : experiment.focusMode === 'mobile-base'
+      ? 'mobile-base'
+      : experiment.focusMode === 'mobile-lidar'
+      ? 'mobile-lidar'
+      : experiment.focusMode === 'mobile-nav'
+      ? 'mobile-nav'
+      : experiment.focusMode === 'mobile-ekf'
+      ? 'mobile-ekf'
+      : experiment.focusMode === 'mobile-manip'
+      ? 'mobile-manip'
       : 'inspector';
 
   const makeReport = () =>
@@ -545,16 +557,20 @@ export function ExperimentsView({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-lg bg-[#0D111A] border border-slate-800 space-y-1.5">
+            <div className="p-3.5 rounded-lg bg-[#0D111A] border border-slate-800 space-y-2">
               <h2 className="text-xs font-semibold text-cyan-300">Objective &amp; Theory</h2>
-              <p className="text-xs text-slate-200 leading-relaxed">{experiment.objective}</p>
-              <p className="text-xs text-slate-400 leading-relaxed font-mono">{experiment.theory}</p>
+              <p className="text-xs text-slate-200 leading-relaxed">
+                <MathRichText text={experiment.objective} />
+              </p>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                <MathRichText text={experiment.theory} />
+              </p>
             </div>
             <div className="p-3.5 rounded-lg bg-[#0D111A] border border-slate-800 space-y-1.5">
               <h2 className="text-xs font-semibold text-amber-300">Procedure</h2>
-              <ol className="list-decimal list-inside text-xs text-slate-300 space-y-1">
+              <ol className="list-decimal list-inside text-xs text-slate-300 space-y-1.5 leading-relaxed">
                 {experiment.instructions.map((step, i) => (
-                  <li key={i}>{step}</li>
+                  <li key={i}><MathRichText text={step} /></li>
                 ))}
               </ol>
             </div>
@@ -590,7 +606,7 @@ export function ExperimentsView({
               <h2 className="text-xs font-semibold text-emerald-300">Expected Observations</h2>
               <ul className="list-disc list-inside text-xs text-slate-300 space-y-1">
                 {experiment.expectedObservations.map((o, i) => (
-                  <li key={i}>{o}</li>
+                  <li key={i}><MathRichText text={o} /></li>
                 ))}
               </ul>
             </div>
@@ -598,7 +614,7 @@ export function ExperimentsView({
               <h2 className="text-xs font-semibold text-slate-200">Reflection Questions</h2>
               <ul className="list-disc list-inside text-xs text-slate-300 space-y-1">
                 {experiment.reflectionQuestions.map((qText, i) => (
-                  <li key={i}>{qText}</li>
+                  <li key={i}><MathRichText text={qText} /></li>
                 ))}
               </ul>
             </div>
@@ -817,8 +833,8 @@ export function AssessmentsView() {
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-slate-100">{q.prompt}</p>
-                {q.mathLatex && <MathTex display math={q.mathLatex} />}
+                <p className="text-sm text-slate-100"><MathRichText text={q.prompt} /></p>
+                {q.mathLatex && <EquationBlock compact math={q.mathLatex} />}
 
                 {(q.kind === 'mcq' || q.kind === 'predict') && q.options && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -834,7 +850,7 @@ export function AssessmentsView() {
                             : 'bg-[#080B11] border-slate-800 text-slate-300 hover:border-slate-700'
                         }`}
                       >
-                        {opt}
+                        <MathRichText text={opt} />
                       </button>
                     ))}
                   </div>
@@ -862,7 +878,7 @@ export function AssessmentsView() {
                             }}
                             className="accent-cyan-400"
                           />
-                          <span>{opt}</span>
+                          <span><MathRichText text={opt} /></span>
                         </label>
                       );
                     })}
@@ -899,7 +915,7 @@ export function AssessmentsView() {
 
                 {evalRes && (
                   <div className={`p-2.5 rounded border text-xs ${evalRes.correct ? 'bg-[#0B1E1A] border-emerald-500/40 text-emerald-200' : 'bg-[#1D1014] border-rose-500/40 text-rose-200'}`}>
-                    {evalRes.feedback}
+                    <MathRichText text={evalRes.feedback} />
                   </div>
                 )}
               </div>

@@ -141,3 +141,39 @@ Using Standard DH link frames `{i}`:
 
 - **RRT & PRM:** Both sample joint space $q \in [q_{\min}, q_{\max}]$ deterministically with seeded randomness and validate continuous edges against `validatePathCollisions` using the same conservative DH capsule proxies and environment obstacles as Milestone 8. Valid paths undergo iterative randomized shortcut smoothing (with full edge re-validation).
 - **Probabilistic Completeness:** Because RRT and PRM are probabilistically complete within finite sample/iteration budgets (`maxIterations` / `numSamples`), obstructed or ultra-narrow corridors can terminate cleanly with a documented failure diagnostic rather than hanging.
+
+---
+
+## 17. Differential-Drive Kinematics & RK4 Integration (`src/math/mobileRobot.ts`)
+
+- **Kinematic Model:** For wheel radius $r > 0$, wheel track $L > 0$, left/right angular speeds $(\omega_L, \omega_R)$, and planar pose $(x, y, \theta)$ in World `{W}`:
+  $$v = \frac{r}{2}(\omega_R + \omega_L), \qquad \omega = \frac{r}{L}(\omega_R - \omega_L), \qquad \begin{bmatrix}\dot{x}\\\dot{y}\\\dot{\theta}\end{bmatrix} = \begin{bmatrix}v\cos\theta\\v\sin\theta\\\omega\end{bmatrix}$$
+- **Integration & Constraints:** Integrated with fixed-step 4th-order Runge-Kutta (`stepDiffDriveRK4`) with angle wrapping $\theta \in (-\pi, \pi]$ and uniform wheel/linear/angular clamping. Invalid geometry ($r \le 0, L \le 0, \Delta t \le 0$) is rejected explicitly.
+
+---
+
+## 18. 2D LiDAR & Occupancy Grid Mapping (`src/math/lidar.ts`, `src/math/occupancyGrid.ts`)
+
+- **Ray Casting:** Evaluates analytic beam intersection distance $t \in [r_{\min}, r_{\max}]$ against wall segments, axis-aligned rectangles (slab test), and circles from transformed world sensor origin $T_W^B T_B^S$. Applies deterministic Mulberry32 + Box–Muller range noise and configurable invalid beam dropout probabilities.
+- **Inverse Sensor Model:** Log-odds belief $l_t(m_i) = \operatorname{clamp}(l_{t-1}(m_i) + \ell_{\text{inv}}, l_{\min}, l_{\max})$ updates Bresenham ray cells with free decrement $\ell_{\text{free}} < 0$ and hit endpoints with occupied increment $\ell_{\text{occ}} > 0$, mapping back to occupancy probability via $p(m_i) = (1 + e^{-l_t(m_i)})^{-1}$. Max-range non-hit rays clear free space without marking phantom endpoints.
+
+---
+
+## 19. A* Planning, Smoothing & Pure Pursuit (`src/math/mobilePlanning.ts`)
+
+- **Grid A\*:** Searches over C-space obstacle-inflated occupancy masks ($R_{\text{inflate}} \ge 0$) with selectable unknown-space policy (`allow-unknown` vs `treat-unknown-as-obstacle`) and Octile/Manhattan admissible heuristics. Diagonal steps strictly require both adjacent cardinal neighbors to be free (corner-cutting prevention). Path smoothing tests sub-cell segment traversability before removing intermediate vertices.
+- **Pure Pursuit:** Computes signed steering curvature $\kappa = \frac{2\,y_{\text{local}}}{L_d^2}$ and angular rate $\omega = \kappa v$ toward the farthest forward lookahead point along the route within velocity limits.
+
+---
+
+## 20. Wheel Odometry, EKF Localization & SLAM Boundary (`src/math/localization.ts`)
+
+- **3-State EKF:** Tracks $\hat{x}_k = [x_k, y_k, \theta_k]^T$ with covariance $P_k \in \mathbb{R}^{3\times 3}$, propagating biased/noisy wheel encoder increments via Jacobian $F_k = \partial f/\partial x$ and fusing known beacon range-bearing measurements $z = [r, \phi]^T$ via Joseph-form symmetric PSD covariance updates and angle-wrapped innovations.
+- **Honesty Boundary (SLAM Foundations vs Full SLAM):** Updating a 2D occupancy grid using ground-truth poses (`src/math/occupancyGrid.ts`) and localizing against known landmarks (`src/math/localization.ts`) serve as educational SLAM foundations—not full simultaneous joint map-pose optimization with unknown map loop closures.
+
+---
+
+## 21. Mobile Manipulation & Typography Conventions (`src/math/mobileManipulation.ts`, `src/components/MathTex.tsx`)
+
+- **Combined Frame Composition:** Places the PUMA 560 base frame at $T_W^{\text{base}}(x_b, y_b, \theta_b)\,T_{\text{base}}^0$, composing $T_W^{\text{tool}}(\mathbf{x}_b, q) = T_W^{\text{base}}\,T_{\text{base}}^0\,T_0^6(q_{\text{arm}})$ and checking both 2D mobile footprint clearances and 3D DH capsule proxies (`validateMobileManipCollisions` — educational approximations only).
+- **Typography Standard:** All UI and Academy equations render offline through locally bundled KaTeX (`EquationBlock`, `MathTex`, `MathRichText`) using explicit source/destination frame notation $T_{\text{from}}^{\text{to}}$, upright operators ($\det$, $\operatorname{tr}$, $\operatorname{SLERP}$), standard inverse/transpose superscripts, and compact symbol legends below complex blocks.

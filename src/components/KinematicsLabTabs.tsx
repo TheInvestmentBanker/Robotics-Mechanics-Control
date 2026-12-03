@@ -428,7 +428,10 @@ export function JacobianLabPanel() {
           σ = [{analysis.singularValues.map((s) => fmt(s, 3)).join(', ')}]
         </div>
         <p className="text-slate-400 leading-snug">
-          Thresholds: Singular if rank &lt; {analysis.maxRank}, σ_min &lt; 10⁻³, or κ &gt; 200; Near-Singular if κ &gt; 35 or σ_min &lt; 0.03. {ROBOT_PRESETS[robotId].singularDescription}
+          Thresholds: Singular if <MathTex math={`\\operatorname{rank} < ${analysis.maxRank}`} />,{' '}
+          <MathTex math="\sigma_{\min} < 10^{-3}" />, or <MathTex math="\kappa > 200" />; Near-Singular if{' '}
+          <MathTex math="\kappa > 35" /> or <MathTex math="\sigma_{\min} < 0.03" />.{' '}
+          {ROBOT_PRESETS[robotId].singularDescription}
         </p>
       </div>
     </div>

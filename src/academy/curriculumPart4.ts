@@ -34,29 +34,29 @@ export const MODULE_8_COLLAB_AUTONOMY: LearningModule = {
         { symbol: 'T_{0,k}^{i,k}', meaning: 'Standard DH link transform in Robot k local frame', unit: 'SE(3)' },
       ],
       derivationSteps: [
-        'Define shared right-handed World floor frame {W} with Z_W pointing upward.',
-        'Compute each robot base matrix T_W^{0,k} from X/Y/Z base placement and Yaw/Pitch/Roll.',
-        'Multiply world base transform on the left of every DH cumulative link matrix.',
+        'Define shared right-handed World floor frame {W} with $Z_W$ pointing upward.',
+        'Compute each robot base matrix $T_W^{0,k}$ from X/Y/Z base placement and Yaw/Pitch/Roll.',
+        'Multiply world base transform on the left of every DH cumulative link matrix: $T_W^{i,k} = T_W^{0,k} T_{0,k}^{i,k}(q_k)$.',
       ],
       engineeringInterpretation:
         'Using one common World datum guarantees both Robot A FK, Robot B FK, manipulated objects, and obstacle checkers speak identical geometric coordinates.',
       commonMistakes: [
-        'Sending World-frame pick coordinates directly into a local DH IK solver without multiplying by (T_W^0)^(-1).',
+        'Sending World-frame pick coordinates directly into a local DH IK solver without premultiplying by $(T_W^{0})^{-1}$.',
       ],
       practicalExample:
-        'Open the 2-Rob tab and compare Robot A at X = -0.50 m against Robot B at X = +0.50 m, Yaw = 180 deg.',
+        'Open the 2-Rob tab and compare Robot A at X = -0.50 m against Robot B at X = +0.50 m, Yaw = 180°.',
       visualizer: 'transforms',
       relatedExperimentId: 'exp-15',
       knowledgeCheck: {
-        prompt: 'Which expression converts a desired World target pose T_W^d into Robot B local base coordinates before solving IK?',
+        prompt: 'Which expression converts a desired World target pose $T_W^d$ into Robot B local base coordinates before solving IK?',
         options: [
-          '(T_W^{0,B})^(-1) * T_W^d',
-          'T_W^d * T_W^{0,B}',
-          'T_W^{0,B} + T_W^d',
-          '(T_W^d)^T',
+          '$(T_W^{0,B})^{-1} T_W^d$',
+          '$T_W^d \\, T_W^{0,B}$',
+          '$T_W^{0,B} + T_W^d$',
+          '$(T_W^d)^T$',
         ],
         correctIndex: 0,
-        explanation: 'Premultiplying by the inverse world-base transform maps World coordinates back into local frame {0,B}.',
+        explanation: 'Premultiplying by $(T_W^{0,B})^{-1}$ maps World coordinates cleanly back into local base frame $\\{0,B\\}$.',
       },
     }),
 

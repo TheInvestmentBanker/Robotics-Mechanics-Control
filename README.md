@@ -53,8 +53,14 @@ Further technical details live in [ARCHITECTURE.md](./ARCHITECTURE.md).
    - Deterministic seeded encoder/IMU/F-T sensor simulation (bias, Gaussian noise, quantization, sample-rate hold, delay) paired with finite-diff, moving-average, 1st-order LPF, and 2-state Constant-Velocity Kalman filtering.
 8. **Sampling-Based Motion Planning (`src/math/planners.ts`)**
    - Joint-space **RRT** (goal-biased, collision-checked edges) and **PRM** (Dijkstra shortest path over $k$-nearest collision-free roadmap) with collision-re-validated shortcut smoothing and 3D end-effector path overlays.
-9. **Interactive Robotics Learning Academy (`src/academy/`, `src/components/AcademyViews.tsx`)**
-   - **8 modules (72 lessons)** including Dynamics Decomposition, Cartesian SLERP, Collision Proxies, Computed-Torque, Operational-Space Inertia, Multi-Robot Frames, Grasp Synthesis, LM Calibration, Cartesian Impedance, Kalman Filtering, and RRT/PRM Planning; **19 guided experiments**, **38 assessment questions**, local progress persistence, and JSON/CSV/print-ready lab reports.
+9. **Mobile Robotics, Mapping, A*, EKF & Mobile Manipulation (`src/math/mobile*.ts`, `src/math/lidar.ts`, `src/math/occupancyGrid.ts`, `src/math/localization.ts`)**
+   - Differential-drive kinematics ($v = \frac{r}{2}(\omega_R + \omega_L),\, \omega = \frac{r}{L}(\omega_R - \omega_L)$) with fixed-step RK4 integration, wheel/twist controls, and `WASD` teleoperation.
+   - 2D planar LiDAR ray casting across walls/boxes/circles with deterministic seeded Gaussian noise, dropouts, and CSV export, feeding a clamped log-odds 2D occupancy grid.
+   - Inflated **A\*** planning (4/8-connected with strict diagonal corner-cutting guard, unknown-space policies, and collision-re-validated shortcut smoothing) paired with **Pure Pursuit** path tracking.
+   - Wheel odometry vs. 3-state range-bearing **Extended Kalman Filter (EKF)** landmark localization (explicitly documented as SLAM foundations rather than full unknown-map SLAM), plus a 7-stage Mobile Base + PUMA 560 arm navigation-and-pick-place demo.
+10. **Mathematical Typography & Interactive Learning Academy (`src/components/MathTex.tsx`, `src/academy/`)**
+    - Textbook-grade offline KaTeX display & inline equation rendering (`EquationBlock`, `MathRichText`) with symbol notation guides across Workbench, Assessments, Experiments, and Lessons.
+    - **9 modules (88 lessons)**, **24 guided experiments**, and **48 assessment questions**, with offline local persistence and CSV/JSON/print reports.
 
 ---
 
