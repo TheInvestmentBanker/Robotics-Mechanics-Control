@@ -157,13 +157,33 @@ export interface IKResult {
   positionError: number;
   orientationError: number;
   withinLimits: boolean;
+  fkVerified: boolean;
   message: string;
+}
+
+export interface IKSolveReport {
+  solutions: IKResult[];
+  validCount: number;
+  reachable: boolean;
+  summary: string;
 }
 
 function checkLimits(dhRows: DHRow[], q: number[]): boolean {
   for (let i = 0; i < dhRows.length; i++) {
-    if (q[i] < dhRows[i].min - 1e-4 || q[i] > dhRows[i].max + 1e-4) return false;
+    if (!Number.isFinite(q[i]) || q[i] < dhRows[i].min - 1e-4 || q[i] > dhRows[i].max + 1e-4) {
+      return false;
+    }
   }
+  return true;
+}
+
+function sanitizeJointVec(dhRows: DHRow[], q: number[]): number[] {
+  return dhRows.map((row, i) => (Number.isFinite(q[i]) ? q[i] : row.home));
+}
+
+function isTargetFinite(targetPos: Vec3, targetR?: Mat3): boolean {
+  if (!targetPos.every(Number.isFinite)) return false;
+  if (targetR && !targetR.every((r) => r.every(Number.isFinite))) return false;
   return true;
 }
 
@@ -181,8 +201,10 @@ function evaluatePoseError(
   const posErr = vec3Norm(vec3Sub(fk.position, targetPos));
   let rotErr = 0;
   if (targetR) {
-    const eO = orientationError(mat4ExtractR(fk.endEffector), targetR);
-    rotErr = vec3Norm(eO);
+    const Rcurr = mat4ExtractR(fk.endEffector);
+    const Rrel = mat3Multiply(mat3Transpose(Rcurr), targetR);
+    const trace = Rrel[0][0] + Rrel[1][1] + Rrel[2][2];
+    rotErr = Math.acos(clamp((trace - 1) / 2, -1, 1));
   }
   return { posErr, rotErr };
 }
@@ -205,7 +227,20 @@ export function solveNumericalIK(
 
   const n = dhRows.length;
   const useOri = Boolean(targetR && n >= 6);
-  const q = [...initialQ];
+  const q = sanitizeJointVec(dhRows, initialQ);
+  if (!isTargetFinite(targetPos, targetR)) {
+    return {
+      success: false,
+      method: 'Damped Least-Squares (Numerical)',
+      q,
+      branchLabel: 'Iterative DLS',
+      positionError: Infinity,
+      orientationError: 0,
+      withinLimits: false,
+      fkVerified: false,
+      message: 'Target pose contains non-finite (NaN/Infinity) values.',
+    };
+  }
 
   for (let iter = 0; iter < maxIter; iter++) {
     const fk = computeForwardKinematics(dhRows, q);
@@ -228,18 +263,24 @@ export function solveNumericalIK(
     }
 
     if (posErr < tolPos && (!useOri || rotErr < tolRot)) {
-      const withinLimits = checkLimits(dhRows, q);
+      const wrapped = q.map((v, i) => (dhRows[i].jointType === 'R' ? wrapAngle(v) : v));
+      const withinLimits = checkLimits(dhRows, wrapped);
+      const verified = evaluatePoseError(dhRows, wrapped, targetPos, useOri ? targetR : undefined);
+      const fkVerified = verified.posErr < tolPos && (!useOri || verified.rotErr < tolRot);
       return {
-        success: true,
+        success: withinLimits && fkVerified,
         method: 'Damped Least-Squares (Numerical)',
-        q: q.map((v, i) => (dhRows[i].jointType === 'R' ? wrapAngle(v) : v)),
+        q: wrapped,
         branchLabel: 'Iterative DLS',
-        positionError: posErr,
-        orientationError: rotErr,
+        positionError: verified.posErr,
+        orientationError: verified.rotErr,
         withinLimits,
-        message: withinLimits
-          ? `Converged in ${iter} iterations (pos err ${(posErr * 1000).toFixed(2)} mm).`
-          : `Converged to pose, but at least one joint exceeded nominal range.`,
+        fkVerified,
+        message: !fkVerified
+          ? `FK verification failed after DLS step (pos err ${(verified.posErr * 1000).toFixed(2)} mm).`
+          : withinLimits
+          ? `Converged in ${iter} iterations (pos err ${(verified.posErr * 1000).toFixed(2)} mm).`
+          : `Converged to pose, but at least one joint exceeded nominal limits.`,
       };
     }
 
@@ -260,7 +301,9 @@ export function solveNumericalIK(
   }
 
   const finalErr = evaluatePoseError(dhRows, q, targetPos, useOri ? targetR : undefined);
-  const ok = finalErr.posErr < 0.005 && (!useOri || finalErr.rotErr < 0.05);
+  const within = checkLimits(dhRows, q);
+  const fkVerified = finalErr.posErr < 0.005 && (!useOri || finalErr.rotErr < 0.05);
+  const ok = within && fkVerified;
   return {
     success: ok,
     method: 'Damped Least-Squares (Numerical)',
@@ -268,7 +311,8 @@ export function solveNumericalIK(
     branchLabel: 'Iterative DLS',
     positionError: finalErr.posErr,
     orientationError: finalErr.rotErr,
-    withinLimits: checkLimits(dhRows, q),
+    withinLimits: within,
+    fkVerified,
     message: ok
       ? `Converged within tolerance (pos err ${(finalErr.posErr * 1000).toFixed(2)} mm).`
       : `Target outside reachable workspace or blocked by joint limits (residual ${(finalErr.posErr * 1000).toFixed(1)} mm).`,
@@ -286,8 +330,22 @@ export function solveInverseKinematics(
   currentQ: number[],
   isCustomDH = false
 ): IKResult {
+  const safeQ = sanitizeJointVec(dhRows, currentQ);
+  if (!isTargetFinite(target.position, target.orientation) || (target.yaw !== undefined && !Number.isFinite(target.yaw))) {
+    return {
+      success: false,
+      method: 'Analytical',
+      q: safeQ,
+      branchLabel: 'Invalid Target',
+      positionError: Infinity,
+      orientationError: 0,
+      withinLimits: false,
+      fkVerified: false,
+      message: 'Target pose contains non-finite (NaN/Infinity) values.',
+    };
+  }
   if (isCustomDH) {
-    return solveNumericalIK(dhRows, target.position, currentQ, target.orientation);
+    return solveNumericalIK(dhRows, target.position, safeQ, target.orientation);
   }
 
   const [px, py, pz] = target.position;
@@ -307,6 +365,7 @@ export function solveInverseKinematics(
         positionError: Math.abs(pz),
         orientationError: 0,
         withinLimits: true,
+        fkVerified: false,
         message: `Planar 2R is constrained to z = 0 (target z = ${pz.toFixed(3)} m).`,
       };
     }
@@ -320,6 +379,7 @@ export function solveInverseKinematics(
         positionError: Math.max(0, r - (a1 + a2), Math.abs(a1 - a2) - r),
         orientationError: 0,
         withinLimits: false,
+        fkVerified: false,
         message: `Unreachable: radial distance ${r.toFixed(3)} m outside [${Math.abs(a1 - a2).toFixed(2)}, ${(a1 + a2).toFixed(2)}] m.`,
       };
     }
@@ -330,16 +390,20 @@ export function solveInverseKinematics(
     const sol = [wrapAngle(q1), wrapAngle(q2)];
     const within = checkLimits(dhRows, sol);
     const err = evaluatePoseError(dhRows, sol, [px, py, 0]);
+    const fkVerified = err.posErr < 1e-4;
     return {
-      success: within && err.posErr < 1e-4,
+      success: within && fkVerified,
       method: 'Analytical',
       q: within ? sol : clampToLimits(dhRows, sol),
       branchLabel: branch === 0 ? 'Elbow Down' : 'Elbow Up',
       positionError: err.posErr,
       orientationError: 0,
       withinLimits: within,
-      message: within
+      fkVerified,
+      message: within && fkVerified
         ? `Exact analytical 2R solution (${branch === 0 ? 'Elbow Down' : 'Elbow Up'}).`
+        : !fkVerified
+        ? `FK verification residual too high (${(err.posErr * 1000).toFixed(2)} mm).`
         : `Analytical solution exceeds joint limits.`,
     };
   }
@@ -357,6 +421,7 @@ export function solveInverseKinematics(
         positionError: Math.max(0, d2 - Math.sqrt(rXY2)),
         orientationError: 0,
         withinLimits: false,
+        fkVerified: false,
         message: `Target inside shoulder-offset dead cylinder (r_xy < d₂ = ${d2.toFixed(3)} m).`,
       };
     }
@@ -371,15 +436,17 @@ export function solveInverseKinematics(
     const sol = [q1, q2, d3 - dhRows[2].dOffset];
     const within = checkLimits(dhRows, sol);
     const err = evaluatePoseError(dhRows, sol, target.position);
+    const fkVerified = err.posErr < 1e-4;
     return {
-      success: within && err.posErr < 1e-4,
+      success: within && fkVerified,
       method: 'Analytical',
       q: within ? sol : clampToLimits(dhRows, sol),
       branchLabel: branch === 0 ? 'Right Shoulder' : 'Left Shoulder',
       positionError: err.posErr,
       orientationError: 0,
       withinLimits: within,
-      message: within
+      fkVerified,
+      message: within && fkVerified
         ? `Exact analytical RRP spherical solution (d₃ = ${d3.toFixed(3)} m).`
         : `Solution violates joint limits (d₃ = ${d3.toFixed(3)} m, allowed [${dhRows[2].min}, ${dhRows[2].max}] m).`,
     };
@@ -393,15 +460,17 @@ export function solveInverseKinematics(
     const sol = [q1, d2 - dhRows[1].dOffset, d3 - dhRows[2].dOffset];
     const within = checkLimits(dhRows, sol);
     const err = evaluatePoseError(dhRows, sol, target.position);
+    const fkVerified = err.posErr < 1e-4;
     return {
-      success: within && err.posErr < 1e-4,
+      success: within && fkVerified,
       method: 'Analytical',
       q: within ? sol : clampToLimits(dhRows, sol),
       branchLabel: 'Direct Cylindrical',
       positionError: err.posErr,
       orientationError: 0,
       withinLimits: within,
-      message: within
+      fkVerified,
+      message: within && fkVerified
         ? `Exact cylindrical IK (θ₁ = ${((q1 * 180) / Math.PI).toFixed(1)}°, d₂ = ${d2.toFixed(3)} m, d₃ = ${d3.toFixed(3)} m).`
         : `Target exceeds prismatic stroke limits.`,
     };
@@ -416,15 +485,17 @@ export function solveInverseKinematics(
     const sol = [q1, q2, d3 - dhRows[2].dOffset];
     const within = checkLimits(dhRows, sol);
     const err = evaluatePoseError(dhRows, sol, target.position);
+    const fkVerified = err.posErr < 1e-4;
     return {
-      success: within && err.posErr < 1e-4,
+      success: within && fkVerified,
       method: 'Analytical',
       q: within ? sol : clampToLimits(dhRows, sol),
       branchLabel: 'Direct Turret',
       positionError: err.posErr,
       orientationError: 0,
       withinLimits: within,
-      message: within
+      fkVerified,
+      message: within && fkVerified
         ? `Exact PRP IK (d₁ = ${(q1 + d1Offset).toFixed(3)} m, θ₂ = ${((q2 * 180) / Math.PI).toFixed(1)}°, d₃ = ${d3.toFixed(3)} m).`
         : `Target exceeds vertical or radial stroke limits.`,
     };
@@ -447,6 +518,7 @@ export function solveInverseKinematics(
         positionError: Math.max(0, r - (a1 + a2), Math.abs(a1 - a2) - r),
         orientationError: 0,
         withinLimits: false,
+        fkVerified: false,
         message: `Target XY radius ${r.toFixed(3)} m outside SCARA reach [${Math.abs(a1 - a2).toFixed(2)}, ${(a1 + a2).toFixed(2)}] m.`,
       };
     }
@@ -455,27 +527,37 @@ export function solveInverseKinematics(
     const q2 = wrapAngle(Math.atan2(s2, c2Clamped));
     const q1 = wrapAngle(Math.atan2(py, px) - Math.atan2(a2 * s2, a1 + a2 * c2Clamped));
     const d3 = d1 - d4 - pz;
-    // In SCARA, tool x-axis angle in XY plane is q1 + q2 - q4
-    const desiredYaw = target.yaw ?? (target.orientation ? Math.atan2(target.orientation[1][0], target.orientation[0][0]) : currentQ[0] + currentQ[1] - currentQ[3]);
+    // In SCARA, tool z-axis is [0, 0, -1] (Roll=±180°, Pitch=0°) and tool x-axis angle in XY plane is q1 + q2 - q4
+    const desiredYaw =
+      target.yaw ??
+      (target.orientation
+        ? Math.atan2(target.orientation[1][0], target.orientation[0][0])
+        : currentQ[0] + currentQ[1] - currentQ[3]);
     const q4 = wrapAngle(q1 + q2 - desiredYaw);
     const sol = [q1, q2, d3, q4];
     const within = checkLimits(dhRows, sol);
-    const err = evaluatePoseError(dhRows, sol, target.position);
+    const err = evaluatePoseError(dhRows, sol, target.position, target.orientation);
+    const oriOk = !target.orientation || err.rotErr < 1e-2;
+    const fkVerified = err.posErr < 1e-4 && oriOk;
     return {
-      success: within && err.posErr < 1e-4,
+      success: within && fkVerified,
       method: 'Analytical',
       q: within ? sol : clampToLimits(dhRows, sol),
       branchLabel: branch === 0 ? 'Elbow Down' : 'Elbow Up',
       positionError: err.posErr,
-      orientationError: 0,
+      orientationError: err.rotErr,
       withinLimits: within,
-      message: within
+      fkVerified,
+      message: !oriOk
+        ? `4-DOF SCARA constrains tool Z downward (Roll = ±180°, Pitch = 0°); cannot satisfy arbitrary Roll/Pitch (rot err ${((err.rotErr * 180) / Math.PI).toFixed(1)}°).`
+        : within && fkVerified
         ? `Exact SCARA 4-DOF solution (${branch === 0 ? 'Elbow Down' : 'Elbow Up'}).`
         : `Solution violates quill Z or joint angular limits (d₃ = ${d3.toFixed(3)} m).`,
     };
   }
 
   // PUMA 560: Exact Kinematic Decoupling (Corke / Armstrong-Khatib-Burdick Standard DH)
+  // Supports up to 8 analytical branches: 2 Shoulder × 2 Elbow × 2 Wrist Flip
   const a2 = dhRows[1].a;
   const a3 = dhRows[2].a;
   const d3 = dhRows[2].dOffset;
@@ -492,13 +574,18 @@ export function solveInverseKinematics(
     pz - d6 * Rtarget[2][2],
   ];
 
+  const shoulderSign = branch >= 4 ? -1 : 1; // 0..3: Right Shoulder, 4..7: Left Shoulder
   const elbowSign = branch % 2 === 0 ? 1 : -1;
-  const wristFlip = branch >= 2;
+  const wristFlip = branch % 4 >= 2;
   const branchLabels = [
-    'Elbow Up · Non-Flip',
-    'Elbow Down · Non-Flip',
-    'Elbow Up · Wrist Flip',
-    'Elbow Down · Wrist Flip',
+    'Right Shoulder · Elbow Up · Non-Flip',
+    'Right Shoulder · Elbow Down · Non-Flip',
+    'Right Shoulder · Elbow Up · Wrist Flip',
+    'Right Shoulder · Elbow Down · Wrist Flip',
+    'Left Shoulder · Elbow Up · Non-Flip',
+    'Left Shoulder · Elbow Down · Non-Flip',
+    'Left Shoulder · Elbow Up · Wrist Flip',
+    'Left Shoulder · Elbow Down · Wrist Flip',
   ];
   const branchLabel = branchLabels[branch] ?? branchLabels[0];
 
@@ -512,13 +599,14 @@ export function solveInverseKinematics(
       positionError: Math.max(0, Math.abs(d3) - Math.sqrt(rXY2)),
       orientationError: 0,
       withinLimits: false,
+      fkVerified: false,
       message: `Wrist center inside PUMA shoulder-offset cylinder (r_xy < d₃ = ${d3.toFixed(4)} m).`,
     };
   }
 
-  // Right shoulder solution: sin(q1)*px - cos(q1)*py = d3
+  // Shoulder solution: sin(q1)*pw_x - cos(q1)*pw_y = d3
   const phi1 = Math.atan2(pw[1], pw[0]);
-  const q1 = wrapAngle(phi1 + Math.atan2(d3, Math.sqrt(Math.max(0, rXY2 - d3 * d3))));
+  const q1 = wrapAngle(phi1 + Math.atan2(d3, shoulderSign * Math.sqrt(Math.max(0, rXY2 - d3 * d3))));
 
   const u = Math.cos(q1) * pw[0] + Math.sin(q1) * pw[1];
   const v = pw[2];
@@ -534,6 +622,7 @@ export function solveInverseKinematics(
       positionError: Math.abs(Math.hypot(u, v) - (a2 + R34)),
       orientationError: 0,
       withinLimits: false,
+      fkVerified: false,
       message: `Wrist center outside PUMA 560 reach envelope (dist = ${Math.hypot(u, v).toFixed(3)} m, max ≈ ${(a2 + R34).toFixed(3)} m).`,
     };
   }
@@ -576,25 +665,136 @@ export function solveInverseKinematics(
   const sol = [q1, q2, q3, q4, q5, q6];
   const within = checkLimits(dhRows, sol);
   const err = evaluatePoseError(dhRows, sol, target.position, Rtarget);
+  const fkVerified = err.posErr < 1e-4 && err.rotErr < 1e-3;
   return {
-    success: within && err.posErr < 1e-4 && err.rotErr < 1e-3,
+    success: within && fkVerified,
     method: 'Analytical Decoupled (6-DOF)',
     q: within ? sol : clampToLimits(dhRows, sol),
     branchLabel,
     positionError: err.posErr,
     orientationError: err.rotErr,
     withinLimits: within,
-    message: within
+    fkVerified,
+    message: within && fkVerified
       ? `Decoupled 6-DOF analytical IK solved (${branchLabel}, pos err ${(err.posErr * 1000).toFixed(3)} mm).`
+      : !fkVerified
+      ? `FK verification failed for ${branchLabel} (pos err ${(err.posErr * 1000).toFixed(2)} mm).`
       : `Decoupled solution hits joint limits; try switching branch or reducing reach.`,
   };
 }
 
+function areJointConfigsClose(a: number[], b: number[], tol = 1e-3): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (Math.abs(a[i] - b[i]) > tol) return false;
+  }
+  return true;
+}
+
+/**
+ * Enumerates all applicable analytical branches (plus numerical DLS fallback for custom DH
+ * or when analytical branches fail), runs mandatory FK verification on every candidate,
+ * and returns a structured report.
+ */
+export function solveAllInverseKinematics(
+  robotId: RobotId,
+  dhRows: DHRow[],
+  target: IKTarget,
+  currentQ: number[],
+  isCustomDH = false
+): IKSolveReport {
+  if (isCustomDH) {
+    const num = solveNumericalIK(dhRows, target.position, currentQ, target.orientation);
+    return {
+      solutions: [num],
+      validCount: num.success ? 1 : 0,
+      reachable: num.success,
+      summary: num.message,
+    };
+  }
+
+  const branchCount =
+    robotId === 'puma-560'
+      ? 8
+      : robotId === 'planar-2r' || robotId === 'rrp-spherical' || robotId === 'scara'
+      ? 2
+      : 1;
+
+  const raw: IKResult[] = [];
+  for (let b = 0; b < branchCount; b++) {
+    const res = solveInverseKinematics(robotId, dhRows, { ...target, branchIndex: b }, currentQ, false);
+    const dup = raw.some((existing) => existing.success === res.success && areJointConfigsClose(existing.q, res.q));
+    if (!dup) {
+      raw.push(res);
+    }
+  }
+
+  // Order verified in-limit solutions first, then limit-violating/unverified ones
+  raw.sort((a, b) => {
+    if (a.success !== b.success) return a.success ? -1 : 1;
+    if (a.fkVerified !== b.fkVerified) return a.fkVerified ? -1 : 1;
+    return a.positionError - b.positionError;
+  });
+
+  const valid = raw.filter((r) => r.success);
+
+  // If no analytical branch succeeded, attempt DLS numerical fallback only when failure wasn't an impossible SCARA 6-DOF orientation request
+  const rejectedForScaraOri =
+    robotId === 'scara' &&
+    Boolean(target.orientation) &&
+    raw.length > 0 &&
+    raw.every((r) => !r.success && r.orientationError >= 1e-2);
+
+  if (valid.length === 0) {
+    if (!rejectedForScaraOri) {
+      const dls = solveNumericalIK(dhRows, target.position, currentQ, target.orientation);
+      if (dls.success) {
+        return {
+          solutions: [dls, ...raw],
+          validCount: 1,
+          reachable: true,
+          summary: `Numerical DLS found 1 valid solution (${dls.message}).`,
+        };
+      }
+      return {
+        solutions: raw.length > 0 ? raw : [dls],
+        validCount: 0,
+        reachable: false,
+        summary: raw[0]?.message ?? dls.message,
+      };
+    }
+    return {
+      solutions: raw,
+      validCount: 0,
+      reachable: false,
+      summary: raw[0].message,
+    };
+  }
+
+  return {
+    solutions: raw,
+    validCount: valid.length,
+    reachable: true,
+    summary: `Found ${valid.length} verified IK solution${valid.length > 1 ? 's' : ''} (${raw.length} distinct branch${raw.length > 1 ? 'es' : ''} evaluated).`,
+  };
+}
+
+export interface WorkspaceMetrics {
+  points: Vec3[];
+  sampleCount: number;
+  minBounds: Vec3;
+  maxBounds: Vec3;
+  minRadius: number;
+  maxRadius: number;
+  meanRadius: number;
+}
+
 /**
  * Deterministic low-discrepancy workspace envelope sampler (Halton-like sequences)
- * so the 3D reachable cloud is reproducible and fast.
+ * bounded to [50, 3000] points so the 3D reachable cloud is reproducible and responsive.
  */
 export function sampleWorkspacePoints(dhRows: DHRow[], count = 700): Vec3[] {
+  const boundedCount = Math.max(50, Math.min(3000, Math.round(count)));
   const primes = [2, 3, 5, 7, 11, 13];
   const halton = (idx: number, base: number): number => {
     let f = 1;
@@ -609,15 +809,60 @@ export function sampleWorkspacePoints(dhRows: DHRow[], count = 700): Vec3[] {
   };
 
   const pts: Vec3[] = [];
-  for (let k = 1; k <= count; k++) {
+  for (let k = 1; k <= boundedCount; k++) {
     const q = dhRows.map((row, j) => {
       const u = halton(k, primes[j % primes.length]);
-      return row.min + u * (row.max - row.min);
+      const span = Number.isFinite(row.max - row.min) ? row.max - row.min : 0;
+      const val = row.min + u * span;
+      return clamp(val, row.min, row.max);
     });
     const fk = computeForwardKinematics(dhRows, q);
-    pts.push(fk.position);
+    if (fk.position.every((c) => Number.isFinite(c))) {
+      pts.push(fk.position);
+    }
   }
   return pts;
+}
+
+export function sampleWorkspaceMetrics(dhRows: DHRow[], count = 700): WorkspaceMetrics {
+  const points = sampleWorkspacePoints(dhRows, count);
+  if (points.length === 0) {
+    return {
+      points: [],
+      sampleCount: 0,
+      minBounds: [0, 0, 0],
+      maxBounds: [0, 0, 0],
+      minRadius: 0,
+      maxRadius: 0,
+      meanRadius: 0,
+    };
+  }
+  const minBounds: Vec3 = [Infinity, Infinity, Infinity];
+  const maxBounds: Vec3 = [-Infinity, -Infinity, -Infinity];
+  let minRadius = Infinity;
+  let maxRadius = 0;
+  let sumRadius = 0;
+
+  for (const p of points) {
+    for (let i = 0; i < 3; i++) {
+      if (p[i] < minBounds[i]) minBounds[i] = p[i];
+      if (p[i] > maxBounds[i]) maxBounds[i] = p[i];
+    }
+    const r = vec3Norm(p);
+    if (r < minRadius) minRadius = r;
+    if (r > maxRadius) maxRadius = r;
+    sumRadius += r;
+  }
+
+  return {
+    points,
+    sampleCount: points.length,
+    minBounds,
+    maxBounds,
+    minRadius,
+    maxRadius,
+    meanRadius: sumRadius / points.length,
+  };
 }
 
 export function extractTargetFromMat4(T: Mat4): { position: Vec3; orientation: Mat3 } {

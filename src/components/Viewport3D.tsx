@@ -14,8 +14,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { computeForwardKinematics, DHRow, effectiveDHValues } from '../math/dh';
-import { sampleWorkspacePoints } from '../math/kinematics';
-import { Mat4, validateSE3, Vec3 } from '../math/matrix';
+import { analyzeJacobian, JacobianAnalysis, sampleWorkspacePoints } from '../math/kinematics';
+import { Mat4, mat4FromRAndP, rpyToMat3, validateSE3, Vec3 } from '../math/matrix';
 import { ROBOT_PRESETS } from '../math/robots';
 import { CameraPreset, useLabStore } from '../store/useLabStore';
 
@@ -734,6 +734,25 @@ function buildDirectMatrixGhost(mats: SharedMaterials): THREE.Group {
   return group;
 }
 
+/** IK Target Pose Marker: wireframe octahedron + target triad distinct from EE and Direct Matrix ghost. */
+function buildIKTargetMarker(mats: SharedMaterials): THREE.Group {
+  const group = new THREE.Group();
+  group.matrixAutoUpdate = false;
+
+  const octGeo = new THREE.OctahedronGeometry(0.065, 0);
+  const edges = new THREE.EdgesGeometry(octGeo);
+  const wireMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 });
+  const wire = new THREE.LineSegments(edges, wireMat);
+  wire.name = 'ikTargetWire';
+  group.add(wire);
+
+  const triad = buildFrameTriad(mats, 0.145, false);
+  triad.name = 'ikTargetTriad';
+  group.add(triad);
+
+  return group;
+}
+
 function disposeObjectTree(obj: THREE.Object3D) {
   obj.traverse((child) => {
     if (
@@ -788,7 +807,10 @@ export function Viewport3D() {
   const showGroundGrid = useLabStore((s) => s.showGroundGrid);
   const showLabels = useLabStore((s) => s.showLabels);
   const showWorkspace = useLabStore((s) => s.showWorkspace);
+  const workspaceDensity = useLabStore((s) => s.workspaceDensity);
   const showTrail = useLabStore((s) => s.showTrail);
+  const ikTarget = useLabStore((s) => s.ikTarget);
+  const showIKTarget = useLabStore((s) => s.showIKTarget);
 
   const leftPanelOpen = useLabStore((s) => s.leftPanelOpen);
   const rightPanelOpen = useLabStore((s) => s.rightPanelOpen);
@@ -824,7 +846,10 @@ export function Viewport3D() {
     showGroundGrid,
     showLabels,
     showWorkspace,
+    workspaceDensity,
     showTrail,
+    ikTarget,
+    showIKTarget,
     isAnimatingDemo,
   });
 
@@ -844,15 +869,21 @@ export function Viewport3D() {
     showGroundGrid,
     showLabels,
     showWorkspace,
+    workspaceDensity,
     showTrail,
+    ikTarget,
+    showIKTarget,
     isAnimatingDemo,
   };
+
+  const [singularityStatus, setSingularityStatus] = useState<JacobianAnalysis['status']>('Nominal');
+  const lastSingularityRef = useRef<JacobianAnalysis['status']>('Nominal');
 
   const sceneApiRef = useRef<{
     requestRender: () => void;
     rebuildRobot: (rows: DHRow[], bh: number, br: number) => void;
     rebuildPedestal: (bh: number, br: number) => void;
-    rebuildWorkspace: (rows: DHRow[]) => void;
+    rebuildWorkspace: (rows: DHRow[], count: number) => void;
     clearTrail: () => void;
     animateToCamera: (preset: CameraPreset, bh: number) => void;
   } | null>(null);
@@ -1026,6 +1057,11 @@ export function Viewport3D() {
     directGhost.visible = false;
     robotRoot.add(directGhost);
 
+    // IK Target Pose Marker
+    const ikTargetMarker = buildIKTargetMarker(mats);
+    ikTargetMarker.visible = false;
+    robotRoot.add(ikTargetMarker);
+
     let jointMeshes: THREE.Group[] = [];
     let dLinkBeams: THREE.Group[] = [];
     let aLinkBeams: THREE.Group[] = [];
@@ -1071,9 +1107,19 @@ export function Viewport3D() {
 
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
+        const jScale =
+          rows.length === 6 && i >= 3
+            ? i === 3
+              ? 0.8
+              : i === 4
+              ? 0.68
+              : 0.56
+            : i === 0
+            ? 1.08
+            : 0.92;
         const jMesh =
           row.jointType === 'R'
-            ? buildRevoluteJointMesh(mats, i === 0 ? 1.08 : 0.92)
+            ? buildRevoluteJointMesh(mats, jScale)
             : buildPrismaticJointMesh(mats, 0.98);
         dynamicRobotGroup.add(jMesh);
         jointMeshes.push(jMesh);
@@ -1099,13 +1145,13 @@ export function Viewport3D() {
       clearTrailInternal();
     };
 
-    const rebuildWorkspace = (rows: DHRow[]) => {
+    const rebuildWorkspace = (rows: DHRow[], count = stateRef.current.workspaceDensity) => {
       while (workspaceGroup.children.length > 0) {
         const ch = workspaceGroup.children[0];
         workspaceGroup.remove(ch);
         disposeObjectTree(ch);
       }
-      const pts = sampleWorkspacePoints(rows, 700);
+      const pts = sampleWorkspacePoints(rows, count);
       const arr = new Float32Array(pts.length * 3);
       for (let i = 0; i < pts.length; i++) {
         arr[i * 3] = pts[i][0];
@@ -1125,7 +1171,7 @@ export function Viewport3D() {
     };
 
     rebuildRobot(stateRef.current.dhRows, stateRef.current.baseHeight, stateRef.current.baseRadius);
-    rebuildWorkspace(stateRef.current.dhRows);
+    rebuildWorkspace(stateRef.current.dhRows, stateRef.current.workspaceDensity);
 
     // Camera transition state
     let camAnimating = false;
@@ -1426,6 +1472,55 @@ export function Viewport3D() {
         (trailGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
       }
 
+      // Singularity analysis visual cue (mathematical Jacobian is source of truth)
+      const jacAnalysis = analyzeJacobian(st.dhRows, displayQ, st.robotId);
+      if (jacAnalysis.status !== lastSingularityRef.current) {
+        lastSingularityRef.current = jacAnalysis.status;
+        setSingularityStatus(jacAnalysis.status);
+      }
+      const eeTriad = frameTriads[st.dhRows.length];
+      if (eeTriad) {
+        const eeRing = eeTriad.getObjectByName('selectionRing') as THREE.Mesh | undefined;
+        if (eeRing) {
+          if (jacAnalysis.status === 'Singular') {
+            eeRing.visible = eeTriad.visible;
+            eeRing.material = mats.directWireInvalid;
+          } else if (jacAnalysis.status === 'Near Singularity') {
+            eeRing.visible = eeTriad.visible;
+            eeRing.material = mats.amberHighlight;
+          } else {
+            eeRing.material = mats.amberHighlight;
+          }
+        }
+      }
+
+      // IK Target Pose Marker
+      const showTarget = st.showIKTarget;
+      ikTargetMarker.visible = showTarget;
+      if (showTarget) {
+        const tgt = st.ikTarget;
+        const R = tgt.useOrientation
+          ? rpyToMat3(tgt.roll, tgt.pitch, tgt.yaw)
+          : [
+              [1, 0, 0],
+              [0, 1, 0],
+              [0, 0, 1],
+            ] as [[number, number, number], [number, number, number], [number, number, number]];
+        const M = mat4FromRAndP(R, [tgt.x, tgt.y, tgt.z]);
+        mat4ToThree(M, ikTargetMarker.matrix);
+        ikTargetMarker.matrixWorldNeedsUpdate = true;
+        const triadObj = ikTargetMarker.getObjectByName('ikTargetTriad');
+        if (triadObj) triadObj.visible = tgt.useOrientation;
+        if (st.showLabels || st.showAxis) {
+          labelItems.push({
+            id: 'ik-target',
+            text: 'Target {IK}',
+            pos: new THREE.Vector3(tgt.x, tgt.y, tgt.z + 0.1),
+            kind: 'ee',
+          });
+        }
+      }
+
       // Direct Matrix Mode Ghost Frame
       const showDirect = st.transformMode === 'direct-matrix';
       directGhost.visible = showDirect;
@@ -1581,11 +1676,11 @@ export function Viewport3D() {
     };
   }, [setAllJoints]);
 
-  // Rebuild full manipulator when robot topology changes (e.g., Planar 2R -> RRP -> RPP)
+  // Rebuild full manipulator when robot topology changes (e.g., Planar 2R -> RRP -> RPP -> SCARA -> PUMA 560)
   const topologyKey = `${robotId}:${dhRows.map((r) => r.jointType).join('')}`;
   useEffect(() => {
     sceneApiRef.current?.rebuildRobot(dhRows, baseHeight, baseRadius);
-    sceneApiRef.current?.rebuildWorkspace(dhRows);
+    sceneApiRef.current?.rebuildWorkspace(dhRows, workspaceDensity);
     sceneApiRef.current?.requestRender();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topologyKey]);
@@ -1596,17 +1691,17 @@ export function Viewport3D() {
     sceneApiRef.current?.requestRender();
   }, [baseHeight, baseRadius]);
 
-  // Rebuild workspace cloud when DH dimensions change
+  // Rebuild workspace cloud when DH dimensions or density change
   const dhDimsKey = dhRows
     .map((r) => `${r.a.toFixed(3)},${r.dOffset.toFixed(3)},${r.alpha.toFixed(3)},${r.min.toFixed(3)},${r.max.toFixed(3)}`)
     .join('|');
   useEffect(() => {
     if (showWorkspace) {
-      sceneApiRef.current?.rebuildWorkspace(dhRows);
+      sceneApiRef.current?.rebuildWorkspace(dhRows, workspaceDensity);
     }
     sceneApiRef.current?.requestRender();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dhDimsKey, showWorkspace]);
+  }, [dhDimsKey, showWorkspace, workspaceDensity]);
 
   // Re-render on every kinematic or visualization flag change
   useEffect(() => {
@@ -1624,6 +1719,8 @@ export function Viewport3D() {
     showGroundGrid,
     showLabels,
     showTrail,
+    ikTarget,
+    showIKTarget,
     isAnimatingDemo,
   ]);
 
@@ -1723,6 +1820,20 @@ export function Viewport3D() {
           <>
             <span aria-hidden="true">·</span>
             <span className="text-amber-400 font-medium">Direct Matrix</span>
+          </>
+        )}
+        {singularityStatus !== 'Nominal' && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span
+              className={
+                singularityStatus === 'Singular'
+                  ? 'text-rose-400 font-semibold'
+                  : 'text-amber-300 font-medium'
+              }
+            >
+              {singularityStatus}
+            </span>
           </>
         )}
       </div>

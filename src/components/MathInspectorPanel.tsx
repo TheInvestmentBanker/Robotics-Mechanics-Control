@@ -24,7 +24,13 @@ import {
   rotationToAxisAngle,
   validateSE3,
 } from '../math/matrix';
-import { MatrixViewSelection, useLabStore } from '../store/useLabStore';
+import { InspectorTab, MatrixViewSelection, useLabStore } from '../store/useLabStore';
+import {
+  DynamicsLabPanel,
+  MotionControlLabPanel,
+  TrajectoryLabPanel,
+} from './DynamicsControlTabs';
+import { IKLabPanel, JacobianLabPanel, WorkspaceLabPanel } from './KinematicsLabTabs';
 import { MathTex } from './MathTex';
 
 const CELL_MEANINGS: string[][] = [
@@ -383,6 +389,8 @@ export function MathInspectorPanel() {
   const setShowLabels = useLabStore((s) => s.setShowLabels);
   const setShowWorkspace = useLabStore((s) => s.setShowWorkspace);
   const setShowTrail = useLabStore((s) => s.setShowTrail);
+  const activeInspectorTab = useLabStore((s) => s.activeInspectorTab);
+  const setActiveInspectorTab = useLabStore((s) => s.setActiveInspectorTab);
 
   // Collapsible section states
   const [poseOpen, setPoseOpen] = useState(true);
@@ -488,7 +496,70 @@ export function MathInspectorPanel() {
 
   return (
     <aside className="w-full lg:w-[308px] xl:w-[324px] shrink-0 bg-[#0D111A] border-l border-slate-800/90 flex flex-col h-full overflow-hidden">
+      {/* Compact Lab Switcher */}
+      <div className="px-3 pt-2.5 pb-2 border-b border-slate-800/90 bg-[#0A0E16] space-y-1">
+        <div className="grid grid-cols-4 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+          {(
+            [
+              ['inspector', 'Inspector'],
+              ['ik', 'IK Lab'],
+              ['jacobian', 'Jacobian'],
+              ['workspace', 'Workspace'],
+            ] as Array<[InspectorTab, string]>
+          ).map(([tabId, label]) => {
+            const active = activeInspectorTab === tabId;
+            return (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => setActiveInspectorTab(tabId)}
+                className={`px-1 py-1 text-[10px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-[#152233] text-cyan-200 border border-cyan-500/45'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="grid grid-cols-3 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+          {(
+            [
+              ['dynamics', 'Dynamics'],
+              ['trajectory', 'Trajectory'],
+              ['control', 'Control'],
+            ] as Array<[InspectorTab, string]>
+          ).map(([tabId, label]) => {
+            const active = activeInspectorTab === tabId;
+            return (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => setActiveInspectorTab(tabId)}
+                className={`px-1.5 py-1 text-[10px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-[#261D0D] text-amber-200 border border-amber-500/45'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3.5">
+        {activeInspectorTab === 'ik' && <IKLabPanel />}
+        {activeInspectorTab === 'jacobian' && <JacobianLabPanel />}
+        {activeInspectorTab === 'workspace' && <WorkspaceLabPanel />}
+        {activeInspectorTab === 'dynamics' && <DynamicsLabPanel />}
+        {activeInspectorTab === 'trajectory' && <TrajectoryLabPanel />}
+        {activeInspectorTab === 'control' && <MotionControlLabPanel />}
+        {activeInspectorTab === 'inspector' && (
+          <>
         {/* ======================== A. END-EFFECTOR POSITION & ORIENTATION ======================== */}
         <section>
           <SectionHeader
@@ -1016,6 +1087,8 @@ export function MathInspectorPanel() {
             </div>
           )}
         </section>
+          </>
+        )}
       </div>
     </aside>
   );

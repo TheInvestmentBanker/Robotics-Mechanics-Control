@@ -259,14 +259,29 @@ export function rotationToAxisAngle(T: Mat4): { axis: Vec3; angle: number } {
   }
   const denom = 2 * Math.sin(angle);
   if (Math.abs(denom) < 1e-6) {
-    // Near 180 deg
+    // Near 180 deg: extract signed unit axis from largest diagonal and off-diagonal symmetric terms
     const xx = Math.max(0, (T[0][0] + 1) * 0.5);
     const yy = Math.max(0, (T[1][1] + 1) * 0.5);
     const zz = Math.max(0, (T[2][2] + 1) * 0.5);
-    return {
-      axis: vec3Normalize([Math.sqrt(xx), Math.sqrt(yy), Math.sqrt(zz)]),
-      angle,
-    };
+    if (xx >= yy && xx >= zz && xx > 1e-12) {
+      const kx = Math.sqrt(xx);
+      const ky = (T[0][1] + T[1][0]) / (4 * kx);
+      const kz = (T[0][2] + T[2][0]) / (4 * kx);
+      return { axis: vec3Normalize([kx, ky, kz]), angle };
+    }
+    if (yy >= zz && yy > 1e-12) {
+      const ky = Math.sqrt(yy);
+      const kx = (T[0][1] + T[1][0]) / (4 * ky);
+      const kz = (T[1][2] + T[2][1]) / (4 * ky);
+      return { axis: vec3Normalize([kx, ky, kz]), angle };
+    }
+    if (zz > 1e-12) {
+      const kz = Math.sqrt(zz);
+      const kx = (T[0][2] + T[2][0]) / (4 * kz);
+      const ky = (T[1][2] + T[2][1]) / (4 * kz);
+      return { axis: vec3Normalize([kx, ky, kz]), angle };
+    }
+    return { axis: [1, 0, 0], angle };
   }
   return {
     axis: vec3Normalize([
@@ -518,9 +533,9 @@ export function extractRPY(T: Mat4): { roll: number; pitch: number; yaw: number 
     const yaw = Math.atan2(T[1][0], T[0][0]);
     return { roll, pitch, yaw };
   }
-  // Gimbal lock
+  // Gimbal lock: R = Rz(0) * Ry(+-pi/2) * Rx(roll) -> R[0][1] = +-sin(roll), R[1][1] = cos(roll)
   const yaw = 0;
-  const roll = Math.atan2(-T[0][1], T[1][1]);
+  const roll = pitch >= 0 ? Math.atan2(T[0][1], T[1][1]) : Math.atan2(-T[0][1], T[1][1]);
   return { roll, pitch, yaw };
 }
 

@@ -11,6 +11,7 @@ import {
   mat4Trans,
   projectToSE3,
   rotationToAxisAngle,
+  rpyToMat3,
   validateSE3,
   vec3Norm,
   vec3Sub,
@@ -20,10 +21,35 @@ import { ROBOT_PRESETS } from '../robots';
 import {
   analyzeJacobian,
   computeGeometricJacobian,
+  mapJointVelocities,
+  sampleWorkspaceMetrics,
+  sampleWorkspacePoints,
+  solveAllInverseKinematics,
   solveInverseKinematics,
   solveNumericalIK,
 } from '../kinematics';
-import { computeMOI, evaluateTwoLinkTerms, simulateTwoLinkDynamics } from '../dynamics';
+import {
+  computeInverseDynamicsRNEA,
+  computeMOI,
+  evaluateManipulatorDynamics,
+  evaluateTwoLinkTerms,
+  getDefaultInertialParams,
+  LinkInertialParams,
+  simulateTwoLinkDynamics,
+  validateLinkInertialParams,
+} from '../dynamics';
+import {
+  cubicTrajectory,
+  planCartesianPath,
+  planMultiJointTrajectory,
+  quinticTrajectory,
+  trapezoidalTrajectory,
+} from '../trajectory';
+import {
+  getDefaultJointGains,
+  simulateClosedLoopControl,
+  simulateConservativeFreeMotion,
+} from '../simulation';
 import {
   evaluateDCMotor,
   evaluateOpticalEncoder,
@@ -500,5 +526,431 @@ describe('Milestone 2.1 Direct Matrix Editor & Isolation Regressions', () => {
     // 4. Enter commits valid value
     store.setDirectMatrixCell(0, 3, 0.45);
     expect(useLabStore.getState().directMatrix[0][3]).toBe(0.45);
+  });
+});
+
+describe('Milestone 3 Advanced Manipulators, IK Lab, Jacobian Lab & Workspace Analysis', () => {
+  it('validates PUMA 560 and SCARA robot models, DH structures, joint limits, and initial FK', () => {
+    const puma = ROBOT_PRESETS['puma-560'];
+    expect(puma.dof).toBe(6);
+    expect(puma.dh.length).toBe(6);
+    expect(puma.dh.map((r) => r.jointType)).toEqual(['R', 'R', 'R', 'R', 'R', 'R']);
+    puma.dh.forEach((r, i) => {
+      expect(r.min).toBeLessThan(r.max);
+      expect(puma.readyPose[i]).toBeGreaterThanOrEqual(r.min);
+      expect(puma.readyPose[i]).toBeLessThanOrEqual(r.max);
+    });
+    const pumaFK = computeForwardKinematics(puma.dh, puma.readyPose);
+    expect(pumaFK.position.every(Number.isFinite)).toBe(true);
+    expect(validateSE3(pumaFK.endEffector).isValidSE3).toBe(true);
+
+    const scara = ROBOT_PRESETS.scara;
+    expect(scara.dof).toBe(4);
+    expect(scara.dh.length).toBe(4);
+    expect(scara.dh.map((r) => r.jointType)).toEqual(['R', 'R', 'P', 'R']);
+    scara.dh.forEach((r, i) => {
+      expect(r.min).toBeLessThan(r.max);
+      expect(scara.readyPose[i]).toBeGreaterThanOrEqual(r.min);
+      expect(scara.readyPose[i]).toBeLessThanOrEqual(r.max);
+    });
+    const scaraFK = computeForwardKinematics(scara.dh, scara.readyPose);
+    expect(scaraFK.position.every(Number.isFinite)).toBe(true);
+    expect(validateSE3(scaraFK.endEffector).isValidSE3).toBe(true);
+  });
+
+  it('enumerates multiple FK-verified IK branches, rejects unreachable targets, and enforces SCARA 4-DOF orientation limits', () => {
+    // 1. PUMA 560 multiple branches with mandatory FK verification
+    const puma = ROBOT_PRESETS['puma-560'];
+    const qRef = [20 * DEG2RAD, 30 * DEG2RAD, -40 * DEG2RAD, 15 * DEG2RAD, 45 * DEG2RAD, -20 * DEG2RAD];
+    const fkRef = computeForwardKinematics(puma.dh, qRef);
+    const report = solveAllInverseKinematics(
+      'puma-560',
+      puma.dh,
+      { position: fkRef.position, orientation: mat4ExtractR(fkRef.endEffector) },
+      puma.readyPose
+    );
+    expect(report.reachable).toBe(true);
+    expect(report.validCount).toBeGreaterThanOrEqual(2);
+    report.solutions
+      .filter((s) => s.success)
+      .forEach((sol) => {
+        expect(sol.fkVerified).toBe(true);
+        expect(sol.withinLimits).toBe(true);
+        expect(sol.positionError).toBeLessThan(1e-4);
+        expect(sol.orientationError).toBeLessThan(1e-3);
+      });
+
+    // 2. Unreachable target must clearly fail without silently succeeding
+    const unreachable = solveAllInverseKinematics(
+      'puma-560',
+      puma.dh,
+      { position: [3.5, 0, 0.5] },
+      puma.readyPose
+    );
+    expect(unreachable.reachable).toBe(false);
+    expect(unreachable.validCount).toBe(0);
+
+    // 3. SCARA rejects impossible 6-DOF Roll/Pitch orientation
+    const scara = ROBOT_PRESETS.scara;
+    const scaraFK = computeForwardKinematics(scara.dh, scara.readyPose);
+    const impossibleOri = solveAllInverseKinematics(
+      'scara',
+      scara.dh,
+      { position: scaraFK.position, orientation: rpyToMat3(0, 45 * DEG2RAD, 0) },
+      scara.readyPose
+    );
+    expect(impossibleOri.reachable).toBe(false);
+    expect(impossibleOri.validCount).toBe(0);
+
+    // 4. Store-level IK Lab flow updates robot configuration cleanly
+    const store = useLabStore.getState();
+    store.selectRobot('planar-2r');
+    const p2rFK = computeForwardKinematics(useLabStore.getState().dhRows, [35 * DEG2RAD, 50 * DEG2RAD]);
+    store.setIKTargetField('x', p2rFK.position[0]);
+    store.setIKTargetField('y', p2rFK.position[1]);
+    store.setIKTargetField('z', 0);
+    const storeReport = store.solveIKTarget();
+    expect(storeReport.reachable).toBe(true);
+    expect(storeReport.validCount).toBe(2);
+    store.selectIKSolution(1);
+    const appliedFK = computeForwardKinematics(useLabStore.getState().dhRows, useLabStore.getState().q);
+    expect(vec3Norm(vec3Sub(appliedFK.position, p2rFK.position))).toBeLessThan(1e-4);
+  });
+
+  it('verifies Jacobian dimensions, revolute/prismatic columns, velocity mapping, and singularity analysis for SCARA & PUMA 560', () => {
+    // SCARA 6x4 Jacobian: J3 is prismatic -> angular rows must be 0
+    const scara = ROBOT_PRESETS.scara;
+    const jScara = computeGeometricJacobian(scara.dh, scara.readyPose);
+    expect(jScara.length).toBe(6);
+    expect(jScara[0].length).toBe(4);
+    expect(jScara[3][2]).toBe(0);
+    expect(jScara[4][2]).toBe(0);
+    expect(jScara[5][2]).toBe(0);
+
+    const twist = mapJointVelocities(jScara, [0.5, -0.3, 0.1, 0.2]);
+    expect(twist.linear.every(Number.isFinite)).toBe(true);
+    expect(twist.angular.every(Number.isFinite)).toBe(true);
+    expect(vec3Norm(twist.linear)).toBeGreaterThan(0);
+
+    const nomScara = analyzeJacobian(scara.dh, scara.readyPose, 'scara');
+    expect(nomScara.status).toBe('Nominal');
+    const singScara = analyzeJacobian(scara.dh, scara.singularPose, 'scara');
+    expect(singScara.status).toBe('Singular');
+
+    // PUMA 560 6x6 Jacobian
+    const puma = ROBOT_PRESETS['puma-560'];
+    const jPuma = computeGeometricJacobian(puma.dh, puma.readyPose);
+    expect(jPuma.length).toBe(6);
+    expect(jPuma[0].length).toBe(6);
+    expect(analyzeJacobian(puma.dh, puma.readyPose, 'puma-560').status).toBe('Nominal');
+    expect(analyzeJacobian(puma.dh, puma.singularPose, 'puma-560').status).toBe('Singular');
+  });
+
+  it('samples bounded finite FK workspace points and metrics safely within joint limits', () => {
+    const scara = ROBOT_PRESETS.scara;
+    const boundedHigh = sampleWorkspacePoints(scara.dh, 10000);
+    expect(boundedHigh.length).toBe(3000);
+    const boundedLow = sampleWorkspacePoints(scara.dh, 5);
+    expect(boundedLow.length).toBe(50);
+
+    const metrics = sampleWorkspaceMetrics(scara.dh, 500);
+    expect(metrics.sampleCount).toBe(500);
+    expect(metrics.minBounds.every(Number.isFinite)).toBe(true);
+    expect(metrics.maxBounds.every(Number.isFinite)).toBe(true);
+    expect(metrics.maxRadius).toBeGreaterThan(metrics.minRadius);
+    // Max horizontal reach for SCARA is a1 + a2 = 0.60 m (plus Z height)
+    expect(metrics.maxBounds[0]).toBeLessThanOrEqual(0.6001);
+    expect(metrics.maxBounds[1]).toBeLessThanOrEqual(0.6001);
+
+    // Safe handling of zero-span joint limits
+    const zeroSpanDH = scara.dh.map((r) => ({ ...r, min: r.home, max: r.home }));
+    const zeroMetrics = sampleWorkspaceMetrics(zeroSpanDH, 100);
+    expect(zeroMetrics.sampleCount).toBe(100);
+    expect(zeroMetrics.minBounds.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('Milestone 4 General RNEA Dynamics, Trajectory Planning & Closed-Loop Control', () => {
+  it('matches general n-DOF RNEA exactly against closed-form 2-link planar Lagrangian equations', () => {
+    const p2r = ROBOT_PRESETS['planar-2r'];
+    const l1 = p2r.dh[0].a;
+    const l2 = p2r.dh[1].a;
+    const m1 = 2.4;
+    const m2 = 1.6;
+    const gMag = 9.80665;
+
+    // Uniform slender rods with COM at -L_i/2 in Frame {i}, Izz = (1/12) m_i L_i^2
+    const links: LinkInertialParams[] = [
+      {
+        mass: m1,
+        com: [-l1 / 2, 0, 0],
+        inertia: [
+          [1e-3, 0, 0],
+          [0, (1 / 12) * m1 * l1 * l1, 0],
+          [0, 0, (1 / 12) * m1 * l1 * l1],
+        ],
+        viscousFriction: 0.15,
+        coulombFriction: 0.25,
+      },
+      {
+        mass: m2,
+        com: [-l2 / 2, 0, 0],
+        inertia: [
+          [1e-3, 0, 0],
+          [0, (1 / 12) * m2 * l2 * l2, 0],
+          [0, 0, (1 / 12) * m2 * l2 * l2],
+        ],
+        viscousFriction: 0.1,
+        coulombFriction: 0,
+      },
+    ];
+
+    const q = [0.65, -0.82];
+    const qDot = [1.4, -0.9];
+    const qDDot = [2.1, -1.7];
+
+    const lag = evaluateTwoLinkTerms(
+      { m1, m2, l1, l2, g: gMag, b1: 0, b2: 0, tau1: 0, tau2: 0 },
+      q[0],
+      q[1],
+      qDot[0],
+      qDot[1]
+    );
+    const rnea = evaluateManipulatorDynamics(
+      p2r.dh,
+      q,
+      qDot,
+      qDDot,
+      links,
+      [0, -gMag, 0],
+      true
+    );
+
+    // Exact M(q), C(q,qDot)qDot, G(q), KE, PE agreement
+    expect(rnea.M[0][0]).toBeCloseTo(lag.M[0][0], 8);
+    expect(rnea.M[0][1]).toBeCloseTo(lag.M[0][1], 8);
+    expect(rnea.M[1][0]).toBeCloseTo(lag.M[1][0], 8);
+    expect(rnea.M[1][1]).toBeCloseTo(lag.M[1][1], 8);
+    expect(rnea.coriolisVec[0]).toBeCloseTo(lag.Cvec[0], 8);
+    expect(rnea.coriolisVec[1]).toBeCloseTo(lag.Cvec[1], 8);
+    expect(rnea.gravityVec[0]).toBeCloseTo(lag.G[0], 8);
+    expect(rnea.gravityVec[1]).toBeCloseTo(lag.G[1], 8);
+    expect(rnea.kineticEnergy).toBeCloseTo(lag.kineticEnergy, 8);
+    expect(rnea.potentialEnergy).toBeCloseTo(lag.potentialEnergy, 8);
+    // Friction = b*qDot + tau_c * sign(qDot)
+    expect(rnea.frictionVec[0]).toBeCloseTo(0.15 * 1.4 + 0.25, 8);
+    expect(rnea.frictionVec[1]).toBeCloseTo(0.1 * -0.9, 8);
+  });
+
+  it('computes exact prismatic forces, SPD mass matrices across R/P and 6R robots, and rejects invalid inertias', () => {
+    // RPP Cylindrical vertical prismatic joint j2 supports m2 + m3 against Earth -Z gravity
+    const rpp = ROBOT_PRESETS['rpp-cylindrical'];
+    const rppLinks = getDefaultInertialParams(rpp.dh, 'rpp-cylindrical');
+    const q = [0.2, 0.3, 0.4];
+    const tauStatic = computeInverseDynamicsRNEA(
+      rpp.dh,
+      q,
+      [0, 0, 0],
+      [0, 0, 0],
+      rppLinks,
+      { gravity: [0, 0, -9.80665], includeFriction: false }
+    );
+    const expectedF2 = (rppLinks[1].mass + rppLinks[2].mass) * 9.80665;
+    expect(tauStatic[1]).toBeCloseTo(expectedF2, 6);
+
+    // Accelerating j2 upward by +2 m/s^2 increases force by (m2+m3)*2 N
+    const tauAccel = computeInverseDynamicsRNEA(
+      rpp.dh,
+      q,
+      [0, 0, 0],
+      [0, 2, 0],
+      rppLinks,
+      { gravity: [0, 0, -9.80665], includeFriction: false }
+    );
+    expect(tauAccel[1]).toBeCloseTo((rppLinks[1].mass + rppLinks[2].mass) * (9.80665 + 2), 6);
+
+    // PUMA 560 (6R) and SCARA (R-R-P-R) SPD mass matrix validation
+    for (const id of ['scara', 'puma-560'] as const) {
+      const p = ROBOT_PRESETS[id];
+      const links = getDefaultInertialParams(p.dh, id);
+      const zero = new Array(p.dof).fill(0);
+      const dyn = evaluateManipulatorDynamics(p.dh, p.readyPose, zero, zero, links);
+      expect(dyn.M.length).toBe(p.dof);
+      expect(dyn.massSymmetryError).toBeLessThan(1e-10);
+      expect(dyn.isMassPositiveDefinite).toBe(true);
+      expect(dyn.totalEffort.every(Number.isFinite)).toBe(true);
+    }
+
+    // Invalid inertia validation catches negative mass and non-SPD inertia
+    const badLinks = getDefaultInertialParams(rpp.dh, 'rpp-cylindrical');
+    badLinks[0].mass = -1;
+    badLinks[1].inertia[0][0] = -0.5;
+    const val = validateLinkInertialParams(badLinks, 3);
+    expect(val.valid).toBe(false);
+    expect(val.issues.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('validates cubic, quintic, trapezoidal, triangular, multi-joint synchronized, and Cartesian trajectories', () => {
+    // 1. Cubic boundary conditions (including non-zero v0, vf)
+    const cStart = cubicTrajectory(0.2, 1.4, 0.3, -0.2, 2.0, 0);
+    const cEnd = cubicTrajectory(0.2, 1.4, 0.3, -0.2, 2.0, 2.0);
+    expect(cStart.position).toBeCloseTo(0.2, 8);
+    expect(cStart.velocity).toBeCloseTo(0.3, 8);
+    expect(cEnd.position).toBeCloseTo(1.4, 8);
+    expect(cEnd.velocity).toBeCloseTo(-0.2, 8);
+
+    // 2. Quintic 6 boundary conditions (q, qDot, qDDot at 0 and T)
+    const qStart = quinticTrajectory(-0.5, 1.1, 0, 0, 0, 0, 2.5, 0);
+    const qEnd = quinticTrajectory(-0.5, 1.1, 0, 0, 0, 0, 2.5, 2.5);
+    expect(qStart.position).toBeCloseTo(-0.5, 8);
+    expect(qStart.velocity).toBeCloseTo(0, 8);
+    expect(qStart.acceleration).toBeCloseTo(0, 8);
+    expect(qEnd.position).toBeCloseTo(1.1, 8);
+    expect(qEnd.velocity).toBeCloseTo(0, 8);
+    expect(qEnd.acceleration).toBeCloseTo(0, 8);
+
+    // 3. Trapezoidal profile: accel, cruise, decel phases + triangular profile
+    const trapStart = trapezoidalTrajectory(0, 2.0, 1.0, 2.0, 2.5, 0);
+    const trapCruise = trapezoidalTrajectory(0, 2.0, 1.0, 2.0, 2.5, 1.25);
+    const trapEnd = trapezoidalTrajectory(0, 2.0, 1.0, 2.0, 2.5, 2.5);
+    expect(trapStart.position).toBeCloseTo(0, 8);
+    expect(trapStart.velocity).toBeCloseTo(0, 8);
+    expect(trapCruise.acceleration).toBeCloseTo(0, 8);
+    expect(Math.abs(trapCruise.velocity)).toBeLessThanOrEqual(1.0 + 1e-8);
+    expect(trapEnd.position).toBeCloseTo(2.0, 8);
+    expect(trapEnd.velocity).toBeCloseTo(0, 8);
+
+    // Triangular profile (dist=0.4 <= vMax^2/aMax = 0.5)
+    const triMid = trapezoidalTrajectory(0, 0.4, 1.0, 2.0, 0.1, 0.4472136);
+    expect(triMid.meta.isTriangular).toBe(true);
+    expect(triMid.meta.durationExtended).toBe(true);
+    expect(triMid.position).toBeCloseTo(0.2, 4);
+
+    // 4. Synchronized multi-joint mixed R/P trajectory (SCARA)
+    const scara = ROBOT_PRESETS.scara;
+    const multi = planMultiJointTrajectory({
+      method: 'trapezoidal',
+      startQ: [0, 0.2, 0.04, 0],
+      targetQ: [1.2, -0.8, 0.2, 1.0],
+      vMax: [1.5, 1.5, 0.25, 2.0],
+      aMax: [3.0, 3.0, 0.8, 4.0],
+      duration: 0.5, // forces synchronization extension
+    });
+    expect(multi.durationExtended).toBe(true);
+    const endS = multi.evaluateAt(multi.duration);
+    expect(endS.q[0]).toBeCloseTo(1.2, 6);
+    expect(endS.q[2]).toBeCloseTo(0.2, 6);
+    multi.samples.forEach((s) => {
+      expect(s.q.every(Number.isFinite)).toBe(true);
+      expect(Math.abs(s.qDot[0])).toBeLessThanOrEqual(1.5 + 1e-5);
+      expect(Math.abs(s.qDot[2])).toBeLessThanOrEqual(0.25 + 1e-5);
+    });
+
+    // 5. Cartesian straight-line path: reachable succeeds, unreachable rejects cleanly
+    const p2r = ROBOT_PRESETS['planar-2r'];
+    const p2rGoal = computeForwardKinematics(p2r.dh, [0.8, 0.9]);
+    const cartOk = planCartesianPath('planar-2r', p2r.dh, p2r.readyPose, p2rGoal.position, undefined, 12);
+    expect(cartOk.success).toBe(true);
+    expect(cartOk.maxPositionError).toBeLessThan(1e-4);
+
+    const cartBad = planCartesianPath('planar-2r', p2r.dh, p2r.readyPose, [2.0, 0, 0], undefined, 10);
+    expect(cartBad.success).toBe(false);
+    expect(cartBad.failedStepIndex).not.toBeNull();
+  });
+
+  it('verifies closed-loop RK4 PID + RNEA simulation, gravity compensation, saturation, and conservative energy conservation', () => {
+    const p2r = ROBOT_PRESETS['planar-2r'];
+    const links = getDefaultInertialParams(p2r.dh, 'planar-2r');
+    const gains = getDefaultJointGains(p2r.dh);
+    const targetQ = [0.9, 0.6];
+
+    // 1. Gravity-compensated PID tracks Planar 2R under -Y gravity better than uncompensated
+    const traj = planMultiJointTrajectory({
+      method: 'quintic',
+      startQ: p2r.readyPose,
+      targetQ,
+      vMax: [2, 2],
+      aMax: [5, 5],
+      duration: 1.5,
+    });
+
+    const simComp = simulateClosedLoopControl({
+      dhRows: p2r.dh,
+      links,
+      initialQ: p2r.readyPose,
+      referenceAt: (t) => traj.evaluateAt(Math.min(t, traj.duration)).q,
+      gains,
+      gravity: [0, -9.80665, 0],
+      gravityCompensation: true,
+      enforceEffortLimits: true,
+      duration: 2.2,
+      dt: 0.004,
+    });
+    expect(simComp.status).toBe('completed');
+    expect(simComp.jointMetrics[0].rmsError).toBeLessThan(0.08);
+    expect(simComp.samples.every((s) => s.q.every(Number.isFinite))).toBe(true);
+
+    // 2. Tight effort limits trigger saturation detection cleanly
+    const tightGains = gains.map((g) => ({ ...g, effortLimit: 1.0 }));
+    const simSat = simulateClosedLoopControl({
+      dhRows: p2r.dh,
+      links,
+      initialQ: p2r.readyPose,
+      referenceAt: (t) => traj.evaluateAt(Math.min(t, traj.duration)).q,
+      gains: tightGains,
+      gravity: [0, -9.80665, 0],
+      gravityCompensation: false,
+      enforceEffortLimits: true,
+      duration: 1.0,
+      dt: 0.004,
+    });
+    expect(simSat.jointMetrics[0].saturationDurationS).toBeGreaterThan(0);
+
+    // 3. Mixed R/P robot (RRP Spherical) closed-loop simulation succeeds
+    const rrp = ROBOT_PRESETS['rrp-spherical'];
+    const rrpLinks = getDefaultInertialParams(rrp.dh, 'rrp-spherical');
+    const simRrp = simulateClosedLoopControl({
+      dhRows: rrp.dh,
+      links: rrpLinks,
+      initialQ: rrp.readyPose,
+      referenceAt: () => [0.8, 0.7, 0.52],
+      gains: getDefaultJointGains(rrp.dh),
+      gravity: [0, 0, -9.80665],
+      gravityCompensation: true,
+      enforceEffortLimits: true,
+      duration: 1.5,
+      dt: 0.004,
+    });
+    expect(simRrp.status).toBe('completed');
+
+    // 4. Conservative free motion (zero friction, zero torque) conserves mechanical energy KE + PE
+    const cons = simulateConservativeFreeMotion(
+      p2r.dh,
+      links,
+      [0.3, -0.5],
+      [0.8, -0.6],
+      [0, -9.80665, 0],
+      1.0,
+      0.002
+    );
+    expect(cons.status).toBe('completed');
+    const e0 = cons.samples[0].totalEnergy;
+    const maxDrift = Math.max(...cons.samples.map((s) => Math.abs(s.totalEnergy - e0)));
+    expect(maxDrift).toBeLessThan(1e-4);
+
+    // 5. Invalid inertial parameters are rejected before integration
+    const invalidLinks = links.map((l) => ({ ...l }));
+    invalidLinks[0].mass = 0;
+    const simInvalid = simulateClosedLoopControl({
+      dhRows: p2r.dh,
+      links: invalidLinks,
+      initialQ: p2r.readyPose,
+      referenceAt: () => p2r.readyPose,
+      gains,
+      gravityCompensation: false,
+      enforceEffortLimits: true,
+      duration: 1.0,
+    });
+    expect(simInvalid.status).toBe('invalid-params');
   });
 });

@@ -15,11 +15,37 @@ export default function App() {
   const selectRobot = useLabStore((s) => s.selectRobot);
   const setRightPanelOpen = useLabStore((s) => s.setRightPanelOpen);
   const setGuideSectionOpen = useLabStore((s) => s.setGuideSectionOpen);
+  const setActiveInspectorTab = useLabStore((s) => s.setActiveInspectorTab);
   const resetHome = useLabStore((s) => s.resetHome);
   const clearStatusMessage = useLabStore((s) => s.clearStatusMessage);
 
+  const trajPlaying = useLabStore((s) => s.trajPlaying);
+  const ctrlPlaying = useLabStore((s) => s.ctrlPlaying);
+
   // Mobile/tablet slide-over drawers (< lg) preserving full-screen 3D viewport
   const [mobileDrawer, setMobileDrawer] = useState<'none' | 'left' | 'right'>('none');
+
+  // Time-based simulation playback clock (wall-clock dt in seconds, independent of frame rate)
+  useEffect(() => {
+    if (!trajPlaying && !ctrlPlaying) return;
+    let rafId = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const st = useLabStore.getState();
+      if (st.trajPlaying) {
+        st.setTrajTime(st.trajTime + dt * st.trajSpeed);
+      } else if (st.ctrlPlaying) {
+        st.setCtrlPlayTime(st.ctrlPlayTime + dt);
+      }
+      if (useLabStore.getState().trajPlaying || useLabStore.getState().ctrlPlaying) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [trajPlaying, ctrlPlaying]);
 
   useEffect(() => {
     if (!statusMessage) return;
@@ -44,10 +70,21 @@ export default function App() {
       onClick: () => selectRobot('rpp-cylindrical'),
     },
     {
+      label: 'SCARA',
+      active: robotId === 'scara',
+      onClick: () => selectRobot('scara'),
+    },
+    {
+      label: 'PUMA 560',
+      active: robotId === 'puma-560',
+      onClick: () => selectRobot('puma-560'),
+    },
+    {
       label: 'Concept Guide',
       active: guideSectionOpen,
       onClick: () => {
         setRightPanelOpen(true);
+        setActiveInspectorTab('inspector');
         setGuideSectionOpen(!guideSectionOpen);
       },
     },

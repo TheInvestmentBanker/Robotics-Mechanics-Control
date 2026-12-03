@@ -133,13 +133,22 @@ export function RobotConfigPanel() {
           <div className="grid grid-cols-3 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
             {MILESTONE_ROBOT_IDS.map((id) => {
               const active = id === robotId;
-              const label = id === 'planar-2r' ? 'Planar 2R' : id === 'rrp-spherical' ? 'RRP' : 'RPP';
+              const label =
+                id === 'planar-2r'
+                  ? 'Planar 2R'
+                  : id === 'rrp-spherical'
+                  ? 'RRP'
+                  : id === 'rpp-cylindrical'
+                  ? 'RPP'
+                  : id === 'scara'
+                  ? 'SCARA'
+                  : 'PUMA 560';
               return (
                 <button
                   key={id}
                   type="button"
                   onClick={() => selectRobot(id)}
-                  className={`px-2 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`px-2 py-1.5 text-[11px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                     active
                       ? 'bg-[#152233] text-cyan-200 border border-cyan-500/45'
                       : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 border border-transparent'
@@ -151,8 +160,16 @@ export function RobotConfigPanel() {
             })}
           </div>
 
-          <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
-            {activePreset.configuration} · Topology locked to valid kinematic chain.
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#111927] border border-slate-800 text-cyan-300">
+              {activePreset.provenanceLabel}
+            </span>
+            <span className="text-[10px] font-mono text-slate-500 truncate">
+              {activePreset.configuration}
+            </span>
+          </div>
+          <p className="mt-1.5 text-[10px] text-slate-400 leading-relaxed">
+            {activePreset.provenanceNote}
           </p>
         </section>
 
@@ -285,10 +302,10 @@ export function RobotConfigPanel() {
                       <div className="flex items-center gap-1">
                         <NumericInput
                           value={isLinkLength ? row.a : row.dOffset}
-                          min={0.04}
+                          min={0}
                           max={1.0}
                           step={0.02}
-                          decimals={3}
+                          decimals={4}
                           ariaLabel={`Link ${idx + 1} dimension`}
                           onCommit={(v) =>
                             updateDHParam(idx, isLinkLength ? 'a' : 'dOffset', v)
@@ -311,7 +328,7 @@ export function RobotConfigPanel() {
                     <NumericInput
                       value={baseHeight}
                       min={0.04}
-                      max={0.45}
+                      max={0.85}
                       step={0.02}
                       decimals={2}
                       ariaLabel="Base height"

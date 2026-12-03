@@ -1,6 +1,16 @@
 import { create } from 'zustand';
 import { computeForwardKinematics, DHRow } from '../math/dh';
-import { IKResult, solveInverseKinematics } from '../math/kinematics';
+import {
+  DEFAULT_EARTH_GRAVITY,
+  getDefaultInertialParams,
+  LinkInertialParams,
+} from '../math/dynamics';
+import {
+  IKResult,
+  IKSolveReport,
+  solveAllInverseKinematics,
+  solveInverseKinematics,
+} from '../math/kinematics';
 import {
   Mat4,
   mat4Clone,
@@ -8,18 +18,51 @@ import {
   mat4ExtractR,
   mat4Identity,
   projectToSE3,
+  rpyToMat3,
   validateSE3,
+  Vec3,
 } from '../math/matrix';
 import { cloneDHRows, ROBOT_PRESETS, RobotId } from '../math/robots';
+import {
+  ClosedLoopSimResult,
+  getDefaultJointGains,
+  JointPIDGains,
+  simulateClosedLoopControl,
+} from '../math/simulation';
+import {
+  MultiJointTrajectoryResult,
+  planMultiJointTrajectory,
+  TrajectoryMethod,
+} from '../math/trajectory';
 
 export type TransformMode = 'robot' | 'direct-matrix';
 export type CameraPreset = 'iso' | 'top' | 'front' | 'side';
 export type MatrixViewSelection = 'ee' | 'selected-cumulative' | 'selected-local' | `frame-${number}`;
+export type InspectorTab =
+  | 'inspector'
+  | 'ik'
+  | 'jacobian'
+  | 'workspace'
+  | 'dynamics'
+  | 'trajectory'
+  | 'control';
+
+export interface IKTargetPose {
+  x: number;
+  y: number;
+  z: number;
+  roll: number;
+  pitch: number;
+  yaw: number;
+  useOrientation: boolean;
+}
 
 export const MILESTONE_ROBOT_IDS: RobotId[] = [
   'planar-2r',
   'rrp-spherical',
   'rpp-cylindrical',
+  'scara',
+  'puma-560',
 ];
 
 const STORAGE_KEY = 'robotics-lab-kinematics-config-v2';
@@ -56,10 +99,49 @@ export interface LabState {
   leftPanelOpen: boolean;
   rightPanelOpen: boolean;
   guideSectionOpen: boolean;
+  activeInspectorTab: InspectorTab;
 
   // IK state
   ikBranch: number;
   lastIKResult: IKResult | null;
+  ikTarget: IKTargetPose;
+  ikReport: IKSolveReport | null;
+  selectedIKIndex: number;
+  showIKTarget: boolean;
+
+  // Jacobian velocity lab state
+  qDot: number[];
+
+  // Workspace sampling density (bounded [100, 3000])
+  workspaceDensity: number;
+
+  // Dynamics Lab state (general n-DOF RNEA)
+  linkInertialParams: LinkInertialParams[];
+  gravityVec: Vec3;
+  dynamicsIncludeFriction: boolean;
+  dynQDot: number[];
+  dynQDDot: number[];
+
+  // Trajectory Planning Lab state
+  trajMethod: TrajectoryMethod;
+  trajStartQ: number[];
+  trajTargetQ: number[];
+  trajDuration: number;
+  trajVMax: number[];
+  trajAMax: number[];
+  trajResult: MultiJointTrajectoryResult | null;
+  trajPlaying: boolean;
+  trajTime: number;
+  trajSpeed: number;
+
+  // Motion Control Lab state
+  ctrlGains: JointPIDGains[];
+  ctrlGravityComp: boolean;
+  ctrlEnforceLimits: boolean;
+  ctrlDuration: number;
+  ctrlSimResult: ClosedLoopSimResult | null;
+  ctrlPlaying: boolean;
+  ctrlPlayTime: number;
 
   // Granular 3D Visualization Controls (all wired directly to Three.js scene)
   showAxis: boolean; // Master "Enable to show Axis" switch
@@ -92,12 +174,59 @@ export interface LabState {
   setSelectedFrameIndex: (index: number) => void;
   setMatrixViewSelection: (sel: MatrixViewSelection) => void;
 
-  // Panel collapse controls
+  // Panel collapse & tab controls
   setLeftPanelOpen: (open: boolean) => void;
   setRightPanelOpen: (open: boolean) => void;
   toggleLeftPanel: () => void;
   toggleRightPanel: () => void;
   setGuideSectionOpen: (open: boolean) => void;
+  setActiveInspectorTab: (tab: InspectorTab) => void;
+
+  // IK Lab actions
+  setIKTargetField: <K extends keyof IKTargetPose>(field: K, value: IKTargetPose[K]) => void;
+  syncIKTargetFromEE: () => void;
+  solveIKTarget: () => IKSolveReport;
+  selectIKSolution: (index: number) => void;
+  setShowIKTarget: (show: boolean) => void;
+
+  // Jacobian Lab actions
+  setJointVelocity: (index: number, value: number) => void;
+  resetJointVelocities: () => void;
+
+  // Workspace Analysis actions
+  setWorkspaceDensity: (count: number) => void;
+
+  // Dynamics Lab actions
+  setLinkMass: (index: number, mass: number) => void;
+  setLinkFriction: (index: number, kind: 'viscous' | 'coulomb', val: number) => void;
+  setGravityVec: (g: Vec3) => void;
+  setDynamicsIncludeFriction: (v: boolean) => void;
+  setDynQDot: (index: number, val: number) => void;
+  setDynQDDot: (index: number, val: number) => void;
+  resetInertialDefaults: () => void;
+
+  // Trajectory Lab actions
+  setTrajMethod: (m: TrajectoryMethod) => void;
+  setTrajStartQ: (index: number, val: number) => void;
+  setTrajTargetQ: (index: number, val: number) => void;
+  setTrajDuration: (dur: number) => void;
+  setTrajVMax: (index: number, val: number) => void;
+  setTrajAMax: (index: number, val: number) => void;
+  generateTrajectory: () => MultiJointTrajectoryResult;
+  setTrajPlaying: (playing: boolean) => void;
+  setTrajTime: (t: number) => void;
+  setTrajSpeed: (speed: number) => void;
+  resetTrajectoryPlayback: () => void;
+
+  // Motion Control Lab actions
+  setCtrlGain: (index: number, field: keyof JointPIDGains, val: number) => void;
+  setCtrlGravityComp: (v: boolean) => void;
+  setCtrlEnforceLimits: (v: boolean) => void;
+  setCtrlDuration: (dur: number) => void;
+  runClosedLoopSimulation: () => ClosedLoopSimResult;
+  setCtrlPlaying: (playing: boolean) => void;
+  setCtrlPlayTime: (t: number) => void;
+  resetControlDefaults: () => void;
 
   // DH editing
   updateDHParam: (
@@ -147,10 +276,67 @@ function checkHasSavedConfig(): boolean {
   }
 }
 
+function fkToTargetPose(dhRows: DHRow[], q: number[], robotId: RobotId): IKTargetPose {
+  const fk = computeForwardKinematics(dhRows, q);
+  return {
+    x: Number(fk.position[0].toFixed(4)),
+    y: Number(fk.position[1].toFixed(4)),
+    z: Number(fk.position[2].toFixed(4)),
+    roll: fk.rpy.roll,
+    pitch: fk.rpy.pitch,
+    yaw: fk.rpy.yaw,
+    useOrientation: robotId === 'puma-560' || robotId === 'scara',
+  };
+}
+
+function buildLabDefaults(dhRows: DHRow[], q: number[], robotId: RobotId) {
+  const n = dhRows.length;
+  const trajStartQ = [...q];
+  const trajTargetQ = dhRows.map((row, idx) => {
+    const base = q[idx] ?? row.home;
+    const span = row.max - row.min;
+    const delta = row.jointType === 'R' ? 0.55 : 0.14;
+    const candidate = base + (base + delta <= row.max ? delta : -Math.min(delta, span * 0.4));
+    return Math.max(row.min, Math.min(row.max, candidate));
+  });
+  const trajVMax = dhRows.map((row) => (row.jointType === 'R' ? 2.2 : 0.6));
+  const trajAMax = dhRows.map((row) => (row.jointType === 'R' ? 4.5 : 1.5));
+
+  return {
+    ikTarget: fkToTargetPose(dhRows, q, robotId),
+    ikReport: null as IKSolveReport | null,
+    selectedIKIndex: 0,
+    qDot: new Array<number>(n).fill(0),
+    linkInertialParams: getDefaultInertialParams(dhRows, robotId),
+    gravityVec: [...DEFAULT_EARTH_GRAVITY] as Vec3,
+    dynamicsIncludeFriction: true,
+    dynQDot: new Array<number>(n).fill(0),
+    dynQDDot: new Array<number>(n).fill(0),
+    trajMethod: 'quintic' as TrajectoryMethod,
+    trajStartQ,
+    trajTargetQ,
+    trajDuration: 2.5,
+    trajVMax,
+    trajAMax,
+    trajResult: null as MultiJointTrajectoryResult | null,
+    trajPlaying: false,
+    trajTime: 0,
+    trajSpeed: 1,
+    ctrlGains: getDefaultJointGains(dhRows),
+    ctrlGravityComp: true,
+    ctrlEnforceLimits: true,
+    ctrlDuration: 2.5,
+    ctrlSimResult: null as ClosedLoopSimResult | null,
+    ctrlPlaying: false,
+    ctrlPlayTime: 0,
+  };
+}
+
 const initialPreset = ROBOT_PRESETS['planar-2r'];
 const initialDH = cloneDHRows(initialPreset.dh);
 const initialQ = [...initialPreset.readyPose];
 const initialFK = computeForwardKinematics(initialDH, initialQ);
+const initialLabDefaults = buildLabDefaults(initialDH, initialQ, 'planar-2r');
 
 export const useLabStore = create<LabState>((set, get) => ({
   robotId: 'planar-2r',
@@ -169,9 +355,13 @@ export const useLabStore = create<LabState>((set, get) => ({
   leftPanelOpen: true,
   rightPanelOpen: true,
   guideSectionOpen: false,
+  activeInspectorTab: 'inspector',
 
   ikBranch: 0,
   lastIKResult: null,
+  showIKTarget: false,
+  workspaceDensity: 700,
+  ...initialLabDefaults,
 
   showAxis: true,
   showWorldFrame: true,
@@ -207,6 +397,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       matrixViewSelection: 'ee',
       ikBranch: 0,
       lastIKResult: null,
+      ...buildLabDefaults(dhRows, q, id),
       directMatrix: mat4Clone(fk.endEffector),
       isAnimatingDemo: false,
       cameraPreset: 'iso',
@@ -259,7 +450,7 @@ export const useLabStore = create<LabState>((set, get) => ({
 
   setBaseDimensions: (height, radius) =>
     set((s) => ({
-      baseHeight: Number.isFinite(height) ? Math.max(0.04, Math.min(0.45, height)) : s.baseHeight,
+      baseHeight: Number.isFinite(height) ? Math.max(0.04, Math.min(0.85, height)) : s.baseHeight,
       baseRadius: Number.isFinite(radius) ? Math.max(0.1, Math.min(0.26, radius)) : s.baseRadius,
     })),
 
@@ -279,6 +470,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       matrixViewSelection: 'ee',
       isAnimatingDemo: false,
       lastIKResult: null,
+      ...buildLabDefaults(dhRows, q, s.robotId),
       transformMode: 'robot',
       directMatrix: mat4Clone(fk.endEffector),
       cameraPreset: 'iso',
@@ -312,6 +504,373 @@ export const useLabStore = create<LabState>((set, get) => ({
   toggleLeftPanel: () => set((s) => ({ leftPanelOpen: !s.leftPanelOpen })),
   toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
   setGuideSectionOpen: (open) => set({ guideSectionOpen: open }),
+  setActiveInspectorTab: (tab) =>
+    set((s) => ({
+      activeInspectorTab: tab,
+      showIKTarget: tab === 'ik' ? true : s.showIKTarget,
+    })),
+
+  setIKTargetField: (field, value) =>
+    set((s) => ({
+      ikTarget: { ...s.ikTarget, [field]: value },
+    })),
+
+  syncIKTargetFromEE: () =>
+    set((s) => ({
+      ikTarget: fkToTargetPose(s.dhRows, s.q, s.robotId),
+      ikReport: null,
+      statusMessage: 'Synced IK target pose from current end-effector.',
+    })),
+
+  solveIKTarget: () => {
+    const s = get();
+    const t = s.ikTarget;
+    const orientation = t.useOrientation ? rpyToMat3(t.roll, t.pitch, t.yaw) : undefined;
+    const report = solveAllInverseKinematics(
+      s.robotId,
+      s.dhRows,
+      {
+        position: [t.x, t.y, t.z],
+        orientation,
+        yaw: s.robotId === 'scara' ? t.yaw : undefined,
+      },
+      s.q,
+      s.isCustomDH
+    );
+
+    const best = report.solutions[0] ?? null;
+    if (best && best.success) {
+      const fk = computeForwardKinematics(s.dhRows, best.q);
+      set({
+        q: best.q,
+        ikReport: report,
+        selectedIKIndex: 0,
+        lastIKResult: best,
+        showIKTarget: true,
+        isAnimatingDemo: false,
+        directMatrix: s.transformMode === 'robot' ? mat4Clone(fk.endEffector) : s.directMatrix,
+        statusMessage: report.summary,
+      });
+    } else {
+      set({
+        ikReport: report,
+        selectedIKIndex: 0,
+        lastIKResult: best,
+        showIKTarget: true,
+        statusMessage: report.summary,
+      });
+    }
+    return report;
+  },
+
+  selectIKSolution: (index) =>
+    set((s) => {
+      const sol = s.ikReport?.solutions[index];
+      if (!sol) return s;
+      if (!sol.success) {
+        return {
+          selectedIKIndex: index,
+          lastIKResult: sol,
+          statusMessage: sol.message,
+        };
+      }
+      const fk = computeForwardKinematics(s.dhRows, sol.q);
+      return {
+        q: sol.q,
+        selectedIKIndex: index,
+        lastIKResult: sol,
+        isAnimatingDemo: false,
+        directMatrix: s.transformMode === 'robot' ? mat4Clone(fk.endEffector) : s.directMatrix,
+        statusMessage: `Applied branch: ${sol.branchLabel}`,
+      };
+    }),
+
+  setShowIKTarget: (show) => set({ showIKTarget: show }),
+
+  setJointVelocity: (index, value) =>
+    set((s) => {
+      if (!Number.isFinite(value)) return s;
+      const next = [...s.qDot];
+      while (next.length < s.dhRows.length) next.push(0);
+      next[index] = Math.max(-5, Math.min(5, value));
+      return { qDot: next };
+    }),
+
+  resetJointVelocities: () =>
+    set((s) => ({
+      qDot: new Array(s.dhRows.length).fill(0),
+    })),
+
+  setWorkspaceDensity: (count) =>
+    set({
+      workspaceDensity: Number.isFinite(count)
+        ? Math.max(100, Math.min(3000, Math.round(count)))
+        : 700,
+    }),
+
+  setLinkMass: (index, mass) =>
+    set((s) => {
+      const next = s.linkInertialParams.map((item, idx) =>
+        idx === index ? { ...item, mass } : item
+      );
+      return { linkInertialParams: next };
+    }),
+
+  setLinkFriction: (index, kind, val) =>
+    set((s) => {
+      if (!Number.isFinite(val)) return s;
+      const next = s.linkInertialParams.map((item, idx) =>
+        idx === index
+          ? {
+              ...item,
+              ...(kind === 'viscous'
+                ? { viscousFriction: Math.max(0, val) }
+                : { coulombFriction: Math.max(0, val) }),
+            }
+          : item
+      );
+      return { linkInertialParams: next };
+    }),
+
+  setGravityVec: (g) =>
+    set((s) => ({
+      gravityVec: g.every(Number.isFinite) ? [g[0], g[1], g[2]] : s.gravityVec,
+    })),
+
+  setDynamicsIncludeFriction: (v) => set({ dynamicsIncludeFriction: v }),
+
+  setDynQDot: (index, val) =>
+    set((s) => {
+      if (!Number.isFinite(val)) return s;
+      const next = [...s.dynQDot];
+      while (next.length < s.dhRows.length) next.push(0);
+      next[index] = Math.max(-10, Math.min(10, val));
+      return { dynQDot: next };
+    }),
+
+  setDynQDDot: (index, val) =>
+    set((s) => {
+      if (!Number.isFinite(val)) return s;
+      const next = [...s.dynQDDot];
+      while (next.length < s.dhRows.length) next.push(0);
+      next[index] = Math.max(-25, Math.min(25, val));
+      return { dynQDDot: next };
+    }),
+
+  resetInertialDefaults: () =>
+    set((s) => ({
+      linkInertialParams: getDefaultInertialParams(s.dhRows, s.robotId),
+      gravityVec: [...DEFAULT_EARTH_GRAVITY],
+      dynQDot: new Array(s.dhRows.length).fill(0),
+      dynQDDot: new Array(s.dhRows.length).fill(0),
+      statusMessage: 'Restored educational illustrative inertial parameters and Earth gravity.',
+    })),
+
+  setTrajMethod: (m) => set({ trajMethod: m, trajResult: null, trajPlaying: false, trajTime: 0 }),
+
+  setTrajStartQ: (index, val) =>
+    set((s) => {
+      if (!Number.isFinite(val)) return s;
+      const row = s.dhRows[index];
+      const next = [...s.trajStartQ];
+      next[index] = row ? Math.max(row.min, Math.min(row.max, val)) : val;
+      return { trajStartQ: next, trajResult: null, trajPlaying: false, trajTime: 0 };
+    }),
+
+  setTrajTargetQ: (index, val) =>
+    set((s) => {
+      if (!Number.isFinite(val)) return s;
+      const row = s.dhRows[index];
+      const next = [...s.trajTargetQ];
+      next[index] = row ? Math.max(row.min, Math.min(row.max, val)) : val;
+      return { trajTargetQ: next, trajResult: null, trajPlaying: false, trajTime: 0 };
+    }),
+
+  setTrajDuration: (dur) =>
+    set({
+      trajDuration: Number.isFinite(dur) ? Math.max(0.2, Math.min(10, dur)) : 2.5,
+      trajResult: null,
+      trajPlaying: false,
+      trajTime: 0,
+    }),
+
+  setTrajVMax: (index, val) =>
+    set((s) => {
+      if (!Number.isFinite(val) || val <= 0) return s;
+      const next = [...s.trajVMax];
+      next[index] = Math.max(0.05, Math.min(15, val));
+      return { trajVMax: next, trajResult: null, trajPlaying: false, trajTime: 0 };
+    }),
+
+  setTrajAMax: (index, val) =>
+    set((s) => {
+      if (!Number.isFinite(val) || val <= 0) return s;
+      const next = [...s.trajAMax];
+      next[index] = Math.max(0.1, Math.min(30, val));
+      return { trajAMax: next, trajResult: null, trajPlaying: false, trajTime: 0 };
+    }),
+
+  generateTrajectory: () => {
+    const s = get();
+    const res = planMultiJointTrajectory({
+      method: s.trajMethod,
+      startQ: s.trajStartQ,
+      targetQ: s.trajTargetQ,
+      vMax: s.trajVMax,
+      aMax: s.trajAMax,
+      duration: s.trajDuration,
+      sampleCount: 160,
+    });
+    const first = res.evaluateAt(0);
+    set({
+      trajResult: res,
+      trajPlaying: false,
+      trajTime: 0,
+      q: first.q,
+      isAnimatingDemo: false,
+      statusMessage: res.durationExtended
+        ? `Trajectory synced to ${res.duration.toFixed(2)} s to respect velocity/acceleration limits.`
+        : `Generated ${res.method} trajectory (${res.duration.toFixed(2)} s).`,
+    });
+    return res;
+  },
+
+  setTrajPlaying: (playing) =>
+    set((s) => {
+      if (!s.trajResult) return { trajPlaying: false };
+      if (playing && s.trajTime >= s.trajResult.duration - 1e-4) {
+        const startSample = s.trajResult.evaluateAt(0);
+        return { trajPlaying: true, trajTime: 0, q: startSample.q, ctrlPlaying: false };
+      }
+      return { trajPlaying: playing, ctrlPlaying: false };
+    }),
+
+  setTrajTime: (t) =>
+    set((s) => {
+      if (!s.trajResult) return { trajTime: 0, trajPlaying: false };
+      const clamped = Math.max(0, Math.min(s.trajResult.duration, t));
+      const sample = s.trajResult.evaluateAt(clamped);
+      const fk = computeForwardKinematics(s.dhRows, sample.q);
+      return {
+        trajTime: clamped,
+        q: sample.q,
+        directMatrix: s.transformMode === 'robot' ? mat4Clone(fk.endEffector) : s.directMatrix,
+        ...(clamped >= s.trajResult.duration ? { trajPlaying: false } : {}),
+      };
+    }),
+
+  setTrajSpeed: (speed) =>
+    set({ trajSpeed: Number.isFinite(speed) ? Math.max(0.25, Math.min(4, speed)) : 1 }),
+
+  resetTrajectoryPlayback: () =>
+    set((s) => {
+      const q0 = s.trajResult ? s.trajResult.evaluateAt(0).q : [...s.trajStartQ];
+      const fk = computeForwardKinematics(s.dhRows, q0);
+      return {
+        trajPlaying: false,
+        trajTime: 0,
+        q: q0,
+        directMatrix: s.transformMode === 'robot' ? mat4Clone(fk.endEffector) : s.directMatrix,
+      };
+    }),
+
+  setCtrlGain: (index, field, val) =>
+    set((s) => {
+      if (!Number.isFinite(val)) return s;
+      const next = s.ctrlGains.map((g, idx) =>
+        idx === index
+          ? { ...g, [field]: field === 'effortLimit' ? Math.max(0.5, val) : Math.max(0, val) }
+          : g
+      );
+      return { ctrlGains: next };
+    }),
+
+  setCtrlGravityComp: (v) => set({ ctrlGravityComp: v }),
+  setCtrlEnforceLimits: (v) => set({ ctrlEnforceLimits: v }),
+  setCtrlDuration: (dur) =>
+    set({ ctrlDuration: Number.isFinite(dur) ? Math.max(0.4, Math.min(8, dur)) : 2.5 }),
+
+  runClosedLoopSimulation: () => {
+    const s = get();
+    const traj =
+      s.trajResult ??
+      planMultiJointTrajectory({
+        method: s.trajMethod,
+        startQ: s.trajStartQ,
+        targetQ: s.trajTargetQ,
+        vMax: s.trajVMax,
+        aMax: s.trajAMax,
+        duration: Math.min(s.trajDuration, s.ctrlDuration),
+        sampleCount: 120,
+      });
+
+    const simDur = Math.max(s.ctrlDuration, traj.duration);
+    const res = simulateClosedLoopControl({
+      dhRows: s.dhRows,
+      links: s.linkInertialParams,
+      initialQ: s.trajStartQ,
+      referenceAt: (t) => traj.evaluateAt(Math.min(t, traj.duration)).q,
+      gains: s.ctrlGains,
+      gravity: s.gravityVec,
+      gravityCompensation: s.ctrlGravityComp,
+      enforceEffortLimits: s.ctrlEnforceLimits,
+      includeFriction: s.dynamicsIncludeFriction,
+      duration: simDur,
+      dt: 0.004,
+    });
+
+    const first = res.samples[0];
+    set({
+      ctrlSimResult: res,
+      ctrlPlaying: false,
+      ctrlPlayTime: 0,
+      ...(first ? { q: [...first.q] } : {}),
+      statusMessage: res.statusMessage,
+    });
+    return res;
+  },
+
+  setCtrlPlaying: (playing) =>
+    set((s) => {
+      if (!s.ctrlSimResult || s.ctrlSimResult.samples.length === 0) {
+        return { ctrlPlaying: false };
+      }
+      if (playing && s.ctrlPlayTime >= s.ctrlSimResult.duration - 1e-4) {
+        return { ctrlPlaying: true, ctrlPlayTime: 0, trajPlaying: false };
+      }
+      return { ctrlPlaying: playing, trajPlaying: false };
+    }),
+
+  setCtrlPlayTime: (t) =>
+    set((s) => {
+      const sim = s.ctrlSimResult;
+      if (!sim || sim.samples.length === 0) return { ctrlPlayTime: 0, ctrlPlaying: false };
+      const clamped = Math.max(0, Math.min(sim.duration, t));
+      const idx = Math.min(
+        sim.samples.length - 1,
+        Math.round((clamped / Math.max(1e-4, sim.duration)) * (sim.samples.length - 1))
+      );
+      const qSample = sim.samples[idx].q;
+      const fk = computeForwardKinematics(s.dhRows, qSample);
+      return {
+        ctrlPlayTime: clamped,
+        q: [...qSample],
+        directMatrix: s.transformMode === 'robot' ? mat4Clone(fk.endEffector) : s.directMatrix,
+        ...(clamped >= sim.duration ? { ctrlPlaying: false } : {}),
+      };
+    }),
+
+  resetControlDefaults: () =>
+    set((s) => ({
+      ctrlGains: getDefaultJointGains(s.dhRows),
+      ctrlGravityComp: true,
+      ctrlEnforceLimits: true,
+      ctrlDuration: 2.5,
+      ctrlSimResult: null,
+      ctrlPlaying: false,
+      ctrlPlayTime: 0,
+      statusMessage: 'Restored default per-joint PID gains and effort limits.',
+    })),
 
   updateDHParam: (rowIndex, field, value) =>
     set((s) => {
@@ -424,6 +983,7 @@ export const useLabStore = create<LabState>((set, get) => ({
         positionError: NaN,
         orientationError: NaN,
         withinLimits: false,
+        fkVerified: false,
         message: `Blocked: matrix is ${val.classification}. Project to SE(3) before solving IK.`,
       };
       set({ lastIKResult: fail, statusMessage: fail.message });
@@ -500,15 +1060,18 @@ export const useLabStore = create<LabState>((set, get) => ({
         return;
       }
       const preset = ROBOT_PRESETS[parsed.robotId];
+      const nextDH = cloneDHRows(parsed.dhRows);
+      const nextQ = Array.isArray(parsed.q) ? [...parsed.q] : [...preset.readyPose];
       set((s) => ({
         robotId: parsed.robotId,
-        dhRows: cloneDHRows(parsed.dhRows),
+        dhRows: nextDH,
         isCustomDH: Boolean(parsed.isCustomDH),
-        q: Array.isArray(parsed.q) ? [...parsed.q] : [...preset.readyPose],
+        q: nextQ,
         baseHeight: Number.isFinite(parsed.baseHeight) ? parsed.baseHeight : preset.visualMountHeight,
         baseRadius: Number.isFinite(parsed.baseRadius) ? parsed.baseRadius : 0.16,
-        selectedFrameIndex: parsed.dhRows.length,
+        selectedFrameIndex: nextDH.length,
         matrixViewSelection: 'ee',
+        ...buildLabDefaults(nextDH, nextQ, parsed.robotId),
         transformMode: parsed.transformMode === 'direct-matrix' ? 'direct-matrix' : 'robot',
         directMatrix: parsed.directMatrix ? mat4Clone(parsed.directMatrix) : mat4Identity(),
         isAnimatingDemo: false,
