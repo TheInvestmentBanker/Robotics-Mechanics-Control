@@ -709,3 +709,290 @@ export function computeForwardDynamicsRNEA(
   const qDDot = solveLinearSystem(M, rhs);
   return { qDDot, M };
 }
+
+export interface TorqueDecomposition {
+  inertialVec: number[]; // M(q) * qDDot
+  velocityVec: number[]; // Generalized velocity-dependent C(q, qDot)*qDot vector (Coriolis + centrifugal)
+  gravityVec: number[]; // G(q)
+  viscousFrictionVec: number[]; // b_i * qDot_i
+  coulombFrictionVec: number[]; // tau_c,i * sgn(qDot_i)
+  totalFrictionVec: number[];
+  totalEffort: number[]; // Exact sum matching computeInverseDynamicsRNEA
+  decompositionResidual: number; // max |sum(components) - rneaTotal|
+  resultingAccelCheck: number[] | null; // M(q)^(-1)(totalEffort - bias) check
+}
+
+/**
+ * Separates the manipulator equation into explicit per-joint torque/force contributions:
+ * M(q)q̈ + C(q,q̇)q̇ + G(q) + τ_viscous(q̇) + τ_coulomb(q̇) = τ
+ * Note: RNEA provides the generalized velocity-dependent torque vector C(q,q̇)q̇ rather than
+ * a factorized matrix C(q,q̇), since the factorization is non-unique.
+ */
+export function computeTorqueDecomposition(
+  dhRows: DHRow[],
+  q: number[],
+  qDot: number[],
+  qDDot: number[],
+  links: LinkInertialParams[],
+  options: RNEAOptions = {}
+): TorqueDecomposition {
+  const n = dhRows.length;
+  const gravity: Vec3 = options.gravity ?? DEFAULT_EARTH_GRAVITY;
+  const includeFriction = options.includeFriction ?? true;
+  const smoothEps = options.smoothCoulombEps ?? 0;
+
+  const M = computeMassMatrixRNEA(dhRows, q, links);
+  const inertialVec = new Array<number>(n).fill(0);
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (let j = 0; j < n; j++) {
+      s += M[i][j] * (qDDot[j] ?? 0);
+    }
+    inertialVec[i] = s;
+  }
+
+  const velocityVec = computeCoriolisVectorRNEA(dhRows, q, qDot, links);
+  const gravityVec = computeGravityVectorRNEA(dhRows, q, links, gravity);
+
+  const viscousFrictionVec = new Array<number>(n).fill(0);
+  const coulombFrictionVec = new Array<number>(n).fill(0);
+  if (includeFriction) {
+    for (let i = 0; i < n; i++) {
+      const link = links[i];
+      const qd = qDot[i] ?? 0;
+      viscousFrictionVec[i] = link.viscousFriction * qd;
+      coulombFrictionVec[i] =
+        smoothEps > 0
+          ? link.coulombFriction * Math.tanh(qd / smoothEps)
+          : Math.abs(qd) > 1e-6
+          ? link.coulombFriction * Math.sign(qd)
+          : 0;
+    }
+  }
+  const totalFrictionVec = viscousFrictionVec.map((v, i) => v + coulombFrictionVec[i]);
+  const sumEffort = inertialVec.map(
+    (v, i) => v + velocityVec[i] + gravityVec[i] + totalFrictionVec[i]
+  );
+
+  const directRnea = computeInverseDynamicsRNEA(dhRows, q, qDot, qDDot, links, options);
+  let decompositionResidual = 0;
+  for (let i = 0; i < n; i++) {
+    decompositionResidual = Math.max(decompositionResidual, Math.abs(sumEffort[i] - directRnea[i]));
+  }
+
+  const fdCheck = computeForwardDynamicsRNEA(dhRows, q, qDot, directRnea, links, options);
+
+  return {
+    inertialVec,
+    velocityVec,
+    gravityVec,
+    viscousFrictionVec,
+    coulombFrictionVec,
+    totalFrictionVec,
+    totalEffort: directRnea,
+    decompositionResidual,
+    resultingAccelCheck: fdCheck.qDDot,
+  };
+}
+
+export interface LinkEnergyEntry {
+  linkIndex: number;
+  mass: number;
+  comWorld: Vec3;
+  kineticEnergy: number; // J
+  potentialEnergy: number; // J
+}
+
+export interface EnergyPowerReport {
+  kineticEnergy: number; // Total KE (J) via 0.5 q̇ᵀ M(q) q̇
+  linkSumKineticEnergy: number; // Cross-check Σ(0.5 m v_c² + 0.5 ωᵀ I ω)
+  potentialEnergy: number; // Total PE (J) relative to World {0} datum with g_0
+  totalEnergy: number; // KE + PE (J)
+  actuatorPowerPerJoint: number[]; // τ_i * q̇_i (W)
+  totalActuatorPower: number; // Σ τ_i * q̇_i (W)
+  frictionDissipationPower: number; // Σ τ_{f,i} * q̇_i >= 0 (W)
+  mechanicalPowerInput: number; // (τ - τ_f)·q̇ (rate of total mechanical energy change) (W)
+  linkEntries: LinkEnergyEntry[];
+  gravityReference: Vec3;
+}
+
+/**
+ * Computes exact kinetic energy, gravitational potential energy (referenced to World {0} origin),
+ * per-link COM world coordinates, and instantaneous actuator & dissipation powers (SI Watts).
+ */
+export function computeEnergyAndPower(
+  dhRows: DHRow[],
+  q: number[],
+  qDot: number[],
+  tauApplied: number[],
+  links: LinkInertialParams[],
+  options: RNEAOptions = {}
+): EnergyPowerReport {
+  const n = dhRows.length;
+  const gravity: Vec3 = options.gravity ?? DEFAULT_EARTH_GRAVITY;
+  const includeFriction = options.includeFriction ?? true;
+  const smoothEps = options.smoothCoulombEps ?? 0;
+
+  const M = computeMassMatrixRNEA(dhRows, q, links);
+  let keMatrix = 0;
+  for (let i = 0; i < n; i++) {
+    let rowSum = 0;
+    for (let j = 0; j < n; j++) rowSum += M[i][j] * (qDot[j] ?? 0);
+    keMatrix += 0.5 * (qDot[i] ?? 0) * rowSum;
+  }
+
+  // Forward velocity sweep in Frame {i} (without gravity bias) to cross-check link KE & PE
+  const fk = computeForwardKinematics(dhRows, q);
+  let wPrev: Vec3 = [0, 0, 0];
+  let vPrev: Vec3 = [0, 0, 0];
+  const e3: Vec3 = [0, 0, 1];
+  let linkSumKineticEnergy = 0;
+  let potentialEnergy = 0;
+  const linkEntries: LinkEnergyEntry[] = [];
+
+  for (let i = 0; i < n; i++) {
+    const f = fk.factors[i];
+    const R_p2c = mat3Transpose(mat4ExtractR(f.A));
+    const eff = f.effective;
+    const sa = Math.sin(eff.alpha);
+    const ca = Math.cos(eff.alpha);
+    const rStar: Vec3 = [eff.a, eff.d * sa, eff.d * ca];
+    const zPrevInCurr: Vec3 = [0, sa, ca];
+    const qd = qDot[i] ?? 0;
+    const row = dhRows[i];
+
+    let wi: Vec3;
+    let vi: Vec3;
+    if (row.jointType === 'R') {
+      wi = mat3VecMul(R_p2c, vec3Add(wPrev, vec3Scale(e3, qd)));
+      vi = vec3Add(mat3VecMul(R_p2c, vPrev), vec3Cross(wi, rStar));
+    } else {
+      wi = mat3VecMul(R_p2c, wPrev);
+      vi = vec3Add(
+        mat3VecMul(R_p2c, vPrev),
+        vec3Add(vec3Scale(zPrevInCurr, qd), vec3Cross(wi, rStar))
+      );
+    }
+
+    const rc = links[i].com;
+    const vCom = vec3Add(vi, vec3Cross(wi, rc));
+    const vSq = vec3Dot(vCom, vCom);
+    const rotKE = 0.5 * vec3Dot(wi, mat3VecMul(links[i].inertia, wi));
+    const transKE = 0.5 * links[i].mass * vSq;
+    const linkKE = transKE + rotKE;
+    linkSumKineticEnergy += linkKE;
+
+    const T0i = fk.cumulativeTransforms[i + 1];
+    const comWorld: Vec3 = [
+      T0i[0][0] * rc[0] + T0i[0][1] * rc[1] + T0i[0][2] * rc[2] + T0i[0][3],
+      T0i[1][0] * rc[0] + T0i[1][1] * rc[1] + T0i[1][2] * rc[2] + T0i[1][3],
+      T0i[2][0] * rc[0] + T0i[2][1] * rc[1] + T0i[2][2] * rc[2] + T0i[2][3],
+    ];
+    const linkPE = -links[i].mass * vec3Dot(gravity, comWorld);
+    potentialEnergy += linkPE;
+
+    linkEntries.push({
+      linkIndex: i,
+      mass: links[i].mass,
+      comWorld,
+      kineticEnergy: linkKE,
+      potentialEnergy: linkPE,
+    });
+
+    wPrev = wi;
+    vPrev = vi;
+  }
+
+  const actuatorPowerPerJoint = new Array<number>(n).fill(0);
+  let totalActuatorPower = 0;
+  let frictionDissipationPower = 0;
+  for (let i = 0; i < n; i++) {
+    const qd = qDot[i] ?? 0;
+    const tauI = tauApplied[i] ?? 0;
+    const pAct = tauI * qd;
+    actuatorPowerPerJoint[i] = pAct;
+    totalActuatorPower += pAct;
+
+    if (includeFriction) {
+      const link = links[i];
+      const fVis = link.viscousFriction * qd;
+      const fCoul =
+        smoothEps > 0
+          ? link.coulombFriction * Math.tanh(qd / smoothEps)
+          : Math.abs(qd) > 1e-6
+          ? link.coulombFriction * Math.sign(qd)
+          : 0;
+      frictionDissipationPower += (fVis + fCoul) * qd;
+    }
+  }
+
+  return {
+    kineticEnergy: keMatrix,
+    linkSumKineticEnergy,
+    potentialEnergy,
+    totalEnergy: keMatrix + potentialEnergy,
+    actuatorPowerPerJoint,
+    totalActuatorPower,
+    frictionDissipationPower,
+    mechanicalPowerInput: totalActuatorPower - frictionDissipationPower,
+    linkEntries,
+    gravityReference: [...gravity] as Vec3,
+  };
+}
+
+export interface DynamicsScenarioConfig {
+  label: string;
+  q: number[];
+  qDot: number[];
+  qDDot: number[];
+  links: LinkInertialParams[];
+  gravity: Vec3;
+  includeFriction: boolean;
+}
+
+export interface DynamicsScenarioComparison {
+  baselineLabel: string;
+  variantLabel: string;
+  baseline: TorqueDecomposition;
+  variant: TorqueDecomposition;
+  effortDelta: number[];
+  baselinePeakEffort: number;
+  variantPeakEffort: number;
+}
+
+/**
+ * Compares torque decomposition between two physical scenarios (e.g. Zero-G vs Earth, Friction ON vs OFF)
+ * using exact RNEA calculations.
+ */
+export function compareDynamicsScenarios(
+  dhRows: DHRow[],
+  baselineCfg: DynamicsScenarioConfig,
+  variantCfg: DynamicsScenarioConfig
+): DynamicsScenarioComparison {
+  const baseline = computeTorqueDecomposition(
+    dhRows,
+    baselineCfg.q,
+    baselineCfg.qDot,
+    baselineCfg.qDDot,
+    baselineCfg.links,
+    { gravity: baselineCfg.gravity, includeFriction: baselineCfg.includeFriction }
+  );
+  const variant = computeTorqueDecomposition(
+    dhRows,
+    variantCfg.q,
+    variantCfg.qDot,
+    variantCfg.qDDot,
+    variantCfg.links,
+    { gravity: variantCfg.gravity, includeFriction: variantCfg.includeFriction }
+  );
+  const effortDelta = variant.totalEffort.map((v, i) => v - baseline.totalEffort[i]);
+  return {
+    baselineLabel: baselineCfg.label,
+    variantLabel: variantCfg.label,
+    baseline,
+    variant,
+    effortDelta,
+    baselinePeakEffort: Math.max(...baseline.totalEffort.map(Math.abs), 0),
+    variantPeakEffort: Math.max(...variant.totalEffort.map(Math.abs), 0),
+  };
+}

@@ -44,6 +44,7 @@ export default function App() {
 
   const trajPlaying = useLabStore((s) => s.trajPlaying);
   const ctrlPlaying = useLabStore((s) => s.ctrlPlaying);
+  const cartPlaying = useLabStore((s) => s.cartPlaying);
 
   // App-wide section mode: Engineering Workbench vs Learning Academy / Experiments / Assessments / Progress
   const [appMode, setAppMode] = useState<AppViewMode>('workbench');
@@ -55,7 +56,7 @@ export default function App() {
 
   // Time-based simulation playback clock (wall-clock dt in seconds, independent of frame rate)
   useEffect(() => {
-    if (!trajPlaying && !ctrlPlaying) return;
+    if (!trajPlaying && !ctrlPlaying && !cartPlaying) return;
     let rafId = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -66,14 +67,20 @@ export default function App() {
         st.setTrajTime(st.trajTime + dt * st.trajSpeed);
       } else if (st.ctrlPlaying) {
         st.setCtrlPlayTime(st.ctrlPlayTime + dt);
+      } else if (st.cartPlaying) {
+        st.setCartPlayTime(st.cartPlayTime + dt);
       }
-      if (useLabStore.getState().trajPlaying || useLabStore.getState().ctrlPlaying) {
+      if (
+        useLabStore.getState().trajPlaying ||
+        useLabStore.getState().ctrlPlaying ||
+        useLabStore.getState().cartPlaying
+      ) {
         rafId = requestAnimationFrame(tick);
       }
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [trajPlaying, ctrlPlaying]);
+  }, [trajPlaying, ctrlPlaying, cartPlaying]);
 
   useEffect(() => {
     if (!statusMessage) return;

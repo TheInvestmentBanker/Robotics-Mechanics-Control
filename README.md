@@ -40,9 +40,12 @@ Further technical details live in [ARCHITECTURE.md](./ARCHITECTURE.md).
 4. **RNEA Dynamics, Trajectories & Closed-Loop Control (`src/math/dynamics.ts`, `src/math/trajectory.ts`, `src/math/simulation.ts`)**
    - General `n`-DOF Recursive Newton-Euler Algorithm ($M(q)\ddot{q} + C(q,\dot{q})\dot{q} + G(q)$).
    - Synchronized Cubic, Quintic, and Trapezoidal trajectory planning.
-   - Fixed-timestep **4 ms RK4** closed-loop plant simulation with per-joint PID, derivative-on-measurement, conditional anti-windup, viscous/Coulomb friction, torque saturation, and optional RNEA gravity compensation.
-5. **Interactive Robotics Learning Academy (`src/academy/`, `src/components/AcademyViews.tsx`)**
-   - Structured curriculum lessons with KaTeX derivations, guided virtual experiments with live 3D workbench integration, diagnostic quiz assessments, local browser progress persistence, and JSON/print-ready lab reports.
+   - Closed-loop PID, PID+G(q), and **Computed-Torque** inverse-dynamics tracking with model-mismatch sensitivity controls, actuator effort saturation, and **Operational-Space Inertia** $\Lambda(q) = [J M^{-1} J^T]^{-1}$ analysis (`src/math/advancedControl.ts`).
+5. **Cartesian Planning & Geometric Collision Lab (`src/math/cartesian.ts`, `src/math/collision.ts`)**
+   - Multi-waypoint linear/cubic/quintic Cartesian trajectories with **SO(3) quaternion SLERP**, previous-$q$ IK seeding, branch continuity, unreachable/singularity diagnostics, desired vs. FK-reconstructed 3D paths.
+   - Pure mathematical Sphere, Capsule, AABB, and OBB (15-axis SAT) collision primitives, conservative robot link capsule proxies (excluding mechanical joint-bearing adjacency), obstacle CRUD, and path collision validation.
+6. **Interactive Robotics Learning Academy (`src/academy/`, `src/components/AcademyViews.tsx`)**
+   - 7 modules (58 lessons including Dynamics Decomposition, Cartesian SLERP, Collision Proxies, Computed-Torque, and Operational-Space Inertia), 14 guided experiments, 30+ assessment questions, local progress persistence, and JSON/CSV/print-ready lab reports.
 
 ---
 

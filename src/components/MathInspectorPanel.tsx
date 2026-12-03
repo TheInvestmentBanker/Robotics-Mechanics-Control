@@ -25,6 +25,7 @@ import {
   validateSE3,
 } from '../math/matrix';
 import { InspectorTab, MatrixViewSelection, useLabStore } from '../store/useLabStore';
+import { CartesianLabPanel, CollisionLabPanel } from './CartesianCollisionTabs';
 import {
   DynamicsLabPanel,
   MotionControlLabPanel,
@@ -368,6 +369,21 @@ export function MathInspectorPanel() {
   const showLabels = useLabStore((s) => s.showLabels);
   const showWorkspace = useLabStore((s) => s.showWorkspace);
   const showTrail = useLabStore((s) => s.showTrail);
+  const showCollisionProxies = useLabStore((s) => s.showCollisionProxies);
+  const showObstacles = useLabStore((s) => s.showObstacles);
+  const showComMarkers = useLabStore((s) => s.showComMarkers);
+  const showEEVelocityVectors = useLabStore((s) => s.showEEVelocityVectors);
+  const showTorqueIndicators = useLabStore((s) => s.showTorqueIndicators);
+  const showDesiredVsActualPath = useLabStore((s) => s.showDesiredVsActualPath);
+  const showSingularityIndicator = useLabStore((s) => s.showSingularityIndicator);
+
+  const setShowCollisionProxies = useLabStore((s) => s.setShowCollisionProxies);
+  const setShowObstacles = useLabStore((s) => s.setShowObstacles);
+  const setShowComMarkers = useLabStore((s) => s.setShowComMarkers);
+  const setShowEEVelocityVectors = useLabStore((s) => s.setShowEEVelocityVectors);
+  const setShowTorqueIndicators = useLabStore((s) => s.setShowTorqueIndicators);
+  const setShowDesiredVsActualPath = useLabStore((s) => s.setShowDesiredVsActualPath);
+  const setShowSingularityIndicator = useLabStore((s) => s.setShowSingularityIndicator);
 
   const setTransformMode = useLabStore((s) => s.setTransformMode);
   const setMatrixViewSelection = useLabStore((s) => s.setMatrixViewSelection);
@@ -498,13 +514,14 @@ export function MathInspectorPanel() {
     <aside className="w-full lg:w-[308px] xl:w-[324px] shrink-0 bg-[#0D111A] border-l border-slate-800/90 flex flex-col h-full overflow-hidden">
       {/* Compact Lab Switcher */}
       <div className="px-3 pt-2.5 pb-2 border-b border-slate-800/90 bg-[#0A0E16] space-y-1">
-        <div className="grid grid-cols-4 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+        <div className="grid grid-cols-5 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
           {(
             [
               ['inspector', 'Inspector'],
               ['ik', 'IK Lab'],
+              ['cartesian', 'Cartesian'],
               ['jacobian', 'Jacobian'],
-              ['workspace', 'Workspace'],
+              ['workspace', 'Worksp.'],
             ] as Array<[InspectorTab, string]>
           ).map(([tabId, label]) => {
             const active = activeInspectorTab === tabId;
@@ -513,7 +530,7 @@ export function MathInspectorPanel() {
                 key={tabId}
                 type="button"
                 onClick={() => setActiveInspectorTab(tabId)}
-                className={`px-1 py-1 text-[10px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-1 py-1 text-[9.5px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? 'bg-[#152233] text-cyan-200 border border-cyan-500/45'
                     : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -524,12 +541,13 @@ export function MathInspectorPanel() {
             );
           })}
         </div>
-        <div className="grid grid-cols-3 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+        <div className="grid grid-cols-4 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
           {(
             [
               ['dynamics', 'Dynamics'],
               ['trajectory', 'Trajectory'],
               ['control', 'Control'],
+              ['collision', 'Collision'],
             ] as Array<[InspectorTab, string]>
           ).map(([tabId, label]) => {
             const active = activeInspectorTab === tabId;
@@ -538,7 +556,7 @@ export function MathInspectorPanel() {
                 key={tabId}
                 type="button"
                 onClick={() => setActiveInspectorTab(tabId)}
-                className={`px-1.5 py-1 text-[10px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-1 py-1 text-[9.5px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? 'bg-[#261D0D] text-amber-200 border border-amber-500/45'
                     : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -553,11 +571,13 @@ export function MathInspectorPanel() {
 
       <div className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3.5">
         {activeInspectorTab === 'ik' && <IKLabPanel />}
+        {activeInspectorTab === 'cartesian' && <CartesianLabPanel />}
         {activeInspectorTab === 'jacobian' && <JacobianLabPanel />}
         {activeInspectorTab === 'workspace' && <WorkspaceLabPanel />}
         {activeInspectorTab === 'dynamics' && <DynamicsLabPanel />}
         {activeInspectorTab === 'trajectory' && <TrajectoryLabPanel />}
         {activeInspectorTab === 'control' && <MotionControlLabPanel />}
+        {activeInspectorTab === 'collision' && <CollisionLabPanel />}
         {activeInspectorTab === 'inspector' && (
           <>
         {/* ======================== A. END-EFFECTOR POSITION & ORIENTATION ======================== */}
@@ -928,6 +948,45 @@ export function MathInspectorPanel() {
                   label="Show trajectory"
                   checked={showTrail}
                   onChange={setShowTrail}
+                />
+                <ToggleRow
+                  label="Show desired vs FK path"
+                  checked={showDesiredVsActualPath}
+                  onChange={setShowDesiredVsActualPath}
+                />
+                <ToggleRow
+                  label="Show EE velocity & angular twist"
+                  checked={showEEVelocityVectors}
+                  onChange={setShowEEVelocityVectors}
+                  accent="cyan"
+                />
+                <ToggleRow
+                  label="Show singularity halo"
+                  checked={showSingularityIndicator}
+                  onChange={setShowSingularityIndicator}
+                  accent="amber"
+                />
+                <ToggleRow
+                  label="Show link centers of mass"
+                  checked={showComMarkers}
+                  onChange={setShowComMarkers}
+                  accent="amber"
+                />
+                <ToggleRow
+                  label="Show joint torque indicators"
+                  checked={showTorqueIndicators}
+                  onChange={setShowTorqueIndicators}
+                />
+                <ToggleRow
+                  label="Show collision proxies"
+                  checked={showCollisionProxies}
+                  onChange={setShowCollisionProxies}
+                />
+                <ToggleRow
+                  label="Show environment obstacles"
+                  checked={showObstacles}
+                  onChange={setShowObstacles}
+                  accent="amber"
                 />
               </div>
             </div>

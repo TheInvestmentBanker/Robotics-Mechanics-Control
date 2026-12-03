@@ -18,6 +18,7 @@ import { analyzeJacobian, JacobianAnalysis, sampleWorkspacePoints } from '../mat
 import { Mat4, mat4FromRAndP, rpyToMat3, validateSE3, Vec3 } from '../math/matrix';
 import { ROBOT_PRESETS } from '../math/robots';
 import { CameraPreset, useLabStore } from '../store/useLabStore';
+import { createEngineeringOverlays } from './ViewportOverlays3D';
 
 // Preallocated zero-GC scratch helpers
 const _vA = new THREE.Vector3();
@@ -812,6 +813,22 @@ export function Viewport3D() {
   const ikTarget = useLabStore((s) => s.ikTarget);
   const showIKTarget = useLabStore((s) => s.showIKTarget);
 
+  const obstacles = useLabStore((s) => s.obstacles);
+  const cartResult = useLabStore((s) => s.cartResult);
+  const cartWaypoints = useLabStore((s) => s.cartWaypoints);
+  const qDot = useLabStore((s) => s.qDot);
+  const dynQDot = useLabStore((s) => s.dynQDot);
+  const dynQDDot = useLabStore((s) => s.dynQDDot);
+  const linkInertialParams = useLabStore((s) => s.linkInertialParams);
+  const gravityVec = useLabStore((s) => s.gravityVec);
+  const showCollisionProxies = useLabStore((s) => s.showCollisionProxies);
+  const showObstacles = useLabStore((s) => s.showObstacles);
+  const showComMarkers = useLabStore((s) => s.showComMarkers);
+  const showEEVelocityVectors = useLabStore((s) => s.showEEVelocityVectors);
+  const showTorqueIndicators = useLabStore((s) => s.showTorqueIndicators);
+  const showDesiredVsActualPath = useLabStore((s) => s.showDesiredVsActualPath);
+  const showSingularityIndicator = useLabStore((s) => s.showSingularityIndicator);
+
   const leftPanelOpen = useLabStore((s) => s.leftPanelOpen);
   const rightPanelOpen = useLabStore((s) => s.rightPanelOpen);
   const isAnimatingDemo = useLabStore((s) => s.isAnimatingDemo);
@@ -851,6 +868,21 @@ export function Viewport3D() {
     ikTarget,
     showIKTarget,
     isAnimatingDemo,
+    obstacles,
+    cartResult,
+    cartWaypoints,
+    qDot,
+    dynQDot,
+    dynQDDot,
+    linkInertialParams,
+    gravityVec,
+    showCollisionProxies,
+    showObstacles,
+    showComMarkers,
+    showEEVelocityVectors,
+    showTorqueIndicators,
+    showDesiredVsActualPath,
+    showSingularityIndicator,
   });
 
   stateRef.current = {
@@ -874,6 +906,21 @@ export function Viewport3D() {
     ikTarget,
     showIKTarget,
     isAnimatingDemo,
+    obstacles,
+    cartResult,
+    cartWaypoints,
+    qDot,
+    dynQDot,
+    dynQDDot,
+    linkInertialParams,
+    gravityVec,
+    showCollisionProxies,
+    showObstacles,
+    showComMarkers,
+    showEEVelocityVectors,
+    showTorqueIndicators,
+    showDesiredVsActualPath,
+    showSingularityIndicator,
   };
 
   const [singularityStatus, setSingularityStatus] = useState<JacobianAnalysis['status']>('Nominal');
@@ -884,6 +931,7 @@ export function Viewport3D() {
     rebuildRobot: (rows: DHRow[], bh: number, br: number) => void;
     rebuildPedestal: (bh: number, br: number) => void;
     rebuildWorkspace: (rows: DHRow[], count: number) => void;
+    rebuildOverlays: () => void;
     clearTrail: () => void;
     animateToCamera: (preset: CameraPreset, bh: number) => void;
   } | null>(null);
@@ -1061,6 +1109,22 @@ export function Viewport3D() {
     const ikTargetMarker = buildIKTargetMarker(mats);
     ikTargetMarker.visible = false;
     robotRoot.add(ikTargetMarker);
+
+    // Engineering Overlays (Collision Proxies, Obstacles, Cartesian Path, COM, Twist Vectors)
+    const engOverlays = createEngineeringOverlays(robotRoot);
+    const rebuildOverlays = () => {
+      const s = stateRef.current;
+      engOverlays.rebuildCartesianAndObstacles({
+        obstacles: s.obstacles,
+        cartResult: s.cartResult,
+        cartWaypoints: s.cartWaypoints,
+        dhRows: s.dhRows,
+        q: s.q,
+        robotId: s.robotId,
+        baseHeight: s.baseHeight,
+      });
+    };
+    rebuildOverlays();
 
     let jointMeshes: THREE.Group[] = [];
     let dLinkBeams: THREE.Group[] = [];
@@ -1478,6 +1542,27 @@ export function Viewport3D() {
         lastSingularityRef.current = jacAnalysis.status;
         setSingularityStatus(jacAnalysis.status);
       }
+      engOverlays.updateDynamicFrame({
+        fk,
+        dhRows: st.dhRows,
+        q: displayQ,
+        qDot: st.qDot,
+        dynQDot: st.dynQDot,
+        dynQDDot: st.dynQDDot,
+        links: st.linkInertialParams,
+        gravityVec: st.gravityVec,
+        robotId: st.robotId,
+        baseHeight: st.baseHeight,
+        obstacles: st.obstacles,
+        jacAnalysis,
+        showCollisionProxies: st.showCollisionProxies,
+        showObstacles: st.showObstacles,
+        showComMarkers: st.showComMarkers,
+        showEEVelocityVectors: st.showEEVelocityVectors,
+        showTorqueIndicators: st.showTorqueIndicators,
+        showDesiredVsActualPath: st.showDesiredVsActualPath,
+        showSingularityIndicator: st.showSingularityIndicator,
+      });
       const eeTriad = frameTriads[st.dhRows.length];
       if (eeTriad) {
         const eeRing = eeTriad.getObjectByName('selectionRing') as THREE.Mesh | undefined;
@@ -1647,6 +1732,7 @@ export function Viewport3D() {
       rebuildRobot,
       rebuildPedestal,
       rebuildWorkspace,
+      rebuildOverlays,
       clearTrail: clearTrailInternal,
       animateToCamera,
     };
@@ -1660,6 +1746,7 @@ export function Viewport3D() {
       ro.disconnect();
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
+      engOverlays.dispose();
       controls.dispose();
       disposeObjectTree(scene);
       mats.dispose();
@@ -1703,6 +1790,12 @@ export function Viewport3D() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dhDimsKey, showWorkspace, workspaceDensity]);
 
+  // Rebuild Cartesian paths & environment obstacles when edited
+  useEffect(() => {
+    sceneApiRef.current?.rebuildOverlays();
+    sceneApiRef.current?.requestRender();
+  }, [obstacles, cartResult, cartWaypoints, dhRows]);
+
   // Re-render on every kinematic or visualization flag change
   useEffect(() => {
     sceneApiRef.current?.requestRender();
@@ -1722,6 +1815,18 @@ export function Viewport3D() {
     ikTarget,
     showIKTarget,
     isAnimatingDemo,
+    qDot,
+    dynQDot,
+    dynQDDot,
+    linkInertialParams,
+    gravityVec,
+    showCollisionProxies,
+    showObstacles,
+    showComMarkers,
+    showEEVelocityVectors,
+    showTorqueIndicators,
+    showDesiredVsActualPath,
+    showSingularityIndicator,
   ]);
 
   useEffect(() => {

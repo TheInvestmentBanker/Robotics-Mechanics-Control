@@ -64,3 +64,39 @@ Using Standard DH link frames `{i}`:
 - Default link inertial parameters are educational approximations, not manufacturer CAD specifications.
 - Coulomb friction uses smooth $\tanh(\dot{q}/\varepsilon)$ ($\varepsilon = 0.02$) during RK4 integration to prevent chattering at $\dot{q} = 0$.
 - External end-effector contact wrenches are assumed zero in the current UI.
+
+
+---
+
+## 7. Dynamics Decomposition, Energy & Power (`src/math/dynamics.ts`)
+
+- **5-Term Torque Decomposition (`computeTorqueDecomposition`):** Evaluates $\tau = M(q)\ddot{q} + C(q,\dot{q})\dot{q} + G(q) + B\dot{q} + \tau_c\operatorname{sgn}(\dot{q})$ with zero-residual consistency against direct RNEA inverse dynamics.
+  - *Honesty Note:* RNEA directly returns the generalized velocity-dependent torque vector $C(q,\dot{q})\dot{q}$; individual Christoffel matrix factorizations $C(q,\dot{q})$ are non-unique and intentionally not fabricated.
+- **Mechanical Energy & Power (`computeEnergyAndPower`):** Cross-checks joint quadratic kinetic energy $\frac{1}{2}\dot{q}^T M(q)\dot{q}$ against summed per-link translational & rotational kinetic energy $\sum (\frac{1}{2}m_i\|v_{c,i}\|^2 + \frac{1}{2}\omega_i^T I_i \omega_i)$, computes World `{0}` gravitational potential energy $U = -\sum m_i g_0^T p_{c,i}^0$, actuator mechanical power $P_{\mathrm{act}} = \tau^T \dot{q}$, and friction dissipation power $P_f = \tau_f^T \dot{q} \ge 0$.
+
+---
+
+## 8. Cartesian Planning & $SO(3)$ SLERP (`src/math/cartesian.ts`)
+
+- **Boundary Convention:** Waypoints accept `[X, Y, Z]` (m) and intrinsic ZYX Roll-Pitch-Yaw angles ($\mathrm{Rot}_z(\psi)\mathrm{Rot}_y(\theta)\mathrm{Rot}_x(\phi)$), converted immediately into $SO(3)$ rotation matrices before interpolation.
+- **Orientation Interpolation:** Uses shortest-arc unit quaternion SLERP ($q_0 \cdot q_1 < 0 \Rightarrow q_1 \leftarrow -q_1$) so orientations remain exact orthogonal matrices ($\det R = +1$, $R^T R = I$) without Euler wrap jumps or gimbal spin.
+- **IK Continuity & Failure Reporting:** Sequential IK samples are seeded by the preceding valid joint configuration $q_{k-1}$, selecting the closest FK-verified in-limit branch. Unreachable samples and joint-limit violations are recorded explicitly (`failures`), separated from Jacobian singularity/branch-flip/step warnings (`warnings`).
+- **Scope:** Validates `6-DOF` orientation for PUMA 560 (`robotId === 'puma-560'`), 4D yaw for SCARA, and 2D/3D task position for 2/3-DOF arms (while always logging true FK orientation error).
+
+---
+
+## 9. Geometric Collision Detection (`src/math/collision.ts`)
+
+- **Primitives:** Pure math Sphere, Capsule, Axis-Aligned Bounding Box (AABB), and Oriented Bounding Box (OBB, 15-axis SAT + surface distance).
+- **Robot Proxies (`buildRobotCollisionProxies`):** Fits conservative capsule approximations along Standard DH joint spans and a base pedestal strictly beneath World `{0}`. Proxies are intentionally conservative educational approximations—they do not match detailed CAD housings and are not certified for physical robot safety.
+- **Adjacency Exclusion:** Excludes consecutive links ($|i - j| \le 1$), spherical wrist axes sharing coincident centers, and links separated strictly by zero-length virtual DH frames (e.g. PUMA 560 pedestal to shoulder arm across zero-span Joint 1).
+- **Path Validation (`validatePathCollisions`):** Reports first collision sample, colliding links/obstacles, minimum signed clearance, and collision-free %. Does *not* perform autonomous obstacle-avoidance motion replanning (RRT/PRM deferred to future work).
+
+---
+
+## 10. Computed-Torque & Operational-Space Inertia (`src/math/advancedControl.ts`)
+
+- **Computed-Torque Control Law:**
+  $$\tau = \hat{M}(q)\big[\ddot{q}_d + K_d(\dot{q}_d - \dot{q}) + K_p(q_d - q)\big] + \hat{C}(q,\dot{q})\dot{q} + \hat{G}(q) + \hat{F}(\dot{q})$$
+  Executed under fixed-timestep RK4 ($\Delta t = 0.004\text{ s}$ for 2–3 DOF, $\Delta t = 0.002\text{ s}$ for 4–6 DOF in UI comparisons) with actuator saturation clamping and selectable plant-vs-controller inertial mismatch scaling (`controllerMassScale`).
+- **Operational-Space Inertia (`analyzeOperationalSpaceInertia`):** Computes $\Lambda(q) = [J(q) M(q)^{-1} J(q)^T]^{-1}$ over the task-relevant geometric Jacobian rows, inspecting mobility matrix eigenvalues and applying $\lambda = 10^{-3}$ Tikhonov damping cleanly when singular ($\lambda_{\min} < 10^{-5}$ or $\kappa > 10^4$). Full operational-space closed-loop Cartesian force control is documented as future work rather than simulated with unverified assumptions.

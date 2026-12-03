@@ -1,4 +1,23 @@
 import { create } from 'zustand';
+import {
+  buildDefaultCartesianWaypoints,
+  CartesianInterpMethod,
+  CartesianPlanResult,
+  CartesianWaypoint,
+  planCartesianTrajectory,
+} from '../math/cartesian';
+import {
+  CollisionObstacle,
+  PathCollisionValidation,
+  validatePathCollisions,
+} from '../math/collision';
+import {
+  compareControllers,
+  ControllerArchitecture,
+  ControllerComparisonReport,
+  scaleLinkInertialParams,
+  simulateAdvancedController,
+} from '../math/advancedControl';
 import { computeForwardKinematics, DHRow } from '../math/dh';
 import {
   DEFAULT_EARTH_GRAVITY,
@@ -49,11 +68,13 @@ export type MatrixViewSelection = 'ee' | 'selected-cumulative' | 'selected-local
 export type InspectorTab =
   | 'inspector'
   | 'ik'
+  | 'cartesian'
   | 'jacobian'
   | 'workspace'
   | 'dynamics'
   | 'trajectory'
-  | 'control';
+  | 'control'
+  | 'collision';
 
 export interface IKTargetPose {
   x: number;
@@ -150,6 +171,24 @@ export interface LabState {
   ctrlSimResult: ClosedLoopSimResult | null;
   ctrlPlaying: boolean;
   ctrlPlayTime: number;
+  ctrlArchitecture: ControllerArchitecture;
+  ctrlMismatchScale: number;
+  ctrlComparisonReport: ControllerComparisonReport | null;
+
+  // Cartesian Motion Planning Lab state
+  cartWaypoints: CartesianWaypoint[];
+  cartMethod: CartesianInterpMethod;
+  cartDuration: number;
+  cartSamplesPerSeg: number;
+  cartEnforceOrientation: boolean;
+  cartResult: CartesianPlanResult | null;
+  cartPlaying: boolean;
+  cartPlayTime: number;
+
+  // Collision Detection & Environment Obstacles state
+  collisionCheckingEnabled: boolean;
+  obstacles: CollisionObstacle[];
+  pathCollisionReport: PathCollisionValidation | null;
 
   // Granular 3D Visualization Controls (all wired directly to Three.js scene)
   showAxis: boolean; // Master "Enable to show Axis" switch
@@ -160,6 +199,13 @@ export interface LabState {
   showLabels: boolean;
   showWorkspace: boolean;
   showTrail: boolean;
+  showCollisionProxies: boolean;
+  showObstacles: boolean;
+  showComMarkers: boolean;
+  showEEVelocityVectors: boolean;
+  showTorqueIndicators: boolean;
+  showDesiredVsActualPath: boolean;
+  showSingularityIndicator: boolean;
 
   // Simulation playback & viewport camera
   isAnimatingDemo: boolean;
@@ -287,6 +333,38 @@ export interface LabState {
   setShowLabels: (v: boolean) => void;
   setShowWorkspace: (v: boolean) => void;
   setShowTrail: (v: boolean) => void;
+  setShowCollisionProxies: (v: boolean) => void;
+  setShowObstacles: (v: boolean) => void;
+  setShowComMarkers: (v: boolean) => void;
+  setShowEEVelocityVectors: (v: boolean) => void;
+  setShowTorqueIndicators: (v: boolean) => void;
+  setShowDesiredVsActualPath: (v: boolean) => void;
+  setShowSingularityIndicator: (v: boolean) => void;
+
+  // Cartesian Motion Planning actions
+  setCartMethod: (m: CartesianInterpMethod) => void;
+  setCartDuration: (d: number) => void;
+  setCartSamplesPerSeg: (n: number) => void;
+  setCartEnforceOrientation: (v: boolean) => void;
+  addCartWaypoint: () => void;
+  updateCartWaypoint: (id: string, patch: Partial<CartesianWaypoint>) => void;
+  removeCartWaypoint: (id: string) => void;
+  resetCartWaypointsFromRobot: () => void;
+  planCartesianMotion: () => CartesianPlanResult;
+  setCartPlaying: (playing: boolean) => void;
+  setCartPlayTime: (t: number) => void;
+
+  // Collision & Obstacle actions
+  setCollisionCheckingEnabled: (v: boolean) => void;
+  addObstacle: (shape: CollisionObstacle['shape']) => void;
+  updateObstacle: (id: string, patch: Partial<CollisionObstacle>) => void;
+  removeObstacle: (id: string) => void;
+  validateActivePathCollisions: (source: 'cartesian' | 'trajectory') => PathCollisionValidation;
+
+  // Advanced Control Comparison actions
+  setCtrlArchitecture: (arch: ControllerArchitecture) => void;
+  setCtrlMismatchScale: (scale: number) => void;
+  runControllerComparison: () => ControllerComparisonReport;
 
   // Playback & Camera
   setAnimatingDemo: (active: boolean) => void;
@@ -327,6 +405,19 @@ function fkToTargetPose(dhRows: DHRow[], q: number[], robotId: RobotId): IKTarge
   };
 }
 
+function defaultScaledControlGains(dhRows: DHRow[]): JointPIDGains[] {
+  return getDefaultJointGains(dhRows).map((g, idx) =>
+    idx >= 3 && dhRows[idx]?.jointType === 'R'
+      ? {
+          kp: idx === 3 ? 3.5 : idx === 4 ? 2.6 : 1.6,
+          ki: 0.4,
+          kd: idx === 3 ? 0.35 : idx === 4 ? 0.25 : 0.14,
+          effortLimit: 10,
+        }
+      : g
+  );
+}
+
 function buildLabDefaults(dhRows: DHRow[], q: number[], robotId: RobotId) {
   const n = dhRows.length;
   const trajStartQ = [...q];
@@ -360,13 +451,25 @@ function buildLabDefaults(dhRows: DHRow[], q: number[], robotId: RobotId) {
     trajPlaying: false,
     trajTime: 0,
     trajSpeed: 1,
-    ctrlGains: getDefaultJointGains(dhRows),
+    ctrlGains: defaultScaledControlGains(dhRows),
     ctrlGravityComp: true,
     ctrlEnforceLimits: true,
     ctrlDuration: 2.5,
     ctrlSimResult: null as ClosedLoopSimResult | null,
     ctrlPlaying: false,
     ctrlPlayTime: 0,
+    ctrlArchitecture: 'pid-gravity' as ControllerArchitecture,
+    ctrlMismatchScale: 1.0,
+    ctrlComparisonReport: null as ControllerComparisonReport | null,
+    cartWaypoints: buildDefaultCartesianWaypoints(dhRows, q),
+    cartMethod: 'quintic' as CartesianInterpMethod,
+    cartDuration: 3.0,
+    cartSamplesPerSeg: 24,
+    cartEnforceOrientation: robotId === 'puma-560' || robotId === 'scara',
+    cartResult: null as CartesianPlanResult | null,
+    cartPlaying: false,
+    cartPlayTime: 0,
+    pathCollisionReport: null as PathCollisionValidation | null,
   };
 }
 
@@ -409,6 +512,29 @@ export const useLabStore = create<LabState>((set, get) => ({
   showLabels: true,
   showWorkspace: false,
   showTrail: true,
+  collisionCheckingEnabled: true,
+  obstacles: [
+    {
+      id: 'obs-1',
+      label: 'Safety Post (Sphere)',
+      shape: 'sphere',
+      enabled: true,
+      visible: true,
+      center: [0.42, 0.35, 0.25],
+      radius: 0.09,
+      halfExtents: [0.09, 0.09, 0.09],
+      capsuleEndB: [0.42, 0.35, 0.35],
+      capsuleAxis: 'z',
+      capsuleLength: 0.24,
+    },
+  ],
+  showCollisionProxies: false,
+  showObstacles: false,
+  showComMarkers: false,
+  showEEVelocityVectors: false,
+  showTorqueIndicators: false,
+  showDesiredVsActualPath: true,
+  showSingularityIndicator: true,
 
   isAnimatingDemo: false,
   isViewportFullscreen: false,
@@ -848,19 +974,59 @@ export const useLabStore = create<LabState>((set, get) => ({
       });
 
     const simDur = Math.max(s.ctrlDuration, traj.duration);
-    const res = simulateClosedLoopControl({
-      dhRows: s.dhRows,
-      links: s.linkInertialParams,
-      initialQ: s.trajStartQ,
-      referenceAt: (t) => traj.evaluateAt(Math.min(t, traj.duration)).q,
-      gains: s.ctrlGains,
-      gravity: s.gravityVec,
-      gravityCompensation: s.ctrlGravityComp,
-      enforceEffortLimits: s.ctrlEnforceLimits,
-      includeFriction: s.dynamicsIncludeFriction,
-      duration: simDur,
-      dt: 0.004,
-    });
+    let res: ClosedLoopSimResult;
+    if (s.ctrlArchitecture === 'computed-torque' || Math.abs(s.ctrlMismatchScale - 1.0) > 1e-6) {
+      const adv = simulateAdvancedController({
+        architecture: s.ctrlArchitecture,
+        dhRows: s.dhRows,
+        plantLinks: s.linkInertialParams,
+        controllerLinks:
+          Math.abs(s.ctrlMismatchScale - 1.0) > 1e-6
+            ? scaleLinkInertialParams(s.linkInertialParams, s.ctrlMismatchScale)
+            : s.linkInertialParams,
+        initialQ: s.trajStartQ,
+        referenceStateAt: (t) => {
+          const smp = traj.evaluateAt(Math.min(t, traj.duration));
+          const pastEnd = t > traj.duration;
+          return {
+            q: smp.q,
+            qDot: pastEnd ? smp.qDot.map(() => 0) : smp.qDot,
+            qDDot: pastEnd ? smp.qDDot.map(() => 0) : smp.qDDot,
+          };
+        },
+        gains: s.ctrlGains,
+        gravity: s.gravityVec,
+        enforceEffortLimits: s.ctrlEnforceLimits,
+        includePlantFriction: s.dynamicsIncludeFriction,
+        compensateFriction: s.dynamicsIncludeFriction,
+        duration: simDur,
+        dt: s.dhRows.length >= 4 ? 0.002 : 0.004,
+      });
+      res = {
+        status: adv.status,
+        statusMessage: adv.statusMessage,
+        dt: adv.dt,
+        duration: adv.duration,
+        idealizedUnlimitedEffort: !s.ctrlEnforceLimits,
+        samples: adv.samples,
+        jointMetrics: adv.jointMetrics,
+        warnings: adv.warnings,
+      };
+    } else {
+      res = simulateClosedLoopControl({
+        dhRows: s.dhRows,
+        links: s.linkInertialParams,
+        initialQ: s.trajStartQ,
+        referenceAt: (t) => traj.evaluateAt(Math.min(t, traj.duration)).q,
+        gains: s.ctrlGains,
+        gravity: s.gravityVec,
+        gravityCompensation: s.ctrlGravityComp,
+        enforceEffortLimits: s.ctrlEnforceLimits,
+        includeFriction: s.dynamicsIncludeFriction,
+        duration: simDur,
+        dt: s.dhRows.length >= 4 ? 0.002 : 0.004,
+      });
+    }
 
     const first = res.samples[0];
     set({
@@ -905,7 +1071,7 @@ export const useLabStore = create<LabState>((set, get) => ({
 
   resetControlDefaults: () =>
     set((s) => ({
-      ctrlGains: getDefaultJointGains(s.dhRows),
+      ctrlGains: defaultScaledControlGains(s.dhRows),
       ctrlGravityComp: true,
       ctrlEnforceLimits: true,
       ctrlDuration: 2.5,
@@ -1058,6 +1224,255 @@ export const useLabStore = create<LabState>((set, get) => ({
   setShowLabels: (v) => set({ showLabels: v }),
   setShowWorkspace: (v) => set({ showWorkspace: v }),
   setShowTrail: (v) => set({ showTrail: v }),
+  setShowCollisionProxies: (v) => set({ showCollisionProxies: v }),
+  setShowObstacles: (v) => set({ showObstacles: v }),
+  setShowComMarkers: (v) => set({ showComMarkers: v }),
+  setShowEEVelocityVectors: (v) => set({ showEEVelocityVectors: v }),
+  setShowTorqueIndicators: (v) => set({ showTorqueIndicators: v }),
+  setShowDesiredVsActualPath: (v) => set({ showDesiredVsActualPath: v }),
+  setShowSingularityIndicator: (v) => set({ showSingularityIndicator: v }),
+
+  setCartMethod: (m) => set({ cartMethod: m }),
+  setCartDuration: (d) => set({ cartDuration: Math.max(0.2, Math.min(30, d)) }),
+  setCartSamplesPerSeg: (n) => set({ cartSamplesPerSeg: Math.max(4, Math.min(80, Math.round(n))) }),
+  setCartEnforceOrientation: (v) => set({ cartEnforceOrientation: v }),
+
+  addCartWaypoint: () =>
+    set((s) => {
+      const fk = computeForwardKinematics(s.dhRows, s.q);
+      const nextNum = s.cartWaypoints.length + 1;
+      return {
+        cartWaypoints: [
+          ...s.cartWaypoints,
+          {
+            id: `wp-${Date.now()}-${nextNum}`,
+            label: `Waypoint ${nextNum}`,
+            position: [...fk.position] as Vec3,
+            rpy: { ...fk.rpy },
+          },
+        ],
+      };
+    }),
+
+  updateCartWaypoint: (id, patch) =>
+    set((s) => ({
+      cartWaypoints: s.cartWaypoints.map((w) => (w.id === id ? { ...w, ...patch } : w)),
+    })),
+
+  removeCartWaypoint: (id) =>
+    set((s) => ({
+      cartWaypoints:
+        s.cartWaypoints.length > 2 ? s.cartWaypoints.filter((w) => w.id !== id) : s.cartWaypoints,
+    })),
+
+  resetCartWaypointsFromRobot: () =>
+    set((s) => ({
+      cartWaypoints: buildDefaultCartesianWaypoints(s.dhRows, s.q),
+      cartResult: null,
+      cartPlaying: false,
+      cartPlayTime: 0,
+      statusMessage: 'Reset Cartesian Start/End waypoints from current robot configuration.',
+    })),
+
+  planCartesianMotion: () => {
+    const s = get();
+    const res = planCartesianTrajectory({
+      robotId: s.robotId,
+      dhRows: s.dhRows,
+      waypoints: s.cartWaypoints,
+      initialQ: s.q,
+      method: s.cartMethod,
+      duration: s.cartDuration,
+      samplesPerSegment: s.cartSamplesPerSeg,
+      isCustomDH: s.isCustomDH,
+      enforceOrientation: s.cartEnforceOrientation,
+    });
+    const first = res.samples[0];
+    const colCheck = s.collisionCheckingEnabled
+      ? validatePathCollisions(
+          s.dhRows,
+          res.samples.map((smp) => ({ t: smp.t, q: smp.q })),
+          s.obstacles,
+          s.robotId,
+          s.baseHeight
+        )
+      : null;
+    set({
+      cartResult: res,
+      pathCollisionReport: colCheck,
+      cartPlaying: false,
+      cartPlayTime: 0,
+      ...(first && first.reachable ? { q: [...first.q] } : {}),
+      statusMessage:
+        res.failures.length > 0
+          ? res.failures[0]
+          : `Planned ${res.totalSamples} Cartesian samples (${res.completionPct.toFixed(0)}% reachable, max err ${(res.maxPosError * 1000).toFixed(2)} mm).`,
+    });
+    return res;
+  },
+
+  setCartPlaying: (playing) =>
+    set((s) => {
+      if (!s.cartResult || s.cartResult.samples.length === 0) return { cartPlaying: false };
+      if (playing && s.cartPlayTime >= s.cartResult.duration - 1e-4) {
+        return { cartPlaying: true, cartPlayTime: 0, trajPlaying: false, ctrlPlaying: false };
+      }
+      return { cartPlaying: playing, trajPlaying: false, ctrlPlaying: false };
+    }),
+
+  setCartPlayTime: (t) =>
+    set((s) => {
+      const res = s.cartResult;
+      if (!res || res.samples.length === 0) return { cartPlayTime: 0, cartPlaying: false };
+      const clamped = Math.max(0, Math.min(res.duration, t));
+      let idx = 0;
+      let bestDiff = Infinity;
+      for (let i = 0; i < res.samples.length; i++) {
+        const diff = Math.abs(res.samples[i].t - clamped);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          idx = i;
+        }
+      }
+      const qSample = res.samples[idx].q;
+      const fk = computeForwardKinematics(s.dhRows, qSample);
+      return {
+        cartPlayTime: clamped,
+        q: [...qSample],
+        directMatrix: s.transformMode === 'robot' ? mat4Clone(fk.endEffector) : s.directMatrix,
+        ...(clamped >= res.duration ? { cartPlaying: false } : {}),
+      };
+    }),
+
+  setCollisionCheckingEnabled: (v) => set({ collisionCheckingEnabled: v }),
+
+  addObstacle: (shape) =>
+    set((s) => {
+      const n = s.obstacles.length + 1;
+      const label =
+        shape === 'sphere'
+          ? `Obstacle ${n} (Sphere)`
+          : shape === 'box'
+          ? `Obstacle ${n} (Box)`
+          : `Obstacle ${n} (Capsule)`;
+      return {
+        showObstacles: true,
+        obstacles: [
+          ...s.obstacles,
+          {
+            id: `obs-${Date.now()}-${n}`,
+            label,
+            shape,
+            enabled: true,
+            visible: true,
+            center: [0.35 + n * 0.05, 0.25, 0.2],
+            radius: 0.08,
+            halfExtents: [0.09, 0.09, 0.09],
+            capsuleEndB: [0.35 + n * 0.05, 0.25, 0.35],
+            capsuleAxis: 'z',
+            capsuleLength: 0.26,
+          },
+        ],
+      };
+    }),
+
+  updateObstacle: (id, patch) =>
+    set((s) => ({
+      obstacles: s.obstacles.map((o) => (o.id === id ? { ...o, ...patch } : o)),
+    })),
+
+  removeObstacle: (id) =>
+    set((s) => ({
+      obstacles: s.obstacles.filter((o) => o.id !== id),
+    })),
+
+  validateActivePathCollisions: (source) => {
+    const s = get();
+    const rawSamples =
+      source === 'cartesian' && s.cartResult
+        ? s.cartResult.samples.map((smp) => ({ t: smp.t, q: smp.q }))
+        : s.trajResult
+        ? s.trajResult.samples.map((smp) => ({ t: smp.t, q: smp.q }))
+        : [{ t: 0, q: s.q }];
+    const report = validatePathCollisions(s.dhRows, rawSamples, s.obstacles, s.robotId, s.baseHeight);
+    set({
+      pathCollisionReport: report,
+      statusMessage: report.hasCollision
+        ? `Collision detected at sample #${report.firstCollisionSample} (t=${report.firstCollisionTime?.toFixed(2)}s): ${report.collidingLinks.join(', ')}`
+        : `Path collision-free across ${report.totalSamples} sample(s) (min clearance ${(report.minClearance * 1000).toFixed(1)} mm).`,
+    });
+    return report;
+  },
+
+  setCtrlArchitecture: (arch) =>
+    set({
+      ctrlArchitecture: arch,
+      ctrlGravityComp: arch !== 'pid',
+    }),
+
+  setCtrlMismatchScale: (scale) =>
+    set({ ctrlMismatchScale: Math.max(0.25, Math.min(2.5, scale)) }),
+
+  runControllerComparison: () => {
+    const s = get();
+    const traj =
+      s.trajResult ??
+      planMultiJointTrajectory({
+        method: s.trajMethod,
+        startQ: s.trajStartQ,
+        targetQ: s.trajTargetQ,
+        vMax: s.trajVMax,
+        aMax: s.trajAMax,
+        duration: Math.min(s.trajDuration, s.ctrlDuration),
+        sampleCount: 120,
+      });
+    const simDur = Math.max(s.ctrlDuration, traj.duration);
+    const report = compareControllers({
+      dhRows: s.dhRows,
+      plantLinks: s.linkInertialParams,
+      controllerMassScale: s.ctrlMismatchScale,
+      initialQ: s.trajStartQ,
+      referenceStateAt: (t) => {
+        const smp = traj.evaluateAt(Math.min(t, traj.duration));
+        const pastEnd = t > traj.duration;
+        return {
+          q: smp.q,
+          qDot: pastEnd ? smp.qDot.map(() => 0) : smp.qDot,
+          qDDot: pastEnd ? smp.qDDot.map(() => 0) : smp.qDDot,
+        };
+      },
+      gains: s.ctrlGains,
+      gravity: s.gravityVec,
+      enforceEffortLimits: s.ctrlEnforceLimits,
+      includePlantFriction: s.dynamicsIncludeFriction,
+      compensateFriction: s.dynamicsIncludeFriction,
+      duration: simDur,
+      dt: s.dhRows.length >= 4 ? 0.002 : 0.004,
+    });
+    const activeRun =
+      s.ctrlArchitecture === 'computed-torque'
+        ? report.computedTorque
+        : s.ctrlArchitecture === 'pid-gravity'
+        ? report.pidGravity
+        : report.pid;
+    set({
+      ctrlComparisonReport: report,
+      ctrlSimResult: {
+        status: activeRun.status,
+        statusMessage: activeRun.statusMessage,
+        dt: activeRun.dt,
+        duration: activeRun.duration,
+        idealizedUnlimitedEffort: !s.ctrlEnforceLimits,
+        samples: activeRun.samples,
+        jointMetrics: activeRun.jointMetrics,
+        warnings: activeRun.warnings,
+      },
+      ctrlPlaying: false,
+      ctrlPlayTime: 0,
+      statusMessage: `Compared PID, PID+G(q), and Computed-Torque (${simDur.toFixed(1)} s RK4).`,
+    });
+    return report;
+  },
 
   setAnimatingDemo: (active) => set({ isAnimatingDemo: active }),
   toggleViewportFullscreen: () => set((s) => ({ isViewportFullscreen: !s.isViewportFullscreen })),

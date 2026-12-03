@@ -64,7 +64,20 @@ export interface ExperimentSpec {
   expectedObservations: string[];
   reflectionQuestions: string[];
   completionCriteria: string;
-  focusMode: 'fk' | 'dh' | 'ik' | 'jacobian' | 'singularity' | 'workspace' | 'dynamics' | 'trajectory' | 'pid' | 'gravity-comp';
+  focusMode:
+    | 'fk'
+    | 'dh'
+    | 'ik'
+    | 'cartesian'
+    | 'jacobian'
+    | 'singularity'
+    | 'workspace'
+    | 'dynamics'
+    | 'collision'
+    | 'trajectory'
+    | 'pid'
+    | 'gravity-comp'
+    | 'computed-torque';
 }
 
 export interface AssessmentQuestion {

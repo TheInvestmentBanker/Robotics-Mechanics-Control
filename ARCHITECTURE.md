@@ -80,3 +80,20 @@ src/
 - **`src/store/useLabStore.ts` (`enterGuidedDemo`, `setGuidedDemoStage`, `exitGuidedDemo`)**: Captures a snapshot of the user's current workbench configuration (`robotId`, `dhRows`, `q`, `transformMode`, `directMatrix`, `ikTarget`, panel visibility) prior to launching the 8-stage demonstration and restores it verbatim upon exit without touching `useProgressStore`.
 - **`src/components/GuidedDemoOverlay.tsx`**: Accessible keyboard-navigable presenter strip (`ArrowLeft`, `ArrowRight`, `Escape`) displaying live mathematical telemetry and direct stage controls.
 - **Offline App Shell (`public/manifest.webmanifest`, `public/icon.svg`, `public/sw.js`, `src/main.tsx`)**: Registers the local service worker strictly in production builds (`import.meta.env.PROD`), eliminates remote font CDNs, and relies solely on local KaTeX fonts and system typography.
+
+
+---
+
+## 8. Milestone 8 Architecture Additions
+
+- **Pure Math Extensions (`src/math/`):**
+  - `src/math/cartesian.ts`: Waypoint task-space generator using World `{0}` linear/cubic/quintic time-scaling paired with unit-quaternion SLERP on $SO(3)$ and sequential FK-verified IK seeding (`planCartesianTrajectory`).
+  - `src/math/collision.ts`: Analytic primitive intersections (Sphere, Capsule, AABB, OBB 15-axis SAT), DH link capsule proxy builder (`buildRobotCollisionProxies`), mechanical-adjacency-aware self-collision checks (`evaluateRobotCollisions`), and path collision sampler (`validatePathCollisions`).
+  - `src/math/advancedControl.ts`: Multi-architecture fixed-step RK4 comparator (`pid`, `pid-gravity`, `computed-torque`), plant-vs-controller inertial mismatch scaling, and operational-space inertia $\Lambda(q)$ analysis (`analyzeOperationalSpaceInertia`).
+  - `src/math/dynamics.ts`: Extended with `computeTorqueDecomposition`, `computeEnergyAndPower`, and `compareDynamicsScenarios`.
+- **UI & 3D Overlays (`src/components/`):**
+  - `src/components/CartesianCollisionTabs.tsx`: `CartesianLabPanel` and `CollisionLabPanel`.
+  - `src/components/DynamicsControlTabs.tsx`: Extended `DynamicsLabPanel` (5-term decomposition, energy/power, 5 comparative experiments) and `MotionControlLabPanel` (Computed-Torque selector, mismatch slider, 3-way comparison table & chart, $\Lambda(q)$ analyzer).
+  - `src/components/ViewportOverlays3D.ts`: Pooled, leak-free Three.js engineering overlays (`cartResult` desired vs FK lines, link collision capsules, obstacles, COM spheres, gravity/velocity/torque vectors, singularity halo) mounted inside `Viewport3D`.
+- **Academy Expansion (`src/academy/curriculumPart3.ts`, `experiments.ts`, `assessments.ts`):** Module 7 adds 10 new lessons (`m7-l1`–`m7-l10`), 4 experiments (`exp-11`–`exp-14`), and 6 assessment items (`q-m7-1`–`q-m7-6`) while preserving all prior IDs (`m1`–`m6`, `exp-1`–`exp-10`) and schema migration guarantees.
+- **Test Verification (`src/math/__tests__/milestone8.test.ts`):** 56 total tests across 5 test files verified passing (`robotics.test.ts`, `verification.test.ts`, `academy.test.ts`, `demo.test.ts`, `milestone8.test.ts`).

@@ -9,6 +9,15 @@ import {
   Sliders,
 } from 'lucide-react';
 import {
+  analyzeOperationalSpaceInertia,
+  ControllerArchitecture,
+} from '../math/advancedControl';
+import {
+  compareDynamicsScenarios,
+  computeEnergyAndPower,
+  computeTorqueDecomposition,
+  DEFAULT_EARTH_GRAVITY,
+  DynamicsScenarioComparison,
   evaluateManipulatorDynamics,
   validateLinkInertialParams,
 } from '../math/dynamics';
@@ -176,6 +185,14 @@ export function DynamicsLabPanel() {
   const setDynQDot = useLabStore((s) => s.setDynQDot);
   const setDynQDDot = useLabStore((s) => s.setDynQDDot);
   const resetInertialDefaults = useLabStore((s) => s.resetInertialDefaults);
+  const showComMarkers = useLabStore((s) => s.showComMarkers);
+  const setShowComMarkers = useLabStore((s) => s.setShowComMarkers);
+  const showTorqueIndicators = useLabStore((s) => s.showTorqueIndicators);
+  const setShowTorqueIndicators = useLabStore((s) => s.setShowTorqueIndicators);
+  const ctrlSimResult = useLabStore((s) => s.ctrlSimResult);
+
+  const [equationOpen, setEquationOpen] = useState(false);
+  const [dynCompResult, setDynCompResult] = useState<DynamicsScenarioComparison | null>(null);
 
   const preset = ROBOT_PRESETS[robotId];
   const validation = useMemo(
@@ -205,6 +222,105 @@ export function DynamicsLabPanel() {
     dynamicsIncludeFriction,
   ]);
 
+  const decomp = useMemo(() => {
+    if (!validation.valid) return null;
+    return computeTorqueDecomposition(dhRows, q, dynQDot, dynQDDot, linkInertialParams, {
+      gravity: gravityVec,
+      includeFriction: dynamicsIncludeFriction,
+    });
+  }, [
+    validation.valid,
+    dhRows,
+    q,
+    dynQDot,
+    dynQDDot,
+    linkInertialParams,
+    gravityVec,
+    dynamicsIncludeFriction,
+  ]);
+
+  const energyReport = useMemo(() => {
+    if (!validation.valid || !decomp) return null;
+    return computeEnergyAndPower(dhRows, q, dynQDot, decomp.totalEffort, linkInertialParams, {
+      gravity: gravityVec,
+      includeFriction: dynamicsIncludeFriction,
+    });
+  }, [
+    validation.valid,
+    decomp,
+    dhRows,
+    q,
+    dynQDot,
+    linkInertialParams,
+    gravityVec,
+    dynamicsIncludeFriction,
+  ]);
+
+  const simDeltaE = useMemo(() => {
+    if (!ctrlSimResult || ctrlSimResult.samples.length < 2) return null;
+    const first = ctrlSimResult.samples[0];
+    const last = ctrlSimResult.samples[ctrlSimResult.samples.length - 1];
+    return {
+      dKE: last.kineticEnergy - first.kineticEnergy,
+      dPE: last.potentialEnergy - first.potentialEnergy,
+      dE: last.totalEnergy - first.totalEnergy,
+    };
+  }, [ctrlSimResult]);
+
+  const runDynExperiment = (kind: 'static-grav' | 'friction' | 'inertia' | 'zero-g' | 'pose') => {
+    if (!validation.valid) return;
+    const zero = dhRows.map(() => 0);
+    if (kind === 'static-grav') {
+      setDynCompResult(
+        compareDynamicsScenarios(
+          dhRows,
+          { label: 'Zero-G Static', q, qDot: zero, qDDot: zero, links: linkInertialParams, gravity: [0, 0, 0], includeFriction: false },
+          { label: 'Earth Gravity Holding', q, qDot: zero, qDDot: zero, links: linkInertialParams, gravity: [...DEFAULT_EARTH_GRAVITY], includeFriction: false }
+        )
+      );
+    } else if (kind === 'friction') {
+      const testVel = dhRows.map((_, i) => (i === 0 ? 1.2 : 0.6));
+      setDynCompResult(
+        compareDynamicsScenarios(
+          dhRows,
+          { label: 'Frictionless', q, qDot: testVel, qDDot: zero, links: linkInertialParams, gravity: gravityVec, includeFriction: false },
+          { label: 'Viscous + Coulomb Friction', q, qDot: testVel, qDDot: zero, links: linkInertialParams, gravity: gravityVec, includeFriction: true }
+        )
+      );
+    } else if (kind === 'inertia') {
+      const highInertiaLinks = linkInertialParams.map((l) => ({
+        ...l,
+        mass: l.mass * 2,
+        inertia: l.inertia.map((r) => r.map((v) => v * 2)) as typeof l.inertia,
+      }));
+      const testAcc = dhRows.map((_, i) => (i === 0 ? 3.0 : 1.5));
+      setDynCompResult(
+        compareDynamicsScenarios(
+          dhRows,
+          { label: '1× Nominal Inertia', q, qDot: dynQDot, qDDot: testAcc, links: linkInertialParams, gravity: gravityVec, includeFriction: dynamicsIncludeFriction },
+          { label: '2× High Link Inertia', q, qDot: dynQDot, qDDot: testAcc, links: highInertiaLinks, gravity: gravityVec, includeFriction: dynamicsIncludeFriction }
+        )
+      );
+    } else if (kind === 'zero-g') {
+      setDynCompResult(
+        compareDynamicsScenarios(
+          dhRows,
+          { label: 'Zero-Gravity (0 m/s²)', q, qDot: dynQDot, qDDot: dynQDDot, links: linkInertialParams, gravity: [0, 0, 0], includeFriction: dynamicsIncludeFriction },
+          { label: 'Earth -Z (-9.81 m/s²)', q, qDot: dynQDot, qDDot: dynQDDot, links: linkInertialParams, gravity: [0, 0, -9.80665], includeFriction: dynamicsIncludeFriction }
+        )
+      );
+    } else {
+      const bentQ = dhRows.map((row) => Math.max(row.min, Math.min(row.max, row.home + 0.6)));
+      setDynCompResult(
+        compareDynamicsScenarios(
+          dhRows,
+          { label: 'Current Config q', q, qDot: zero, qDDot: zero, links: linkInertialParams, gravity: gravityVec, includeFriction: false },
+          { label: 'Extended/Shifted Config q′', q: bentQ, qDot: zero, qDDot: zero, links: linkInertialParams, gravity: gravityVec, includeFriction: false }
+        )
+      );
+    }
+  };
+
   return (
     <div className="space-y-3">
       {/* Header & Equation */}
@@ -231,6 +347,44 @@ export function DynamicsLabPanel() {
         <p className="text-[10px] text-amber-200/85 leading-snug">
           Note: Default masses &amp; inertias are illustrative educational values aligned to SDH frames, not commercial CAD specifications.
         </p>
+
+        <button
+          type="button"
+          onClick={() => setEquationOpen(!equationOpen)}
+          className="text-[10px] text-cyan-300 hover:text-cyan-200 underline cursor-pointer"
+        >
+          {equationOpen ? 'Hide Dynamic Equation Guide' : 'Explain Equation Terms & RNEA Scope'}
+        </button>
+
+        {equationOpen && (
+          <div className="p-2 rounded bg-[#0D111A] border border-slate-800 text-[10px] text-slate-300 space-y-1">
+            <div>• <strong className="text-cyan-200">M(q)q̈:</strong> Inertial coupling torque from joint accelerations.</div>
+            <div>• <strong className="text-slate-100">C(q,q̇)q̇:</strong> Generalized velocity-dependent Coriolis &amp; centrifugal vector computed via RNEA (a unique torque vector, without factorizing a non-unique matrix C(q,q̇)).</div>
+            <div>• <strong className="text-amber-200">G(q):</strong> Static gravitational wrench holding torque against g₀.</div>
+            <div>• <strong className="text-slate-300">τ_f(q̇):</strong> Viscous damping b·q̇ + Coulomb friction.</div>
+          </div>
+        )}
+
+        <div className="pt-1 border-t border-slate-800/70 space-y-1 text-[10px]">
+          <label className="flex items-center justify-between text-slate-300 cursor-pointer">
+            <span>Show Link Center-of-Mass (COM) in 3D</span>
+            <input
+              type="checkbox"
+              checked={showComMarkers}
+              onChange={(e) => setShowComMarkers(e.target.checked)}
+              className="accent-amber-400"
+            />
+          </label>
+          <label className="flex items-center justify-between text-slate-300 cursor-pointer">
+            <span>Show Joint Torque &amp; Twist Arrows in 3D</span>
+            <input
+              type="checkbox"
+              checked={showTorqueIndicators}
+              onChange={(e) => setShowTorqueIndicators(e.target.checked)}
+              className="accent-cyan-400"
+            />
+          </label>
+        </div>
       </div>
 
       {/* Validation Error Banner if invalid */}
@@ -386,40 +540,41 @@ export function DynamicsLabPanel() {
       </div>
 
       {/* Torque / Force Decomposition & Energy */}
-      {breakdown && (
+      {breakdown && decomp && (
         <>
           <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
-            <div className="text-[11px] font-semibold text-slate-200">
-              Generalized Effort Decomposition
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-slate-200">
+                5-Term Effort Decomposition
+              </span>
+              <span className="text-[9px] font-mono text-emerald-300">
+                res={decomp.decompositionResidual.toExponential(1)}
+              </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full font-mono tabular-nums text-[10px] border-collapse">
+              <table className="w-full font-mono tabular-nums text-[9.5px] border-collapse">
                 <thead>
                   <tr className="border-b border-slate-800 text-slate-400">
                     <th className="py-1 text-left">J</th>
-                    <th className="py-1 text-right">τ Total</th>
+                    <th className="py-1 text-right">M·q̈</th>
+                    <th className="py-1 text-right">C·q̇</th>
                     <th className="py-1 text-right">G(q)</th>
-                    <th className="py-1 text-right">C(q,q̇)q̇</th>
-                    <th className="py-1 text-right">τ_f</th>
+                    <th className="py-1 text-right">Vis</th>
+                    <th className="py-1 text-right">Coul</th>
+                    <th className="py-1 text-right">τ Tot</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
                   {dhRows.map((row, i) => (
                     <tr key={row.id}>
-                      <td className="py-1 text-slate-300">
-                        J{i + 1}({row.jointType === 'R' ? 'N·m' : 'N'})
-                      </td>
+                      <td className="py-1 text-slate-300">J{i + 1}</td>
+                      <td className="py-1 text-right text-sky-300">{fmt(decomp.inertialVec[i], 2)}</td>
+                      <td className="py-1 text-right text-slate-300">{fmt(decomp.velocityVec[i], 2)}</td>
+                      <td className="py-1 text-right text-amber-200">{fmt(decomp.gravityVec[i], 2)}</td>
+                      <td className="py-1 text-right text-slate-400">{fmt(decomp.viscousFrictionVec[i], 2)}</td>
+                      <td className="py-1 text-right text-slate-400">{fmt(decomp.coulombFrictionVec[i], 2)}</td>
                       <td className="py-1 text-right text-cyan-300 font-semibold">
-                        {fmt(breakdown.totalEffort[i], 3)}
-                      </td>
-                      <td className="py-1 text-right text-amber-200">
-                        {fmt(breakdown.gravityVec[i], 3)}
-                      </td>
-                      <td className="py-1 text-right text-slate-300">
-                        {fmt(breakdown.coriolisVec[i], 3)}
-                      </td>
-                      <td className="py-1 text-right text-slate-400">
-                        {fmt(breakdown.frictionVec[i], 3)}
+                        {fmt(decomp.totalEffort[i], 2)}
                       </td>
                     </tr>
                   ))}
@@ -441,6 +596,68 @@ export function DynamicsLabPanel() {
                 <span className="text-slate-100">{fmt(breakdown.totalEnergy, 3)} J</span>
               </div>
             </div>
+
+            {energyReport && (
+              <div className="grid grid-cols-2 gap-1.5 font-mono tabular-nums text-[9.5px] text-slate-300">
+                <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+                  <span className="text-slate-400 block">Actuator Power Στq̇</span>
+                  <span className="text-cyan-300">{fmt(energyReport.totalActuatorPower, 3)} W</span>
+                </div>
+                <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+                  <span className="text-slate-400 block">Friction Heat Power</span>
+                  <span className="text-amber-200">{fmt(energyReport.frictionDissipationPower, 3)} W</span>
+                </div>
+              </div>
+            )}
+            {simDeltaE && (
+              <div className="text-[9.5px] font-mono text-slate-400">
+                Last Control Sim ΔE: {fmt(simDeltaE.dE, 3)} J (ΔK {fmt(simDeltaE.dKE, 3)} J, ΔU {fmt(simDeltaE.dPE, 3)} J)
+              </div>
+            )}
+          </div>
+
+          {/* Comparative Dynamics Experiments */}
+          <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+            <div className="text-[11px] font-semibold text-slate-200">
+              Comparative Dynamics Experiments
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {(
+                [
+                  ['static-grav', 'Static Gravity'],
+                  ['friction', 'Friction On/Off'],
+                  ['inertia', '1× vs 2× Inertia'],
+                  ['zero-g', 'Zero-G vs Earth'],
+                  ['pose', 'Config q vs q′'],
+                ] as const
+              ).map(([id, lbl]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => runDynExperiment(id)}
+                  className="px-2 py-0.5 text-[9.5px] font-medium text-amber-200 bg-[#261D0D] hover:bg-[#332712] border border-amber-500/40 rounded cursor-pointer"
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+            {dynCompResult && (
+              <div className="p-2 rounded bg-[#0D111A] border border-slate-800 font-mono text-[9.5px] space-y-1">
+                <div className="text-slate-300 font-sans font-medium">
+                  {dynCompResult.baselineLabel} vs {dynCompResult.variantLabel}
+                </div>
+                {dhRows.map((_, i) => (
+                  <div key={i} className="flex justify-between text-slate-400">
+                    <span>J{i + 1}:</span>
+                    <span>
+                      {fmt(dynCompResult.baseline.totalEffort[i], 2)} →{' '}
+                      <span className="text-cyan-300">{fmt(dynCompResult.variant.totalEffort[i], 2)}</span>{' '}
+                      (Δ {fmt(dynCompResult.effortDelta[i], 2)})
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Mass Matrix M(q) */}
@@ -766,7 +983,10 @@ export function TrajectoryLabPanel() {
 }
 
 export function MotionControlLabPanel() {
+  const robotId = useLabStore((s) => s.robotId);
   const dhRows = useLabStore((s) => s.dhRows);
+  const q = useLabStore((s) => s.q);
+  const linkInertialParams = useLabStore((s) => s.linkInertialParams);
   const ctrlGains = useLabStore((s) => s.ctrlGains);
   const ctrlGravityComp = useLabStore((s) => s.ctrlGravityComp);
   const ctrlEnforceLimits = useLabStore((s) => s.ctrlEnforceLimits);
@@ -774,6 +994,9 @@ export function MotionControlLabPanel() {
   const ctrlSimResult = useLabStore((s) => s.ctrlSimResult);
   const ctrlPlaying = useLabStore((s) => s.ctrlPlaying);
   const ctrlPlayTime = useLabStore((s) => s.ctrlPlayTime);
+  const ctrlArchitecture = useLabStore((s) => s.ctrlArchitecture);
+  const ctrlMismatchScale = useLabStore((s) => s.ctrlMismatchScale);
+  const ctrlComparisonReport = useLabStore((s) => s.ctrlComparisonReport);
 
   const setCtrlGain = useLabStore((s) => s.setCtrlGain);
   const setCtrlGravityComp = useLabStore((s) => s.setCtrlGravityComp);
@@ -783,12 +1006,21 @@ export function MotionControlLabPanel() {
   const setCtrlPlaying = useLabStore((s) => s.setCtrlPlaying);
   const setCtrlPlayTime = useLabStore((s) => s.setCtrlPlayTime);
   const resetControlDefaults = useLabStore((s) => s.resetControlDefaults);
+  const setCtrlArchitecture = useLabStore((s) => s.setCtrlArchitecture);
+  const setCtrlMismatchScale = useLabStore((s) => s.setCtrlMismatchScale);
+  const runControllerComparison = useLabStore((s) => s.runControllerComparison);
 
   const [selectedJoint, setSelectedJoint] = useState(0);
+  const [eduOpen, setEduOpen] = useState(false);
   const safeJ = Math.min(selectedJoint, dhRows.length - 1);
   const rowJ = dhRows[safeJ];
   const isRevJ = rowJ?.jointType === 'R';
   const gainsJ = ctrlGains[safeJ] ?? { kp: 50, ki: 10, kd: 10, effortLimit: 40 };
+
+  const opSpace = useMemo(
+    () => analyzeOperationalSpaceInertia(dhRows, q, linkInertialParams, robotId),
+    [dhRows, q, linkInertialParams, robotId]
+  );
 
   const plotData = useMemo(() => {
     if (!ctrlSimResult || ctrlSimResult.samples.length === 0) return null;
@@ -825,10 +1057,37 @@ export function MotionControlLabPanel() {
           </button>
         </div>
 
+        <div className="grid grid-cols-3 gap-1">
+          {(
+            [
+              ['pid', 'PID'],
+              ['pid-gravity', 'PID + G(q)'],
+              ['computed-torque', 'Computed-τ'],
+            ] as Array<[ControllerArchitecture, string]>
+          ).map(([arch, lbl]) => (
+            <button
+              key={arch}
+              type="button"
+              onClick={() => setCtrlArchitecture(arch)}
+              className={`px-1.5 py-1 text-[10px] font-medium rounded border cursor-pointer ${
+                ctrlArchitecture === arch
+                  ? 'bg-amber-500/20 text-amber-200 border-amber-500/50'
+                  : 'bg-[#0D111A] text-slate-400 border-slate-800 hover:text-slate-200'
+              }`}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+
         <div className="overflow-x-auto text-slate-200">
           <MathTex
             display
-            math={String.raw`\tau_{\mathrm{cmd}} = K_p e + K_i \!\int e\,dt - K_d \dot{q} + G(q)`}
+            math={
+              ctrlArchitecture === 'computed-torque'
+                ? String.raw`\tau = \hat{M}(q)(\ddot{q}_d + K_d \dot{e} + K_p e) + \hat{C}(q,\dot{q})\dot{q} + \hat{G}(q) + \hat{F}(\dot{q})`
+                : String.raw`\tau_{\mathrm{cmd}} = K_p e + K_i \!\int e\,dt - K_d \dot{q} + G(q)`
+            }
           />
         </div>
 
@@ -838,10 +1097,27 @@ export function MotionControlLabPanel() {
             <input
               type="checkbox"
               checked={ctrlGravityComp}
+              disabled={ctrlArchitecture === 'computed-torque'}
               onChange={(e) => setCtrlGravityComp(e.target.checked)}
               className="accent-cyan-400"
             />
           </label>
+          <div className="space-y-0.5">
+            <div className="flex justify-between text-[10px] text-slate-300">
+              <span>Controller Model Mass Scale (Mismatch)</span>
+              <span className="font-mono text-amber-300">{(ctrlMismatchScale * 100).toFixed(0)}%</span>
+            </div>
+            <input
+              type="range"
+              aria-label="Controller model mass mismatch scale"
+              min={0.5}
+              max={1.5}
+              step={0.05}
+              value={ctrlMismatchScale}
+              onChange={(e) => setCtrlMismatchScale(Number(e.target.value))}
+              className="eng-slider"
+            />
+          </div>
           <label className="flex items-center justify-between text-slate-300 cursor-pointer">
             <span>Enforce Motor Effort Limits</span>
             <input
@@ -915,14 +1191,164 @@ export function MotionControlLabPanel() {
           </div>
         </div>
 
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => runClosedLoopSimulation()}
+            className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5" />
+            <span>Run Active</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => runControllerComparison()}
+            className="flex items-center justify-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 bg-[#261D0D] hover:bg-[#332712] border border-amber-500/45 rounded-md transition-colors cursor-pointer"
+          >
+            <Activity className="w-3.5 h-3.5" />
+            <span>Compare All 3</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Side-by-Side Controller Comparison */}
+      {ctrlComparisonReport && (
+        <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+          <div className="text-[11px] font-semibold text-slate-200">
+            Controller Architecture Comparison (Same Reference &amp; Initial State)
+          </div>
+          <p className="text-[9.5px] text-slate-400">{ctrlComparisonReport.controllerMassScaleNote}</p>
+          <div className="overflow-x-auto">
+            <table className="w-full font-mono tabular-nums text-[9.5px] border-collapse">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400">
+                  <th className="py-1 text-left">Controller</th>
+                  <th className="py-1 text-right">RMS</th>
+                  <th className="py-1 text-right">Max</th>
+                  <th className="py-1 text-right">Peak τ</th>
+                  <th className="py-1 text-right">Sat</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {[ctrlComparisonReport.pid, ctrlComparisonReport.pidGravity, ctrlComparisonReport.computedTorque].map(
+                  (run) => (
+                    <tr key={run.architecture}>
+                      <td className="py-1 text-slate-200 font-sans truncate max-w-[100px]">
+                        {run.architecture === 'pid'
+                          ? 'PID'
+                          : run.architecture === 'pid-gravity'
+                          ? 'PID + G'
+                          : 'Computed-τ'}
+                      </td>
+                      <td className="py-1 text-right text-cyan-300">
+                        {Number.isFinite(run.overallRmsPosError) ? fmt(run.overallRmsPosError, 4) : 'Div'}
+                      </td>
+                      <td className="py-1 text-right text-amber-200">
+                        {Number.isFinite(run.overallMaxPosError) ? fmt(run.overallMaxPosError, 4) : 'Div'}
+                      </td>
+                      <td className="py-1 text-right text-slate-300">{fmt(run.peakEffortAllJoints, 1)}</td>
+                      <td className="py-1 text-right text-slate-400">{run.totalSaturationEvents}</td>
+                    </tr>
+                  )
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {ctrlComparisonReport.pid.samples.length > 0 &&
+            ctrlComparisonReport.computedTorque.samples.length > 0 && (
+              <MiniSVGChart
+                title={`J${safeJ + 1} Error: PID vs PID+G vs Computed-τ`}
+                unit={isRevJ ? 'deg' : 'm'}
+                times={ctrlComparisonReport.computedTorque.samples.map((s) => s.t)}
+                series={[
+                  {
+                    label: 'PID',
+                    color: '#F43F5E',
+                    values: ctrlComparisonReport.pid.samples.map(
+                      (s) => (s.error[safeJ] ?? 0) * (isRevJ ? RAD2DEG : 1)
+                    ),
+                  },
+                  {
+                    label: 'PID+G',
+                    color: '#F59E0B',
+                    values: ctrlComparisonReport.pidGravity.samples.map(
+                      (s) => (s.error[safeJ] ?? 0) * (isRevJ ? RAD2DEG : 1)
+                    ),
+                  },
+                  {
+                    label: 'CTC',
+                    color: '#22D3EE',
+                    values: ctrlComparisonReport.computedTorque.samples.map(
+                      (s) => (s.error[safeJ] ?? 0) * (isRevJ ? RAD2DEG : 1)
+                    ),
+                  },
+                ]}
+              />
+            )}
+        </div>
+      )}
+
+      {/* Operational-Space Inertia Analysis Λ(q) */}
+      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+        <div className="flex items-center justify-between text-[10.5px]">
+          <span className="font-semibold text-slate-200">Operational-Space Inertia Λ(q)</span>
+          <span
+            className={`px-1.5 py-0.5 rounded font-mono text-[9px] ${
+              opSpace.isSingular
+                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
+            }`}
+          >
+            {opSpace.isSingular ? 'Damped (Singular)' : 'Full Rank'}
+          </span>
+        </div>
+        <div className="overflow-x-auto text-slate-200">
+          <MathTex display math={String.raw`\Lambda(q) = \big[J(q)\,M(q)^{-1} J(q)^T\big]^{-1}`} />
+        </div>
+        <div className="text-[10px] font-mono text-slate-300">{opSpace.taskLabel}</div>
+        <div className="text-[9.5px] font-mono text-slate-400">{opSpace.statusMessage}</div>
+        {opSpace.valid && opSpace.lambdaMatrix.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full font-mono tabular-nums text-[9.5px] border-collapse">
+              <tbody>
+                {opSpace.lambdaMatrix.map((row, r) => (
+                  <tr key={r} className="border-b border-slate-800/50">
+                    {row.map((val, c) => (
+                      <td
+                        key={c}
+                        className={`py-0.5 px-1 text-right ${
+                          r === c ? 'text-cyan-300 font-semibold' : 'text-slate-400'
+                        }`}
+                      >
+                        {fmt(val, 3)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="text-[9.5px] text-slate-400 leading-snug">{opSpace.controlLawNote}</p>
+      </div>
+
+      {/* Educational Guide Accordion */}
+      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
         <button
           type="button"
-          onClick={() => runClosedLoopSimulation()}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors cursor-pointer"
+          onClick={() => setEduOpen(!eduOpen)}
+          className="text-[10.5px] font-semibold text-cyan-300 hover:text-cyan-200 cursor-pointer"
         >
-          <Play className="w-3.5 h-3.5" />
-          <span>Simulate Closed-Loop Control</span>
+          {eduOpen ? 'Hide Control Theory & Hardware Notes' : 'Show Control Theory & Hardware Notes'}
         </button>
+        {eduOpen && (
+          <div className="text-[10px] text-slate-300 space-y-1 leading-relaxed">
+            <div>• <strong>Feedback vs Model Compensation:</strong> Pure PID reacts after errors occur; adding G(q) or full inverse dynamics M(q)q̈_d+C+G linearizes nonlinear coupling before errors grow.</div>
+            <div>• <strong>Model Mismatch Sensitivity:</strong> Computed-Torque requires accurate masses/inertias; scaling controller mass away from 100% leaves residual acceleration errors that feedback gains Kp, Kd must absorb.</div>
+            <div>• <strong>Saturation, Singularities &amp; Hardware:</strong> Effort clamping induces overshoot and phase lag; kinematic singularities blow up J⁻ᵀ and Λ(q); real manipulators also exhibit gear backlash, unmodeled flexibilities, sensor quantization, and communication latency absent from ideal continuous models.</div>
+          </div>
+        )}
       </div>
 
       {/* Simulation Output, Warnings, Playback & Plots */}

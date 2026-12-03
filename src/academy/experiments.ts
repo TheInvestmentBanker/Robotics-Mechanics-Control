@@ -243,6 +243,102 @@ export const EXPERIMENTS: ExperimentSpec[] = [
     completionCriteria: 'Compare Gravity Compensation OFF vs ON and document the tracking difference.',
     focusMode: 'gravity-comp',
   },
+  {
+    id: 'exp-11',
+    number: 11,
+    title: '5-Term RNEA Torque Decomposition & Energy Balance',
+    moduleId: 'm7',
+    objective: 'Inspect how inertial, velocity-dependent C(q,q̇)q̇, gravity, viscous, and Coulomb efforts combine into total torque alongside K, U, and actuator power.',
+    theory: 'tau = M(q)q_ddot + C(q,q_dot)q_dot + G(q) + b*q_dot + tau_c*sgn(q_dot). Energy satisfies E = 0.5 q_dot^T M q_dot - sum m_i g^T p_ci.',
+    robotId: 'planar-2r',
+    initialQ: [0.3, 0.7],
+    instructions: [
+      'Open the Dynamics tab and enable Show Link Center-of-Mass (COM) and Joint Torque Arrows in 3D.',
+      'Set non-zero joint velocities and accelerations and inspect all five columns in the decomposition table.',
+      'Run the Comparative Experiments (Static Gravity, Friction On/Off, Zero-G vs Earth) to observe component deltas.',
+    ],
+    expectedObservations: [
+      'Sum of the 5 terms matches RNEA total effort with < 1e-10 residual.',
+      'Mechanical actuator power equals tau^T q_dot while friction dissipation remains >= 0 W.',
+    ],
+    reflectionQuestions: [
+      'Why does C(q,q̇)q̇ remain uniquely defined even though the matrix factorization C(q,q̇) is not unique?',
+    ],
+    completionCriteria: 'Inspect all 5 torque terms and execute at least two dynamics comparison experiments.',
+    focusMode: 'dynamics',
+  },
+  {
+    id: 'exp-12',
+    number: 12,
+    title: 'Cartesian Straight-Line Planning & SO(3) SLERP',
+    moduleId: 'm7',
+    objective: 'Plan multi-waypoint straight-line Cartesian trajectories using SO(3) quaternion SLERP and inspect IK branch continuity.',
+    theory: 'p(u) scales along the task chord while orientation interpolates via shortest-arc quaternion SLERP; sequential IK seeded by q_{k-1} detects unreachable gaps and singularities.',
+    robotId: 'puma-560',
+    initialQ: [0, 25 * DEG2RAD, -35 * DEG2RAD, 0, 50 * DEG2RAD, 0],
+    instructions: [
+      'Open the Cartesian tab and capture/adjust Start and End poses.',
+      'Compare Desired (amber) vs FK-Reconstructed (cyan) path lines in the 3D viewport during replay.',
+      'Move the End pose outside reach (e.g. X = 2.0 m) and observe Unreachable Sample failure reporting.',
+    ],
+    expectedObservations: [
+      'Reachable paths achieve 100% completion and sub-millimeter FK tracking error.',
+      'Unreachable waypoints report failures explicitly without silently skipping points.',
+    ],
+    reflectionQuestions: [
+      'Why does quaternion SLERP avoid gimbal spin compared to linear Euler angle interpolation?',
+    ],
+    completionCriteria: 'Plan both a 100% reachable Cartesian trajectory and an unreachable test case.',
+    focusMode: 'cartesian',
+  },
+  {
+    id: 'exp-13',
+    number: 13,
+    title: 'Geometric Collision Proxies & Path Validation',
+    moduleId: 'm7',
+    objective: 'Configure conservative capsule link proxies and 3D environment obstacles to detect collisions and minimum clearances along robot paths.',
+    theory: 'Analytical sphere, capsule, AABB, and OBB distance checks exclude adjacent links (|i - j| <= 1) while flagging non-adjacent self-contacts and obstacle hits.',
+    robotId: 'puma-560',
+    initialQ: [0, 35 * DEG2RAD, -45 * DEG2RAD, 0, 45 * DEG2RAD, 0],
+    instructions: [
+      'Open the Collision tab and toggle ON Show Link Collision Proxies and Show Environment Obstacles.',
+      'Position an obstacle into the planned Cartesian sweep and click Validate Cartesian Path.',
+      'Inspect the first collision sample index, colliding links, obstacle label, and minimum clearance.',
+    ],
+    expectedObservations: [
+      'Clearance switches from green positive mm to crimson collision when proxies touch obstacles.',
+      'Path validation reports Collision-Free % and exact first-hit sample index.',
+    ],
+    reflectionQuestions: [
+      'Why must collision proxies remain clearly labeled as conservative approximations of physical hardware?',
+    ],
+    completionCriteria: 'Observe both a clear pose/path and an obstacle collision detection.',
+    focusMode: 'collision',
+  },
+  {
+    id: 'exp-14',
+    number: 14,
+    title: 'Computed-Torque Control & Model Mismatch Sensitivity',
+    moduleId: 'm7',
+    objective: 'Compare PID, PID+G(q), and Computed-Torque controllers on identical trajectories and evaluate operational-space inertia Λ(q).',
+    theory: 'Computed-Torque linearizes dynamics via tau = M_hat(q)[q_ddot_d + Kd e_dot + Kp e] + C_hat q_dot + G_hat + F_hat.',
+    robotId: 'planar-2r',
+    initialQ: [20 * DEG2RAD, 40 * DEG2RAD],
+    instructions: [
+      'Open the Control tab and click Compare All 3 at 100% Model Mass Scale.',
+      'Observe RMS position error and tracking error overlay plots across PID, PID+G, and Computed-Torque.',
+      'Adjust Model Mass Scale to 70% and re-compare to observe mismatch degradation; inspect Λ(q) near theta_2 = 0°.',
+    ],
+    expectedObservations: [
+      'At 100% matched model without saturation, Computed-Torque outperforms simple PID on dynamic tracking.',
+      'Mass mismatch introduces tracking error; singularities force Tikhonov damping in Λ(q).',
+    ],
+    reflectionQuestions: [
+      'Why can aggressive actuator saturation erase the theoretical advantage of Computed-Torque control?',
+    ],
+    completionCriteria: 'Execute Controller Comparisons at 100% and perturbed mass scale, then summarize findings.',
+    focusMode: 'computed-torque',
+  },
 ];
 
 export function getExperimentById(id: string): ExperimentSpec | undefined {

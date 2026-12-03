@@ -437,15 +437,21 @@ export function ExperimentsView({
   const targetWorkbenchTab: InspectorTab =
     experiment.focusMode === 'ik'
       ? 'ik'
+      : experiment.focusMode === 'cartesian'
+      ? 'cartesian'
       : experiment.focusMode === 'jacobian' || experiment.focusMode === 'singularity'
       ? 'jacobian'
       : experiment.focusMode === 'workspace'
       ? 'workspace'
       : experiment.focusMode === 'dynamics'
       ? 'dynamics'
+      : experiment.focusMode === 'collision'
+      ? 'collision'
       : experiment.focusMode === 'trajectory'
       ? 'trajectory'
-      : experiment.focusMode === 'pid' || experiment.focusMode === 'gravity-comp'
+      : experiment.focusMode === 'pid' ||
+        experiment.focusMode === 'gravity-comp' ||
+        experiment.focusMode === 'computed-torque'
       ? 'control'
       : 'inspector';
 
@@ -473,7 +479,7 @@ export function ExperimentsView({
       {/* Left Experiment Selector */}
       <aside className="w-full lg:w-[290px] shrink-0 bg-[#0D111A] border-b lg:border-b-0 lg:border-r border-slate-800/90 overflow-y-auto p-2.5 space-y-1.5 max-h-[34vh] lg:max-h-none no-print">
         <div className="px-1.5 py-1 text-xs font-semibold text-slate-200">
-          Guided Virtual Experiments (10)
+          Guided Virtual Experiments ({EXPERIMENTS.length})
         </div>
         {EXPERIMENTS.map((exp) => {
           const active = exp.id === experiment.id;
@@ -746,7 +752,9 @@ export function AssessmentsView() {
               }}
               className="px-2.5 py-1.5 text-xs bg-[#0D111A] border border-slate-700 rounded text-slate-200"
             >
-              <option value="all">All 6 Modules ({ASSESSMENT_QUESTIONS.length} Qs)</option>
+              <option value="all">
+                All {LEARNING_MODULES.length} Modules ({ASSESSMENT_QUESTIONS.length} Qs)
+              </option>
               {LEARNING_MODULES.map((m) => (
                 <option key={m.id} value={m.id}>
                   M{m.order}: {m.title}
