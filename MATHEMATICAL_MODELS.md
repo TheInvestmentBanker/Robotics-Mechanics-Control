@@ -90,7 +90,7 @@ Using Standard DH link frames `{i}`:
 - **Primitives:** Pure math Sphere, Capsule, Axis-Aligned Bounding Box (AABB), and Oriented Bounding Box (OBB, 15-axis SAT + surface distance).
 - **Robot Proxies (`buildRobotCollisionProxies`):** Fits conservative capsule approximations along Standard DH joint spans and a base pedestal strictly beneath World `{0}`. Proxies are intentionally conservative educational approximations—they do not match detailed CAD housings and are not certified for physical robot safety.
 - **Adjacency Exclusion:** Excludes consecutive links ($|i - j| \le 1$), spherical wrist axes sharing coincident centers, and links separated strictly by zero-length virtual DH frames (e.g. PUMA 560 pedestal to shoulder arm across zero-span Joint 1).
-- **Path Validation (`validatePathCollisions`):** Reports first collision sample, colliding links/obstacles, minimum signed clearance, and collision-free %. Does *not* perform autonomous obstacle-avoidance motion replanning (RRT/PRM deferred to future work).
+- **Path Validation (`validatePathCollisions`):** Reports first collision sample, colliding links/obstacles, minimum signed clearance, and collision-free %. Autonomous joint-space obstacle-avoidance planning is implemented separately via RRT and PRM in `src/math/planners.ts`.
 
 ---
 
@@ -99,4 +99,45 @@ Using Standard DH link frames `{i}`:
 - **Computed-Torque Control Law:**
   $$\tau = \hat{M}(q)\big[\ddot{q}_d + K_d(\dot{q}_d - \dot{q}) + K_p(q_d - q)\big] + \hat{C}(q,\dot{q})\dot{q} + \hat{G}(q) + \hat{F}(\dot{q})$$
   Executed under fixed-timestep RK4 ($\Delta t = 0.004\text{ s}$ for 2–3 DOF, $\Delta t = 0.002\text{ s}$ for 4–6 DOF in UI comparisons) with actuator saturation clamping and selectable plant-vs-controller inertial mismatch scaling (`controllerMassScale`).
-- **Operational-Space Inertia (`analyzeOperationalSpaceInertia`):** Computes $\Lambda(q) = [J(q) M(q)^{-1} J(q)^T]^{-1}$ over the task-relevant geometric Jacobian rows, inspecting mobility matrix eigenvalues and applying $\lambda = 10^{-3}$ Tikhonov damping cleanly when singular ($\lambda_{\min} < 10^{-5}$ or $\kappa > 10^4$). Full operational-space closed-loop Cartesian force control is documented as future work rather than simulated with unverified assumptions.
+- **Operational-Space Inertia (`analyzeOperationalSpaceInertia`):** Computes $\Lambda(q) = [J(q) M(q)^{-1} J(q)^T]^{-1}$ over the task-relevant geometric Jacobian rows, inspecting mobility matrix eigenvalues and applying $\lambda = 10^{-3}$ Tikhonov damping cleanly when singular ($\lambda_{\min} < 10^{-5}$ or $\kappa > 10^4$). Unconstrained + unilateral wall Cartesian impedance interaction is simulated in `src/math/impedance.ts`.
+
+---
+
+## 11. Multi-Robot World Composition & Handover (`src/math/multiRobot.ts`)
+
+- **World Frame Bridge:** Each `RobotInstance` defines a 6-DOF base pose $(x, y, z, \text{roll}, \text{pitch}, \text{yaw})$ forming $T_W^0$. End-effector world pose is $T_W^{\text{tool}}(q) = T_W^0 \, T_0^n(q)$; World IK transforms any target $T_W^{\text{target}}$ into base frame via $T_0^{\text{target}} = (T_W^0)^{-1} T_W^{\text{target}}$.
+- **Handover & Simplified Attachment:** Dual PUMA 560 collaboration uses mutually reachable angled transfer poses at $[0, 0, 0.56]\text{ m}$ ($R_A = \mathrm{RPY}(0, 0.62\pi, 0)$, $R_B = \mathrm{RPY}(0, -0.62\pi, 0)$) and tabletop pick/place poses at $z_W = 0.16\text{ m}$ to keep PUMA 560 wrist pitch $q_5$ strictly within $[-100^\circ, +100^\circ]$. Object attachment stores a rigid relative offset $T_{\text{ee}}^{\text{obj}} = (T_W^{\text{ee}})^{-1} T_W^{\text{obj}}$; soft-contact slip, bilateral dynamic handover wrench coupling, and finger deformation are explicitly omitted.
+
+---
+
+## 12. Grasp Planning & Antipodal Friction Analysis (`src/math/multiRobot.ts`)
+
+- **Grasp Synthesis:** Evaluates `top-down`, `parallel-jaw`, and `side` candidate transforms $T_W^{\text{grasp}} = T_W^{\text{obj}} T_{\text{obj}}^{\text{grasp}}$ with pre-grasp/retreat offsets, jaw-stroke clearance (`minJawWidthMm`), and World IK verification.
+- **Educational Limitations:** `analyzeSimplifiedGrasp` models a planar two-contact antipodal wrench balance against gravity ($\Sigma f_{\text{max}} \ge mg$, friction cone $\theta \le \arctan \mu$); it is not full 6D Ferrario–Canny grasp wrench space optimization or deformable finger FEA.
+
+---
+
+## 13. Kinematic Calibration (`src/math/calibration.ts`)
+
+- **Levenberg–Marquardt Solver:** Estimates link DH perturbations $\Delta\phi = [\Delta\theta_i, \Delta d_i, \Delta a_i, \Delta\alpha_i]$ from synthetic calibration poses $\{T_W^n\}$ using central finite-difference parameter Jacobians $J_\phi$ and adaptive-damping normal equations $(J_\phi^T J_\phi + \lambda \operatorname{diag}) \delta = -J_\phi^T r$.
+- **Identifiability Diagnostics:** SVD/eigen-decomposition of $J_\phi^T J_\phi$ detects unobservable or collinear parameters (e.g. redundant final tool roll vs. base offset on sparse/ill-conditioned pose sets).
+
+---
+
+## 14. Cartesian Impedance & Virtual Contact Wall (`src/math/impedance.ts`)
+
+- **Impedance Control Law:** Computes desired vs. actual translational tracking force $F_{\text{imp}} = K_x(x_d - x) + D_x(\dot{x}_d - \dot{x})$ plus unilateral spring-damper wall contact reaction $F_{\text{wall}} = k_{\text{env}} p_n - d_{\text{env}} v_n$ when penetrating a plane $n \cdot (x - p_0) < 0$, projected onto joint torques $\tau = J_v(q)^T (F_{\text{imp}} + F_{\text{wall}}) + G(q) - B_j \dot{q}$ inside a fixed-step RK4 integrator. Explicitly rejects unstable high-stiffness / coarse-step configurations.
+
+---
+
+## 15. Seeded Sensor Models & Kalman Filtering (`src/math/sensors.ts`)
+
+- **Noise Synthesis:** Deterministic Mulberry32 PRNG + Box–Muller Gaussian noise combined with constant bias, uniform ADC/encoder quantization, discrete sample-rate zero-order hold, and integer-step latency.
+- **2-State Constant-Velocity Kalman Filter:** Tracks state $\hat{x}_k = [q_k, \dot{q}_k]^T$ with process covariance $Q$ and scalar position measurement covariance $R$, reducing velocity jitter substantially relative to raw backward finite differences $\Delta q / \Delta t$.
+
+---
+
+## 16. Sampling-Based Joint-Space Planning (`src/math/planners.ts`)
+
+- **RRT & PRM:** Both sample joint space $q \in [q_{\min}, q_{\max}]$ deterministically with seeded randomness and validate continuous edges against `validatePathCollisions` using the same conservative DH capsule proxies and environment obstacles as Milestone 8. Valid paths undergo iterative randomized shortcut smoothing (with full edge re-validation).
+- **Probabilistic Completeness:** Because RRT and PRM are probabilistically complete within finite sample/iteration budgets (`maxIterations` / `numSamples`), obstructed or ultra-narrow corridors can terminate cleanly with a documented failure diagnostic rather than hanging.

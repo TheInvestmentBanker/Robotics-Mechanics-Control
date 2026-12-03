@@ -18,6 +18,7 @@ import { analyzeJacobian, JacobianAnalysis, sampleWorkspacePoints } from '../mat
 import { Mat4, mat4FromRAndP, rpyToMat3, validateSE3, Vec3 } from '../math/matrix';
 import { ROBOT_PRESETS } from '../math/robots';
 import { CameraPreset, useLabStore } from '../store/useLabStore';
+import { createMultiRobotViewportController } from './ViewportMultiRobot3D';
 import { createEngineeringOverlays } from './ViewportOverlays3D';
 
 // Preallocated zero-GC scratch helpers
@@ -829,6 +830,14 @@ export function Viewport3D() {
   const showDesiredVsActualPath = useLabStore((s) => s.showDesiredVsActualPath);
   const showSingularityIndicator = useLabStore((s) => s.showSingularityIndicator);
 
+  const multiRobotEnabled = useLabStore((s) => s.multiRobotEnabled);
+  const robotInstances = useLabStore((s) => s.robotInstances);
+  const manipulatedObject = useLabStore((s) => s.manipulatedObject);
+  const plannerResult = useLabStore((s) => s.plannerResult);
+  const showPlannerOverlay = useLabStore((s) => s.showPlannerOverlay);
+  const graspPlanResult = useLabStore((s) => s.graspPlanResult);
+  const activeInspectorTab = useLabStore((s) => s.activeInspectorTab);
+
   const leftPanelOpen = useLabStore((s) => s.leftPanelOpen);
   const rightPanelOpen = useLabStore((s) => s.rightPanelOpen);
   const isAnimatingDemo = useLabStore((s) => s.isAnimatingDemo);
@@ -883,6 +892,13 @@ export function Viewport3D() {
     showTorqueIndicators,
     showDesiredVsActualPath,
     showSingularityIndicator,
+    multiRobotEnabled,
+    robotInstances,
+    manipulatedObject,
+    plannerResult,
+    showPlannerOverlay,
+    graspPlanResult,
+    activeInspectorTab,
   });
 
   stateRef.current = {
@@ -921,6 +937,13 @@ export function Viewport3D() {
     showTorqueIndicators,
     showDesiredVsActualPath,
     showSingularityIndicator,
+    multiRobotEnabled,
+    robotInstances,
+    manipulatedObject,
+    plannerResult,
+    showPlannerOverlay,
+    graspPlanResult,
+    activeInspectorTab,
   };
 
   const [singularityStatus, setSingularityStatus] = useState<JacobianAnalysis['status']>('Nominal');
@@ -1110,8 +1133,9 @@ export function Viewport3D() {
     ikTargetMarker.visible = false;
     robotRoot.add(ikTargetMarker);
 
-    // Engineering Overlays (Collision Proxies, Obstacles, Cartesian Path, COM, Twist Vectors)
+    // Engineering Overlays & Multi-Robot Viewport Controller
     const engOverlays = createEngineeringOverlays(robotRoot);
+    const multiCtrl = createMultiRobotViewportController(scene, robotRoot);
     const rebuildOverlays = () => {
       const s = stateRef.current;
       engOverlays.rebuildCartesianAndObstacles({
@@ -1123,6 +1147,12 @@ export function Viewport3D() {
         robotId: s.robotId,
         baseHeight: s.baseHeight,
       });
+      multiCtrl.rebuildRobotsAndObject(
+        s.robotInstances,
+        s.manipulatedObject,
+        s.plannerResult,
+        s.graspPlanResult
+      );
     };
     rebuildOverlays();
 
@@ -1563,6 +1593,18 @@ export function Viewport3D() {
         showDesiredVsActualPath: st.showDesiredVsActualPath,
         showSingularityIndicator: st.showSingularityIndicator,
       });
+
+      pedestalGroup.visible = !st.multiRobotEnabled;
+      dynamicRobotGroup.visible = !st.multiRobotEnabled;
+      multiCtrl.updateFrame({
+        multiRobotEnabled: st.multiRobotEnabled,
+        instances: st.robotInstances,
+        obj: st.manipulatedObject,
+        plannerRes: st.plannerResult,
+        showPlannerOverlay: st.showPlannerOverlay,
+        graspPlan: st.graspPlanResult,
+        showGraspOverlay: st.activeInspectorTab === 'grasp',
+      });
       const eeTriad = frameTriads[st.dhRows.length];
       if (eeTriad) {
         const eeRing = eeTriad.getObjectByName('selectionRing') as THREE.Mesh | undefined;
@@ -1747,6 +1789,7 @@ export function Viewport3D() {
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       engOverlays.dispose();
+      multiCtrl.dispose();
       controls.dispose();
       disposeObjectTree(scene);
       mats.dispose();
@@ -1790,11 +1833,14 @@ export function Viewport3D() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dhDimsKey, showWorkspace, workspaceDensity]);
 
-  // Rebuild Cartesian paths & environment obstacles when edited
+  // Rebuild Cartesian paths, obstacles, multi-robot geometries & planner lines when changed
+  const multiTopologyKey = robotInstances
+    .map((r) => `${r.id}:${r.modelId}:${r.basePose.position.join(',')}:${r.basePose.rpy.yaw.toFixed(3)}`)
+    .join('|');
   useEffect(() => {
     sceneApiRef.current?.rebuildOverlays();
     sceneApiRef.current?.requestRender();
-  }, [obstacles, cartResult, cartWaypoints, dhRows]);
+  }, [obstacles, cartResult, cartWaypoints, dhRows, multiTopologyKey, manipulatedObject.shape, manipulatedObject.dimensions, plannerResult, graspPlanResult]);
 
   // Re-render on every kinematic or visualization flag change
   useEffect(() => {
@@ -1827,6 +1873,11 @@ export function Viewport3D() {
     showTorqueIndicators,
     showDesiredVsActualPath,
     showSingularityIndicator,
+    multiRobotEnabled,
+    robotInstances,
+    manipulatedObject,
+    showPlannerOverlay,
+    activeInspectorTab,
   ]);
 
   useEffect(() => {

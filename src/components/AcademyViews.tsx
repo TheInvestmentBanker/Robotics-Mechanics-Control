@@ -453,6 +453,16 @@ export function ExperimentsView({
         experiment.focusMode === 'gravity-comp' ||
         experiment.focusMode === 'computed-torque'
       ? 'control'
+      : experiment.focusMode === 'multi-robot'
+      ? 'multi-robot'
+      : experiment.focusMode === 'grasp'
+      ? 'grasp'
+      : experiment.focusMode === 'calibration'
+      ? 'calibration'
+      : experiment.focusMode === 'impedance'
+      ? 'impedance'
+      : experiment.focusMode === 'sensors'
+      ? 'sensors'
       : 'inspector';
 
   const makeReport = () =>

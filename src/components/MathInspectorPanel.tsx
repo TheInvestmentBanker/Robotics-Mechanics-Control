@@ -25,7 +25,14 @@ import {
   validateSE3,
 } from '../math/matrix';
 import { InspectorTab, MatrixViewSelection, useLabStore } from '../store/useLabStore';
+import {
+  CalibrationLabPanel,
+  ImpedanceControlPanel,
+  SamplingPlannerPanel,
+  SensorsLabPanel,
+} from './CalibrationSensorPlannerTabs';
 import { CartesianLabPanel, CollisionLabPanel } from './CartesianCollisionTabs';
+import { GraspLabPanel, MultiRobotLabPanel } from './MultiRobotCollabTabs';
 import {
   DynamicsLabPanel,
   MotionControlLabPanel,
@@ -567,6 +574,34 @@ export function MathInspectorPanel() {
             );
           })}
         </div>
+        <div className="grid grid-cols-6 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+          {(
+            [
+              ['multi-robot', '2-Rob'],
+              ['grasp', 'Grasp'],
+              ['calibration', 'Calib'],
+              ['impedance', 'Imped'],
+              ['sensors', 'Sens'],
+              ['planners', 'RRT'],
+            ] as Array<[InspectorTab, string]>
+          ).map(([tabId, label]) => {
+            const active = activeInspectorTab === tabId;
+            return (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => setActiveInspectorTab(tabId)}
+                className={`px-0.5 py-1 text-[9px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/45'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3.5">
@@ -578,6 +613,12 @@ export function MathInspectorPanel() {
         {activeInspectorTab === 'trajectory' && <TrajectoryLabPanel />}
         {activeInspectorTab === 'control' && <MotionControlLabPanel />}
         {activeInspectorTab === 'collision' && <CollisionLabPanel />}
+        {activeInspectorTab === 'multi-robot' && <MultiRobotLabPanel />}
+        {activeInspectorTab === 'grasp' && <GraspLabPanel />}
+        {activeInspectorTab === 'calibration' && <CalibrationLabPanel />}
+        {activeInspectorTab === 'impedance' && <ImpedanceControlPanel />}
+        {activeInspectorTab === 'sensors' && <SensorsLabPanel />}
+        {activeInspectorTab === 'planners' && <SamplingPlannerPanel />}
         {activeInspectorTab === 'inspector' && (
           <>
         {/* ======================== A. END-EFFECTOR POSITION & ORIENTATION ======================== */}

@@ -17,12 +17,12 @@ import {
   useProgressStore,
 } from '../../academy/progressStore';
 
-describe('Milestone 6 & 8 Learning Academy, Assessments, Progress & Report Exports', () => {
-  it('validates integrity of all 7 modules, 58 lessons, and 14 guided experiments', () => {
-    expect(LEARNING_MODULES.length).toBe(7);
-    expect(ALL_LESSONS.length).toBe(58);
-    expect(EXPERIMENTS.length).toBe(14);
-    expect(ASSESSMENT_QUESTIONS.length).toBeGreaterThanOrEqual(30);
+describe('Milestone 6, 8 & 9 Learning Academy, Assessments, Progress & Report Exports', () => {
+  it('validates integrity of all 8 modules, 72 lessons, and 19 guided experiments', () => {
+    expect(LEARNING_MODULES.length).toBe(8);
+    expect(ALL_LESSONS.length).toBe(72);
+    expect(EXPERIMENTS.length).toBe(19);
+    expect(ASSESSMENT_QUESTIONS.length).toBeGreaterThanOrEqual(38);
 
     const seenIds = new Set<string>();
     for (const lesson of ALL_LESSONS) {

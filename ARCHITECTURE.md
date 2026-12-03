@@ -97,3 +97,19 @@ src/
   - `src/components/ViewportOverlays3D.ts`: Pooled, leak-free Three.js engineering overlays (`cartResult` desired vs FK lines, link collision capsules, obstacles, COM spheres, gravity/velocity/torque vectors, singularity halo) mounted inside `Viewport3D`.
 - **Academy Expansion (`src/academy/curriculumPart3.ts`, `experiments.ts`, `assessments.ts`):** Module 7 adds 10 new lessons (`m7-l1`–`m7-l10`), 4 experiments (`exp-11`–`exp-14`), and 6 assessment items (`q-m7-1`–`q-m7-6`) while preserving all prior IDs (`m1`–`m6`, `exp-1`–`exp-10`) and schema migration guarantees.
 - **Test Verification (`src/math/__tests__/milestone8.test.ts`):** 56 total tests across 5 test files verified passing (`robotics.test.ts`, `verification.test.ts`, `academy.test.ts`, `demo.test.ts`, `milestone8.test.ts`).
+
+---
+
+## 9. Milestone 9 Architecture Additions
+
+- **Pure Math Extensions (`src/math/`):**
+  - `src/math/multiRobot.ts`: World `{W}` multi-robot frame composition (`RobotInstance`, `buildWorldBaseTransform`, `computeRobotInstanceWorldFK`, `solveRobotInstanceWorldIK`), simplified rigid object attachment (`attachObjectToRobot`, `updateGraspedObjectPose`, `releaseObject`), 9-stage dual-PUMA 560 Pick $\to$ Handover $\to$ Place planner (`buildDualRobotCollabSequence`, `evaluateDualRobotCollabAtTime`), and grasp pose synthesis + simplified antipodal check (`planAndEvaluateGrasp`).
+  - `src/math/calibration.ts`: Synthetic measurement generator and damped Levenberg–Marquardt DH calibration solver (`simulateCalibrationMeasurements`, `solveKinematicCalibration`) with central-difference parameter Jacobian condition/rank identifiability warnings.
+  - `src/math/impedance.ts`: Cartesian spring-damper impedance + unilateral virtual contact wall + fixed-step RK4 RNEA plant integration (`simulateCartesianImpedance`) mapped via $J_v^T F_{\text{cart}}$.
+  - `src/math/sensors.ts`: Seeded Mulberry32 PRNG + Box–Muller Gaussian noise, quantization, sample-rate ZOH, and integer delay (`simulateNoisySensorStream`), plus Moving-Average, 1st-order LPF, and 2-state Constant-Velocity Kalman filter (`filterSensorStream`).
+  - `src/math/planners.ts`: Deterministic seeded joint-space RRT and PRM planners (`planJointSpaceRRT`, `planJointSpacePRM`) integrated against `validatePathCollisions` with collision-re-validated shortcut smoothing and polyline FK visualization.
+- **UI & 3D Multi-Robot Rendering (`src/components/`):**
+  - `src/components/ViewportMultiRobot3D.ts`: World `{W}` floor-referenced Three.js renderer for two independent PUMA 560 instances (Robot A cyan / Robot B emerald), manipulated object + ownership materials + parallel gripper fingers + grasp/handover frame triads, and RRT/PRM search trees & obstacle-avoidance paths, mounted cleanly inside `Viewport3D`.
+  - `src/components/MultiRobotCollabTabs.tsx` & `src/components/CalibrationSensorPlannerTabs.tsx`: Interactive workbench panels (`2-Rob`, `Grasp`, `Calib`, `Imped`, `Sens`, `RRT`) wired into `MathInspectorPanel`.
+- **Academy Expansion (`src/academy/curriculumPart4.ts`, `experiments.ts`, `assessments.ts`):** Module 8 (`MODULE_8_COLLAB_AUTONOMY`) adds 14 lessons (`m8-l1`–`m8-l14`), 5 experiments (`exp-15`–`exp-19`), and 8 assessment items (`q-m8-1`–`q-m8-8`) while preserving all prior IDs (`m1`–`m7`, `exp-1`–`exp-14`) and `schemaVersion` persistence.
+- **Test Verification (`src/math/__tests__/milestone9.test.ts`):** 64 total tests across 6 test files verified passing (`robotics.test.ts`, `verification.test.ts`, `academy.test.ts`, `demo.test.ts`, `milestone8.test.ts`, `milestone9.test.ts`).

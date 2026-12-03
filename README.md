@@ -44,8 +44,17 @@ Further technical details live in [ARCHITECTURE.md](./ARCHITECTURE.md).
 5. **Cartesian Planning & Geometric Collision Lab (`src/math/cartesian.ts`, `src/math/collision.ts`)**
    - Multi-waypoint linear/cubic/quintic Cartesian trajectories with **SO(3) quaternion SLERP**, previous-$q$ IK seeding, branch continuity, unreachable/singularity diagnostics, desired vs. FK-reconstructed 3D paths.
    - Pure mathematical Sphere, Capsule, AABB, and OBB (15-axis SAT) collision primitives, conservative robot link capsule proxies (excluding mechanical joint-bearing adjacency), obstacle CRUD, and path collision validation.
-6. **Interactive Robotics Learning Academy (`src/academy/`, `src/components/AcademyViews.tsx`)**
-   - 7 modules (58 lessons including Dynamics Decomposition, Cartesian SLERP, Collision Proxies, Computed-Torque, and Operational-Space Inertia), 14 guided experiments, 30+ assessment questions, local progress persistence, and JSON/CSV/print-ready lab reports.
+6. **Dual-Robot Collaboration & Grasp Planning (`src/math/multiRobot.ts`, `src/components/ViewportMultiRobot3D.ts`)**
+   - World `{W}` multi-robot instance architecture ($T_W^{\text{tool}} = T_W^0 \cdot T_0^n(q)$) with two independently configurable Unimation PUMA 560 manipulators executing a 9-stage Pick $\to$ Mid-Air Handover $\to$ Place workflow (`robot-a` $\to$ `robot-b` $\to$ `free`).
+   - Top-down, parallel-jaw, and side grasp pose synthesis ($T_W^{\text{grasp}} = T_W^{\text{obj}} T_{\text{obj}}^{\text{grasp}}$), gripper stroke and workspace IK feasibility verification, and simplified antipodal friction-cone checks.
+7. **Calibration, Cartesian Impedance & Sensor Filtering (`src/math/calibration.ts`, `src/math/impedance.ts`, `src/math/sensors.ts`)**
+   - Synthetic DH calibration ($\Delta\theta, \Delta d, \Delta a, \Delta\alpha$) via damped Levenberg–Marquardt nonlinear least squares with numeric parameter Jacobian SVD/rank identifiability diagnostics.
+   - Cartesian impedance spring-damper control with unilateral virtual contact walls mapped through $\tau = J_v^T F_{\text{cart}} + G(q) - B_{\text{joint}}\dot{q}$ under fixed-step RK4.
+   - Deterministic seeded encoder/IMU/F-T sensor simulation (bias, Gaussian noise, quantization, sample-rate hold, delay) paired with finite-diff, moving-average, 1st-order LPF, and 2-state Constant-Velocity Kalman filtering.
+8. **Sampling-Based Motion Planning (`src/math/planners.ts`)**
+   - Joint-space **RRT** (goal-biased, collision-checked edges) and **PRM** (Dijkstra shortest path over $k$-nearest collision-free roadmap) with collision-re-validated shortcut smoothing and 3D end-effector path overlays.
+9. **Interactive Robotics Learning Academy (`src/academy/`, `src/components/AcademyViews.tsx`)**
+   - **8 modules (72 lessons)** including Dynamics Decomposition, Cartesian SLERP, Collision Proxies, Computed-Torque, Operational-Space Inertia, Multi-Robot Frames, Grasp Synthesis, LM Calibration, Cartesian Impedance, Kalman Filtering, and RRT/PRM Planning; **19 guided experiments**, **38 assessment questions**, local progress persistence, and JSON/CSV/print-ready lab reports.
 
 ---
 

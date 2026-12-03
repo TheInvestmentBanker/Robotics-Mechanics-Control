@@ -54,6 +54,42 @@ import {
   TrajectoryMethod,
 } from '../math/trajectory';
 import {
+  attachObjectToRobot,
+  buildDualRobotCollabSequence,
+  buildWorldBaseTransform,
+  createDefaultManipulatedObject,
+  createRobotInstance,
+  DualRobotCollabSequence,
+  EvaluatedCollabState,
+  evaluateDualRobotCollabAtTime,
+  GraspPlanResult,
+  GraspType,
+  ManipulatedObject,
+  planAndEvaluateGrasp,
+  releaseObject,
+  RobotInstance,
+  updateGraspedObjectPose,
+  computeRobotInstanceWorldFK,
+} from '../math/multiRobot';
+import {
+  CalibrationResult,
+  defaultPerturbationForRobot,
+  runRobotCalibration,
+} from '../math/calibration';
+import {
+  ImpedanceSimResult,
+  simulateCartesianImpedance,
+} from '../math/impedance';
+import {
+  runSensorSimulationAndEstimation,
+  SensorEstimationReport,
+} from '../math/sensors';
+import {
+  planPRM,
+  planRRT,
+  SamplingPlanResult,
+} from '../math/planners';
+import {
   computeGuidedDemoBundle,
   DEMO_JOINT_VELOCITIES,
   DEMO_TARGET_REF_Q,
@@ -74,7 +110,13 @@ export type InspectorTab =
   | 'dynamics'
   | 'trajectory'
   | 'control'
-  | 'collision';
+  | 'collision'
+  | 'multi-robot'
+  | 'grasp'
+  | 'calibration'
+  | 'impedance'
+  | 'sensors'
+  | 'planners';
 
 export interface IKTargetPose {
   x: number;
@@ -207,6 +249,60 @@ export interface LabState {
   showDesiredVsActualPath: boolean;
   showSingularityIndicator: boolean;
 
+  // Milestone 9: Multi-Robot & Collaborative Manipulation Framework
+  multiRobotEnabled: boolean;
+  robotInstances: RobotInstance[];
+  manipulatedObject: ManipulatedObject;
+  collabSequence: DualRobotCollabSequence | null;
+  collabState: EvaluatedCollabState | null;
+  collabPlaying: boolean;
+  collabTime: number;
+
+  // Milestone 9: Grasp Planning & Manipulation Analysis
+  graspType: GraspType;
+  graspApproachM: number;
+  graspPlanResult: GraspPlanResult | null;
+
+  // Milestone 9: Robot Calibration
+  calibNoiseStdM: number;
+  calibPoseCount: number;
+  calibSeed: number;
+  calibEstBase: boolean;
+  calibEstTool: boolean;
+  calibResult: CalibrationResult | null;
+
+  // Milestone 9: Impedance & Surface Contact Control
+  impWallEnabled: boolean;
+  impWallZ: number;
+  impMd: number;
+  impBd: number;
+  impKd: number;
+  impEnvK: number;
+  impEnvB: number;
+  impResult: ImpedanceSimResult | null;
+
+  // Milestone 9: Sensor Simulation & State Estimation
+  sensorBias: number;
+  sensorNoiseStd: number;
+  sensorQuantStep: number;
+  sensorRateHz: number;
+  sensorDelaySteps: number;
+  sensorMaWin: number;
+  sensorLpfAlpha: number;
+  sensorSeed: number;
+  sensorReport: SensorEstimationReport | null;
+
+  // Milestone 9: Sampling-Based Planners (RRT & PRM)
+  plannerType: 'RRT' | 'PRM';
+  plannerGoalQ: number[];
+  plannerSeed: number;
+  plannerMaxIter: number;
+  plannerSmoothing: boolean;
+  plannerResult: SamplingPlanResult | null;
+  plannerPlaying: boolean;
+  plannerPlayTime: number;
+  showPlannerOverlay: boolean;
+
   // Simulation playback & viewport camera
   isAnimatingDemo: boolean;
   isViewportFullscreen: boolean;
@@ -241,6 +337,7 @@ export interface LabState {
     showWorkspace: boolean;
     showAxis: boolean;
     showLabels: boolean;
+    multiRobotEnabled: boolean;
   } | null;
 
   // Actions
@@ -382,6 +479,44 @@ export interface LabState {
   enterGuidedDemo: () => void;
   setGuidedDemoStage: (stageIndex: number) => void;
   exitGuidedDemo: () => void;
+
+  // Milestone 9 Actions: Multi-Robot & Collab Manipulation
+  setMultiRobotEnabled: (enabled: boolean) => void;
+  setRobotInstanceModel: (instanceId: string, modelId: RobotId) => void;
+  setRobotInstanceJoint: (instanceId: string, jointIdx: number, val: number) => void;
+  setRobotInstanceBase: (instanceId: string, pos: Vec3, yawRad: number) => void;
+  setRobotInstanceVisible: (instanceId: string, visible: boolean) => void;
+  updateManipulatedObject: (patch: Partial<ManipulatedObject>) => void;
+  manualGraspObject: (robotId: string) => void;
+  manualReleaseObject: () => void;
+  buildCollabSequenceAction: () => DualRobotCollabSequence;
+  setCollabPlaying: (playing: boolean) => void;
+  setCollabTime: (t: number) => void;
+  stepCollabStage: (dir: 1 | -1) => void;
+
+  // Grasp Lab Actions
+  setGraspType: (t: GraspType) => void;
+  setGraspApproachM: (m: number) => void;
+  evaluateGraspAction: (robotId?: string) => GraspPlanResult;
+
+  // Calibration Lab Actions
+  setCalibConfig: (patch: Partial<Pick<LabState, 'calibNoiseStdM' | 'calibPoseCount' | 'calibSeed' | 'calibEstBase' | 'calibEstTool'>>) => void;
+  runCalibrationAction: () => CalibrationResult;
+
+  // Impedance Control Actions
+  setImpedanceConfig: (patch: Partial<Pick<LabState, 'impWallEnabled' | 'impWallZ' | 'impMd' | 'impBd' | 'impKd' | 'impEnvK' | 'impEnvB'>>) => void;
+  runImpedanceAction: () => ImpedanceSimResult;
+
+  // Sensor Simulation Actions
+  setSensorConfig: (patch: Partial<Pick<LabState, 'sensorBias' | 'sensorNoiseStd' | 'sensorQuantStep' | 'sensorRateHz' | 'sensorDelaySteps' | 'sensorMaWin' | 'sensorLpfAlpha' | 'sensorSeed'>>) => void;
+  runSensorAction: () => SensorEstimationReport;
+
+  // RRT/PRM Sampling Planner Actions
+  setPlannerConfig: (patch: Partial<Pick<LabState, 'plannerType' | 'plannerSeed' | 'plannerMaxIter' | 'plannerSmoothing' | 'showPlannerOverlay'>>) => void;
+  setPlannerGoalJoint: (idx: number, val: number) => void;
+  runSamplingPlannerAction: () => SamplingPlanResult;
+  setPlannerPlaying: (playing: boolean) => void;
+  setPlannerPlayTime: (t: number) => void;
 }
 
 function checkHasSavedConfig(): boolean {
@@ -535,6 +670,72 @@ export const useLabStore = create<LabState>((set, get) => ({
   showTorqueIndicators: false,
   showDesiredVsActualPath: true,
   showSingularityIndicator: true,
+
+  // Milestone 9 initial defaults
+  multiRobotEnabled: false,
+  robotInstances: [
+    createRobotInstance({
+      id: 'robot-a',
+      label: 'Robot A (Pick & Transfer)',
+      modelId: 'puma-560',
+      basePosition: [-0.50, 0.0, 0.6718],
+      baseYawRad: 0,
+      accentColor: '#22D3EE',
+    }),
+    createRobotInstance({
+      id: 'robot-b',
+      label: 'Robot B (Receive & Place)',
+      modelId: 'puma-560',
+      basePosition: [0.50, 0.0, 0.6718],
+      baseYawRad: Math.PI,
+      accentColor: '#34D399',
+    }),
+  ],
+  manipulatedObject: createDefaultManipulatedObject([-0.08, 0.40, 0.16]),
+  collabSequence: null,
+  collabState: null,
+  collabPlaying: false,
+  collabTime: 0,
+
+  graspType: 'top-down',
+  graspApproachM: 0.08,
+  graspPlanResult: null,
+
+  calibNoiseStdM: 0.0005,
+  calibPoseCount: 16,
+  calibSeed: 2026,
+  calibEstBase: true,
+  calibEstTool: true,
+  calibResult: null,
+
+  impWallEnabled: true,
+  impWallZ: 0.25,
+  impMd: 2.0,
+  impBd: 35.0,
+  impKd: 180.0,
+  impEnvK: 1200.0,
+  impEnvB: 25.0,
+  impResult: null,
+
+  sensorBias: 0.03,
+  sensorNoiseStd: 0.012,
+  sensorQuantStep: 0.002,
+  sensorRateHz: 100,
+  sensorDelaySteps: 1,
+  sensorMaWin: 5,
+  sensorLpfAlpha: 0.25,
+  sensorSeed: 42,
+  sensorReport: null,
+
+  plannerType: 'RRT',
+  plannerGoalQ: [...initialLabDefaults.trajTargetQ],
+  plannerSeed: 101,
+  plannerMaxIter: 300,
+  plannerSmoothing: true,
+  plannerResult: null,
+  plannerPlaying: false,
+  plannerPlayTime: 0,
+  showPlannerOverlay: true,
 
   isAnimatingDemo: false,
   isViewportFullscreen: false,
@@ -1569,6 +1770,7 @@ export const useLabStore = create<LabState>((set, get) => ({
           showWorkspace: s.showWorkspace,
           showAxis: s.showAxis,
           showLabels: s.showLabels,
+          multiRobotEnabled: s.multiRobotEnabled,
         };
 
     const bundle = computeGuidedDemoBundle();
@@ -1582,6 +1784,9 @@ export const useLabStore = create<LabState>((set, get) => ({
       guidedDemoStage: 0,
       guidedDemoBundle: bundle,
       demoSnapshot: snapshot,
+      multiRobotEnabled: false,
+      collabPlaying: false,
+      plannerPlaying: false,
       robotId: 'puma-560',
       dhRows,
       isCustomDH: false,
@@ -1741,8 +1946,11 @@ export const useLabStore = create<LabState>((set, get) => ({
       showWorkspace: snap.showWorkspace,
       showAxis: snap.showAxis,
       showLabels: snap.showLabels,
+      multiRobotEnabled: snap.multiRobotEnabled,
       trajPlaying: false,
       ctrlPlaying: false,
+      collabPlaying: false,
+      plannerPlaying: false,
       isAnimatingDemo: false,
       cameraPreset: 'iso',
       cameraResetNonce: s.cameraResetNonce + 1,
@@ -1750,4 +1958,359 @@ export const useLabStore = create<LabState>((set, get) => ({
       statusMessage: 'Exited Guided Demonstration and restored previous workbench configuration.',
     });
   },
+
+  // Milestone 9 Actions
+  setMultiRobotEnabled: (enabled) => set({ multiRobotEnabled: enabled }),
+
+  setRobotInstanceModel: (instanceId, modelId) =>
+    set((s) => {
+      const nextInstances = s.robotInstances.map((inst) =>
+        inst.id === instanceId
+          ? createRobotInstance({
+              id: inst.id,
+              label: inst.label,
+              modelId,
+              basePosition: [
+                inst.basePose.position[0],
+                inst.basePose.position[1],
+                ROBOT_PRESETS[modelId].visualMountHeight,
+              ],
+              baseYawRad: inst.basePose.rpy.yaw,
+              accentColor: inst.accentColor,
+            })
+          : inst
+      );
+      return {
+        robotInstances: nextInstances,
+        collabSequence: null,
+        collabState: null,
+        collabPlaying: false,
+        statusMessage: `Updated ${instanceId} model to ${ROBOT_PRESETS[modelId].shortName}.`,
+      };
+    }),
+
+  setRobotInstanceJoint: (instanceId, jointIdx, val) =>
+    set((s) => {
+      if (!Number.isFinite(val)) return s;
+      let updatedInst: RobotInstance | null = null;
+      const nextInstances = s.robotInstances.map((inst) => {
+        if (inst.id !== instanceId) return inst;
+        const row = inst.dhRows[jointIdx];
+        if (!row) return inst;
+        const clamped = Math.max(row.min, Math.min(row.max, val));
+        const nextQ = inst.q.map((qVal, i) => (i === jointIdx ? clamped : qVal));
+        updatedInst = { ...inst, q: nextQ };
+        return updatedInst;
+      });
+
+      let nextObj = s.manipulatedObject;
+      if (updatedInst && nextObj.graspState === 'grasped' && nextObj.attachedRobotId === instanceId) {
+        const fk = computeRobotInstanceWorldFK(updatedInst);
+        nextObj = updateGraspedObjectPose(nextObj, fk.worldEndEffector);
+      }
+
+      return { robotInstances: nextInstances, manipulatedObject: nextObj };
+    }),
+
+  setRobotInstanceBase: (instanceId, pos, yawRad) =>
+    set((s) => {
+      let updatedInst: RobotInstance | null = null;
+      const nextInstances = s.robotInstances.map((inst) => {
+        if (inst.id !== instanceId) return inst;
+        const basePose = { position: [...pos] as Vec3, rpy: { roll: 0, pitch: 0, yaw: yawRad } };
+        updatedInst = {
+          ...inst,
+          basePose,
+          worldBaseTransform: buildWorldBaseTransform(basePose),
+          baseHeight: Math.max(0.04, pos[2]),
+        };
+        return updatedInst;
+      });
+      let nextObj = s.manipulatedObject;
+      if (updatedInst && nextObj.graspState === 'grasped' && nextObj.attachedRobotId === instanceId) {
+        const fk = computeRobotInstanceWorldFK(updatedInst);
+        nextObj = updateGraspedObjectPose(nextObj, fk.worldEndEffector);
+      }
+      return {
+        robotInstances: nextInstances,
+        manipulatedObject: nextObj,
+        collabSequence: null,
+        collabState: null,
+      };
+    }),
+
+  setRobotInstanceVisible: (instanceId, visible) =>
+    set((s) => ({
+      robotInstances: s.robotInstances.map((inst) =>
+        inst.id === instanceId ? { ...inst, visible } : inst
+      ),
+    })),
+
+  updateManipulatedObject: (patch) =>
+    set((s) => ({ manipulatedObject: { ...s.manipulatedObject, ...patch } })),
+
+  manualGraspObject: (robotId) =>
+    set((s) => {
+      const inst = s.robotInstances.find((r) => r.id === robotId);
+      if (!inst) return s;
+      const fk = computeRobotInstanceWorldFK(inst);
+      const nextObj = attachObjectToRobot(s.manipulatedObject, robotId, fk.worldEndEffector);
+      return {
+        manipulatedObject: nextObj,
+        statusMessage: `Object attached rigidly to ${inst.label}.`,
+      };
+    }),
+
+  manualReleaseObject: () =>
+    set((s) => ({
+      manipulatedObject: releaseObject(s.manipulatedObject),
+      statusMessage: 'Object released at current world pose.',
+    })),
+
+  buildCollabSequenceAction: () => {
+    const s = get();
+    const robA = s.robotInstances[0];
+    const robB = s.robotInstances[1];
+    const seq = buildDualRobotCollabSequence(robA, robB);
+    const eval0 = evaluateDualRobotCollabAtTime(seq, robA, robB, 0);
+    const nextInstances = s.robotInstances.map((r, idx) =>
+      idx === 0 ? { ...r, q: [...eval0.qA] } : idx === 1 ? { ...r, q: [...eval0.qB] } : r
+    );
+    set({
+      multiRobotEnabled: true,
+      collabSequence: seq,
+      collabState: eval0,
+      collabTime: 0,
+      collabPlaying: false,
+      robotInstances: nextInstances,
+      manipulatedObject: {
+        ...s.manipulatedObject,
+        worldPose: eval0.objectWorldPose,
+        graspState: eval0.objectOwner === 'free' ? 'free' : 'grasped',
+        attachedRobotId: eval0.objectOwner === 'free' ? null : eval0.objectOwner,
+      },
+      statusMessage: seq.summary,
+    });
+    return seq;
+  },
+
+  setCollabPlaying: (playing) =>
+    set((s) => {
+      const seq = s.collabSequence;
+      if (!seq) return { collabPlaying: false };
+      if (playing && s.collabTime >= seq.totalDuration - 1e-4) {
+        return { collabPlaying: true, collabTime: 0, trajPlaying: false, ctrlPlaying: false, cartPlaying: false };
+      }
+      return { collabPlaying: playing, trajPlaying: false, ctrlPlaying: false, cartPlaying: false };
+    }),
+
+  setCollabTime: (t) =>
+    set((s) => {
+      const seq = s.collabSequence;
+      if (!seq) return { collabTime: 0, collabPlaying: false };
+      const robA = s.robotInstances[0];
+      const robB = s.robotInstances[1];
+      const clamped = Math.max(0, Math.min(seq.totalDuration, t));
+      const evalState = evaluateDualRobotCollabAtTime(seq, robA, robB, clamped);
+      const nextInstances = s.robotInstances.map((r, idx) =>
+        idx === 0 ? { ...r, q: [...evalState.qA] } : idx === 1 ? { ...r, q: [...evalState.qB] } : r
+      );
+      return {
+        collabTime: clamped,
+        collabState: evalState,
+        robotInstances: nextInstances,
+        manipulatedObject: {
+          ...s.manipulatedObject,
+          worldPose: evalState.objectWorldPose,
+          graspState: evalState.objectOwner === 'free' ? 'free' : 'grasped',
+          attachedRobotId: evalState.objectOwner === 'free' ? null : evalState.objectOwner,
+          gripperOpening: evalState.objectOwner === 'free' ? 0.09 : 0.045,
+        },
+        ...(clamped >= seq.totalDuration ? { collabPlaying: false } : {}),
+      };
+    }),
+
+  stepCollabStage: (dir) => {
+    const s = get();
+    const seq = s.collabSequence;
+    if (!seq) return;
+    const curStage = s.collabState?.stageIndex ?? 0;
+    const nextStage = Math.max(0, Math.min(seq.stages.length - 1, curStage + dir));
+    let targetT = 0;
+    for (let i = 0; i < nextStage; i++) targetT += seq.stages[i].duration;
+    s.setCollabTime(targetT + 0.01);
+  },
+
+  setGraspType: (t) => set({ graspType: t }),
+  setGraspApproachM: (m) => set({ graspApproachM: Math.max(0.04, Math.min(0.35, m)) }),
+
+  evaluateGraspAction: (robotId = 'robot-a') => {
+    const s = get();
+    const robot = s.robotInstances.find((r) => r.id === robotId) ?? s.robotInstances[0];
+    const res = planAndEvaluateGrasp({
+      robot,
+      object: s.manipulatedObject,
+      graspType: s.graspType,
+      approachOffsetM: s.graspApproachM,
+      obstacles: s.obstacles,
+    });
+    set({
+      graspPlanResult: res,
+      statusMessage: res.geometricallyFeasible
+        ? `Grasp (${s.graspType}) feasible: alignment ${res.alignmentErrorDeg.toFixed(1)}°.`
+        : res.notes[0] ?? 'Grasp failed geometric feasibility checks.',
+    });
+    return res;
+  },
+
+  setCalibConfig: (patch) => set(patch),
+
+  runCalibrationAction: () => {
+    const s = get();
+    const pert = defaultPerturbationForRobot(s.dhRows);
+    const res = runRobotCalibration({
+      dhRows: s.dhRows,
+      nominalBasePosition: [0, 0, s.baseHeight],
+      truePerturbation: pert,
+      poseCount: s.calibPoseCount,
+      positionNoiseStdM: s.calibNoiseStdM,
+      seed: s.calibSeed,
+      estimateBaseOffset: s.calibEstBase,
+      estimateToolOffset: s.calibEstTool,
+    });
+    set({ calibResult: res, statusMessage: res.statusMessage });
+    return res;
+  },
+
+  setImpedanceConfig: (patch) => set(patch),
+
+  runImpedanceAction: () => {
+    const s = get();
+    const fk = computeForwardKinematics(s.dhRows, s.q);
+    const desired: Vec3 = [
+      fk.position[0],
+      fk.position[1],
+      s.impWallEnabled ? s.impWallZ - 0.03 : fk.position[2] - 0.08,
+    ];
+    const res = simulateCartesianImpedance({
+      dhRows: s.dhRows,
+      qRefPose: s.q,
+      desiredPosition: desired,
+      initialPosition: [fk.position[0], fk.position[1], Math.max(fk.position[2], s.impWallZ + 0.08)],
+      Md: [s.impMd, s.impMd, s.impMd],
+      Bd: [s.impBd, s.impBd, s.impBd],
+      Kd: [s.impKd, s.impKd, s.impKd],
+      wallEnabled: s.impWallEnabled,
+      wallAxis: 'z',
+      wallCoordinate: s.impWallZ,
+      wallNormalPositive: true,
+      envStiffness: s.impEnvK,
+      envDamping: s.impEnvB,
+      duration: 2.5,
+      dt: 0.002,
+    });
+    set({ impResult: res, statusMessage: res.statusMessage });
+    return res;
+  },
+
+  setSensorConfig: (patch) => set(patch),
+
+  runSensorAction: () => {
+    const s = get();
+    const rep = runSensorSimulationAndEstimation({
+      duration: 3.0,
+      motionFreqHz: 0.6,
+      motionAmplitude: 0.8,
+      encoderCfg: {
+        bias: s.sensorBias,
+        noiseStd: s.sensorNoiseStd,
+        quantizationStep: s.sensorQuantStep,
+        sampleRateHz: s.sensorRateHz,
+        delaySamples: s.sensorDelaySteps,
+        seed: s.sensorSeed,
+      },
+      movingAvgWindow: s.sensorMaWin,
+      lowPassAlpha: s.sensorLpfAlpha,
+      kalmanProcessAccelVar: 8.0,
+      kalmanMeasVar: Math.max(1e-6, s.sensorNoiseStd * s.sensorNoiseStd),
+      estimatedEncoderBiasCorrection: s.sensorBias,
+    });
+    set({
+      sensorReport: rep,
+      statusMessage: `Sensor Kalman Vel RMS ${(rep.kalmanVelRms * 1000).toFixed(1)} mrad/s vs Raw Diff ${(rep.rawFiniteDiffVelRms * 1000).toFixed(1)} mrad/s.`,
+    });
+    return rep;
+  },
+
+  setPlannerConfig: (patch) => set(patch),
+
+  setPlannerGoalJoint: (idx, val) =>
+    set((s) => {
+      if (!Number.isFinite(val)) return s;
+      const goal = [...s.plannerGoalQ];
+      while (goal.length < s.dhRows.length) goal.push(s.dhRows[goal.length].home);
+      const r = s.dhRows[idx];
+      if (!r) return s;
+      goal[idx] = Math.max(r.min, Math.min(r.max, val));
+      return { plannerGoalQ: goal };
+    }),
+
+  runSamplingPlannerAction: () => {
+    const s = get();
+    const goalQ = s.dhRows.map((r, i) => s.plannerGoalQ[i] ?? s.trajTargetQ[i] ?? r.home);
+    const cfg = {
+      dhRows: s.dhRows,
+      robotId: s.robotId,
+      baseHeight: s.baseHeight,
+      obstacles: s.obstacles,
+      startQ: [...s.q],
+      goalQ,
+      seed: s.plannerSeed,
+      maxIterations: s.plannerMaxIter,
+      applySmoothing: s.plannerSmoothing,
+      trajectoryDuration: 2.5,
+    };
+    const res = s.plannerType === 'RRT' ? planRRT(cfg) : planPRM(cfg);
+    set({
+      plannerResult: res,
+      showPlannerOverlay: true,
+      plannerPlaying: false,
+      plannerPlayTime: 0,
+      statusMessage: res.statusMessage,
+    });
+    return res;
+  },
+
+  setPlannerPlaying: (playing) =>
+    set((s) => {
+      if (!s.plannerResult || !s.plannerResult.success || s.plannerResult.finalPathQ.length < 2) {
+        return { plannerPlaying: false };
+      }
+      if (playing && s.plannerPlayTime >= 2.5 - 1e-4) {
+        return { plannerPlaying: true, plannerPlayTime: 0, trajPlaying: false, ctrlPlaying: false, collabPlaying: false };
+      }
+      return { plannerPlaying: playing, trajPlaying: false, ctrlPlaying: false, collabPlaying: false };
+    }),
+
+  setPlannerPlayTime: (t) =>
+    set((s) => {
+      const res = s.plannerResult;
+      if (!res || !res.success || res.finalPathQ.length < 2) return { plannerPlayTime: 0, plannerPlaying: false };
+      const clamped = Math.max(0, Math.min(2.5, t));
+      const u = clamped / 2.5;
+      const segs = res.finalPathQ.length - 1;
+      const scaled = u * segs;
+      const i0 = Math.min(segs - 1, Math.floor(scaled));
+      const f = scaled - i0;
+      const qA = res.finalPathQ[i0];
+      const qB = res.finalPathQ[i0 + 1];
+      const qSample = qA.map((v, i) => v + f * (qB[i] - v));
+      const fk = computeForwardKinematics(s.dhRows, qSample);
+      return {
+        plannerPlayTime: clamped,
+        q: qSample,
+        directMatrix: s.transformMode === 'robot' ? mat4Clone(fk.endEffector) : s.directMatrix,
+        ...(clamped >= 2.5 ? { plannerPlaying: false } : {}),
+      };
+    }),
 }));

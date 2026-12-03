@@ -77,7 +77,12 @@ export interface ExperimentSpec {
     | 'trajectory'
     | 'pid'
     | 'gravity-comp'
-    | 'computed-torque';
+    | 'computed-torque'
+    | 'multi-robot'
+    | 'grasp'
+    | 'calibration'
+    | 'impedance'
+    | 'sensors';
 }
 
 export interface AssessmentQuestion {
