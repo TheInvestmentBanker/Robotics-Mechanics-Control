@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -113,12 +113,38 @@ function ToggleRow({
   );
 }
 
+function parseMatrixCellDraft(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (
+    trimmed === '' ||
+    trimmed === '-' ||
+    trimmed === '+' ||
+    trimmed === '.' ||
+    trimmed === '-.' ||
+    trimmed === '+.' ||
+    trimmed.endsWith('.') ||
+    /[eE][+-]?$/.test(trimmed)
+  ) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function formatCellValue(value: number): string {
+  return Number.isFinite(value) ? Number(cleanZero(value, 1e-8).toFixed(4)).toString() : 'NaN';
+}
+
 function MatrixCellInput({
   value,
   row,
   col,
   isBottomRow,
   isPositionCol,
+  isSelected,
+  inputRef,
+  onSelect,
+  onNavigate,
   onChange,
 }: {
   value: number;
@@ -126,39 +152,109 @@ function MatrixCellInput({
   col: number;
   isBottomRow: boolean;
   isPositionCol: boolean;
+  isSelected: boolean;
+  inputRef: (el: HTMLInputElement | null) => void;
+  onSelect: () => void;
+  onNavigate: (nextRow: number, nextCol: number) => void;
   onChange: (val: number) => void;
 }) {
-  const formatted = Number.isFinite(value) ? Number(cleanZero(value, 1e-8).toFixed(4)).toString() : 'NaN';
+  const formatted = formatCellValue(value);
   const [draft, setDraft] = useState(formatted);
   const [focused, setFocused] = useState(false);
+  const originalValueRef = useRef<number>(value);
+  const cancelledRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (!focused) setDraft(formatted);
   }, [formatted, focused]);
 
+  const commitDraft = () => {
+    const parsed = parseMatrixCellDraft(draft);
+    if (parsed !== null) {
+      onChange(parsed);
+      setDraft(formatCellValue(parsed));
+    } else {
+      setDraft(formatted);
+    }
+  };
+
   return (
     <input
+      ref={inputRef}
       type="text"
       inputMode="decimal"
       aria-label={`Matrix row ${row + 1} col ${col + 1}`}
       value={draft}
-      onFocus={() => setFocused(true)}
+      onFocus={(e) => {
+        originalValueRef.current = value;
+        cancelledRef.current = false;
+        setFocused(true);
+        onSelect();
+        e.currentTarget.select();
+      }}
       onChange={(e) => {
         const next = e.target.value;
         setDraft(next);
-        if (/^-?\d+(\.\d+)?$/.test(next.trim())) {
-          const parsed = Number(next);
-          if (Number.isFinite(parsed)) onChange(parsed);
+        const parsed = parseMatrixCellDraft(next);
+        if (parsed !== null) {
+          onChange(parsed);
         }
       }}
       onBlur={() => {
         setFocused(false);
-        const parsed = Number(draft);
-        if (Number.isFinite(parsed) && draft.trim() !== '') onChange(parsed);
-        else setDraft(formatted);
+        if (cancelledRef.current) {
+          cancelledRef.current = false;
+          return;
+        }
+        commitDraft();
       }}
-      className={`w-full px-1 py-1 text-right font-mono tabular-nums text-[11px] rounded border focus:outline-none focus:border-amber-400 transition-colors ${
-        isBottomRow
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitDraft();
+          e.currentTarget.blur();
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          cancelledRef.current = true;
+          const orig = originalValueRef.current;
+          onChange(orig);
+          setDraft(formatCellValue(orig));
+          e.currentTarget.blur();
+          return;
+        }
+        if (e.key === 'ArrowUp' && row > 0) {
+          e.preventDefault();
+          onNavigate(row - 1, col);
+          return;
+        }
+        if (e.key === 'ArrowDown' && row < 3) {
+          e.preventDefault();
+          onNavigate(row + 1, col);
+          return;
+        }
+        const start = e.currentTarget.selectionStart;
+        const end = e.currentTarget.selectionEnd;
+        const allSelected = start === 0 && end === draft.length;
+        if (e.key === 'ArrowLeft' && col > 0 && ((start === 0 && end === 0) || allSelected)) {
+          e.preventDefault();
+          onNavigate(row, col - 1);
+          return;
+        }
+        if (
+          e.key === 'ArrowRight' &&
+          col < 3 &&
+          ((start === draft.length && end === draft.length) || allSelected)
+        ) {
+          e.preventDefault();
+          onNavigate(row, col + 1);
+        }
+      }}
+      className={`w-full px-1 py-1 text-right font-mono tabular-nums text-[11px] rounded border focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50 transition-colors ${
+        isSelected
+          ? 'border-amber-400 ring-1 ring-amber-400/40 bg-[#181E2B] text-amber-100'
+          : isBottomRow
           ? 'bg-[#10141F] border-slate-800 text-slate-400'
           : isPositionCol
           ? 'bg-[#131A26] border-cyan-500/35 text-cyan-200'
@@ -295,6 +391,12 @@ export function MathInspectorPanel() {
   const [calcOpen, setCalcOpen] = useState(false);
 
   const [selectedCell, setSelectedCell] = useState<[number, number] | null>(null);
+  const cellRefs = useRef<Array<Array<HTMLInputElement | null>>>([
+    [null, null, null, null],
+    [null, null, null, null],
+    [null, null, null, null],
+    [null, null, null, null],
+  ]);
   const [showInverse, setShowInverse] = useState(false);
   const [copied, setCopied] = useState(false);
   const [mulLeftKey, setMulLeftKey] = useState('A1');
@@ -338,8 +440,12 @@ export function MathInspectorPanel() {
   }, [transformMode, directMatrix, matrixViewSelection, fk, dhRows.length, safeFrameIdx]);
 
   const se3Validation = useMemo(() => validateSE3(displayedMatrix), [displayedMatrix]);
-  const eePos = fk.position;
-  const eeRPY = fk.rpy;
+  const isDirectMode = transformMode === 'direct-matrix';
+  const eePos = isDirectMode ? mat4ExtractP(directMatrix) : fk.position;
+  const eeRPY = useMemo(() => {
+    if (!isDirectMode) return fk.rpy;
+    return se3Validation.isValidSE3 ? extractRPY(directMatrix) : null;
+  }, [isDirectMode, fk.rpy, se3Validation.isValidSE3, directMatrix]);
   const eeAxisAngle = useMemo(() => rotationToAxisAngle(fk.endEffector), [fk.endEffector]);
 
   const inverseMatrix = useMemo(() => {
@@ -386,8 +492,8 @@ export function MathInspectorPanel() {
         {/* ======================== A. END-EFFECTOR POSITION & ORIENTATION ======================== */}
         <section>
           <SectionHeader
-            title="End-Effector Pose"
-            meta={`Frame {${dhRows.length}}`}
+            title={isDirectMode ? 'Direct Transform Pose' : 'End-Effector Pose'}
+            meta={isDirectMode ? 'Direct {M}' : `Frame {${dhRows.length}}`}
             open={poseOpen}
             onToggle={() => setPoseOpen((v) => !v)}
           />
@@ -411,18 +517,26 @@ export function MathInspectorPanel() {
 
               <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1 font-mono tabular-nums text-[11px]">
                 <div className="text-[10px] text-slate-500 mb-1">Orientation RPY</div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Roll</span>
-                  <span className="text-slate-100">{(eeRPY.roll * RAD2DEG).toFixed(1)}°</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Pitch</span>
-                  <span className="text-slate-100">{(eeRPY.pitch * RAD2DEG).toFixed(1)}°</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Yaw</span>
-                  <span className="text-slate-100">{(eeRPY.yaw * RAD2DEG).toFixed(1)}°</span>
-                </div>
+                {eeRPY ? (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Roll</span>
+                      <span className="text-slate-100">{(eeRPY.roll * RAD2DEG).toFixed(1)}°</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Pitch</span>
+                      <span className="text-slate-100">{(eeRPY.pitch * RAD2DEG).toFixed(1)}°</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Yaw</span>
+                      <span className="text-slate-100">{(eeRPY.yaw * RAD2DEG).toFixed(1)}°</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-[10px] text-rose-400 leading-snug pt-1">
+                    Invalid SE(3): orientation undefined
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -519,11 +633,31 @@ export function MathInspectorPanel() {
                           col={c}
                           isBottomRow={r === 3}
                           isPositionCol={c === 3 && r < 3}
+                          isSelected={
+                            selectedCell !== null && selectedCell[0] === r && selectedCell[1] === c
+                          }
+                          inputRef={(el) => {
+                            cellRefs.current[r][c] = el;
+                          }}
+                          onSelect={() => setSelectedCell([r, c])}
+                          onNavigate={(nr, nc) => {
+                            setSelectedCell([nr, nc]);
+                            cellRefs.current[nr]?.[nc]?.focus();
+                          }}
                           onChange={(v) => setDirectMatrixCell(r, c, v)}
                         />
                       ))
                     )}
                   </div>
+                  {selectedCell && (
+                    <div className="px-2 py-1.5 rounded bg-[#080B11] border border-amber-500/30 text-[10px] text-slate-300 leading-snug">
+                      <span className="font-mono text-amber-300 mr-1">
+                        M[{selectedCell[0] + 1},{selectedCell[1] + 1}] ={' '}
+                        {fmt(directMatrix[selectedCell[0]][selectedCell[1]], 4)}
+                      </span>
+                      · {CELL_MEANINGS[selectedCell[0]][selectedCell[1]]}
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap gap-1">
                     <button

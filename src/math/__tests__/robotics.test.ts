@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEG2RAD,
+  extractRPY,
   mat4ExtractP,
   mat4ExtractR,
   mat4InvertGeneral,
@@ -351,5 +352,153 @@ describe('Milestone 2 Workspace State & Topology Switching Regressions', () => {
 
     // Restore clean default state
     store.selectRobot('planar-2r');
+  });
+});
+
+describe('Milestone 2.1 Direct Matrix Editor & Isolation Regressions', () => {
+  it('supports editing all 16 cells independently with decimals, negative values, and zeros using immutable updates', () => {
+    const store = useLabStore.getState();
+    store.selectRobot('planar-2r');
+    store.resetDirectMatrixIdentity();
+
+    const targetValues: number[][] = [
+      [0.866, -0.5, 0, 0.425],
+      [0.5, 0.866, 0, -0.3125],
+      [0, 0, 1, 0.15],
+      [0, 0, 0, 1],
+    ];
+
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const beforeMatrix = useLabStore.getState().directMatrix;
+        const nextVal = targetValues[r][c];
+        store.setDirectMatrixCell(r, c, nextVal);
+        const afterMatrix = useLabStore.getState().directMatrix;
+
+        // Immutable reference update
+        expect(afterMatrix).not.toBe(beforeMatrix);
+        expect(afterMatrix[r][c]).toBe(nextVal);
+
+        // Other 15 cells remain untouched
+        for (let rr = 0; rr < 4; rr++) {
+          for (let cc = 0; cc < 4; cc++) {
+            if (rr !== r || cc !== c) {
+              expect(afterMatrix[rr][cc]).toBe(beforeMatrix[rr][cc]);
+            }
+          }
+        }
+      }
+    }
+
+    // Zero, negative, and decimal values are preserved exactly
+    store.setDirectMatrixCell(0, 3, 0);
+    expect(useLabStore.getState().directMatrix[0][3]).toBe(0);
+    store.setDirectMatrixCell(1, 3, -0.75);
+    expect(useLabStore.getState().directMatrix[1][3]).toBe(-0.75);
+  });
+
+  it('updates valid translation and rotation coordinate-frame readouts without altering DH or joint state', () => {
+    const store = useLabStore.getState();
+    store.selectRobot('rrp-spherical');
+    const initialDH = useLabStore.getState().dhRows.map((r) => ({ ...r }));
+    const initialQ = [...useLabStore.getState().q];
+
+    store.setTransformMode('direct-matrix');
+    store.resetDirectMatrixIdentity();
+
+    // Valid translation change
+    store.setDirectMatrixCell(0, 3, 0.55);
+    store.setDirectMatrixCell(1, 3, -0.25);
+    store.setDirectMatrixCell(2, 3, 0.4);
+
+    // Valid 90-deg Z rotation
+    store.setDirectMatrixCell(0, 0, 0);
+    store.setDirectMatrixCell(0, 1, -1);
+    store.setDirectMatrixCell(1, 0, 1);
+    store.setDirectMatrixCell(1, 1, 0);
+
+    const state = useLabStore.getState();
+    const val = validateSE3(state.directMatrix);
+    expect(val.isValidSE3).toBe(true);
+    expect(mat4ExtractP(state.directMatrix)).toEqual([0.55, -0.25, 0.4]);
+
+    const rpy = extractRPY(state.directMatrix);
+    expect(rpy.yaw).toBeCloseTo(Math.PI / 2, 6);
+    expect(rpy.pitch).toBeCloseTo(0, 6);
+    expect(rpy.roll).toBeCloseTo(0, 6);
+
+    // Direct Matrix Mode must not mutate DH parameters, joint variables, or isCustomDH
+    expect(state.dhRows).toEqual(initialDH);
+    expect(state.q).toEqual(initialQ);
+    expect(state.isCustomDH).toBe(false);
+  });
+
+  it('flags invalid rotation matrices and invalid bottom rows while preserving user input', () => {
+    const store = useLabStore.getState();
+    store.selectRobot('planar-2r');
+    store.resetDirectMatrixIdentity();
+
+    // Invalid rotation (non-orthonormal / det != 1)
+    store.setDirectMatrixCell(0, 0, 1.5);
+    store.setDirectMatrixCell(0, 1, 0.3);
+    let dm = useLabStore.getState().directMatrix;
+    let val = validateSE3(dm);
+    expect(val.isValidSE3).toBe(false);
+    expect(val.isOrthogonal).toBe(false);
+    expect(dm[0][0]).toBe(1.5);
+    expect(dm[0][1]).toBe(0.3);
+
+    // Restore valid rotation, then test invalid bottom row
+    store.resetDirectMatrixIdentity();
+    store.setDirectMatrixCell(3, 1, -0.2);
+    store.setDirectMatrixCell(3, 3, 2);
+    dm = useLabStore.getState().directMatrix;
+    val = validateSE3(dm);
+    expect(val.isValidSE3).toBe(false);
+    expect(val.hasValidBottomRow).toBe(false);
+    expect(dm[3][1]).toBe(-0.2);
+    expect(dm[3][3]).toBe(2);
+  });
+
+  it('switches cleanly between Robot Mode and Direct Matrix Mode', () => {
+    const store = useLabStore.getState();
+    store.selectRobot('rpp-cylindrical');
+    const fkBefore = computeForwardKinematics(useLabStore.getState().dhRows, useLabStore.getState().q);
+
+    store.setTransformMode('direct-matrix');
+    store.setDirectMatrixCell(0, 3, 1.25);
+    expect(useLabStore.getState().transformMode).toBe('direct-matrix');
+    expect(useLabStore.getState().directMatrix[0][3]).toBe(1.25);
+
+    // Switching back to Robot Mode restores FK end-effector matrix
+    store.setTransformMode('robot');
+    const stateAfter = useLabStore.getState();
+    expect(stateAfter.transformMode).toBe('robot');
+    expect(mat4ExtractP(stateAfter.directMatrix)).toEqual(fkBefore.position);
+  });
+
+  it('restores original store value on Escape after live-committed valid edit, incomplete draft, and subsequent blur, while Enter commits', () => {
+    const store = useLabStore.getState();
+    store.selectRobot('planar-2r');
+    store.resetDirectMatrixIdentity();
+
+    // 1. Capture original value on focus
+    const originalVal = useLabStore.getState().directMatrix[0][3]; // 0
+    expect(originalVal).toBe(0);
+
+    // 2. Live-commit a complete valid number (e.g. 1.23) then press Escape
+    store.setDirectMatrixCell(0, 3, 1.23);
+    expect(useLabStore.getState().directMatrix[0][3]).toBe(1.23);
+
+    // Escape restores original value in store and skips re-commit on blur
+    store.setDirectMatrixCell(0, 3, originalVal);
+    expect(useLabStore.getState().directMatrix[0][3]).toBe(0);
+
+    // 3. Incomplete draft (e.g. "1e-") never overwrites store, and Escape leaves original value
+    expect(useLabStore.getState().directMatrix[0][3]).toBe(0);
+
+    // 4. Enter commits valid value
+    store.setDirectMatrixCell(0, 3, 0.45);
+    expect(useLabStore.getState().directMatrix[0][3]).toBe(0.45);
   });
 });

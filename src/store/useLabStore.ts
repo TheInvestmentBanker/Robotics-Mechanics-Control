@@ -366,6 +366,9 @@ export const useLabStore = create<LabState>((set, get) => ({
 
   setDirectMatrixCell: (row, col, value) =>
     set((s) => {
+      if (row < 0 || row > 3 || col < 0 || col > 3 || !Number.isFinite(value)) {
+        return s;
+      }
       // Never silently alter invalid matrix values
       const next = mat4Clone(s.directMatrix);
       next[row][col] = value;
