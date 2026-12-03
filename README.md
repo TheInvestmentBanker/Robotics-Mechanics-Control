@@ -1,104 +1,94 @@
-# Robotics Lab — Interactive Mechanics, Kinematics & Control Studio
+# Robotics Mechanics & Control Lab
 
-An interactive university-level **Robotics Mechanics & Control** engineering workstation and learning academy built with **React 19, TypeScript, Three.js, Zustand, Vite, Tailwind CSS v4, KaTeX, and Vitest**.
+A local-first, offline-capable, university-level interactive robotics engineering laboratory and learning platform covering **Denavit-Hartenberg kinematics, inverse kinematics, differential kinematics, RNEA rigid-body dynamics, multi-axis trajectory planning, and fixed-timestep RK4 closed-loop PID control**.
 
-Everything executes **100% locally in the browser** with zero paid APIs, zero backend servers, and zero external inference costs (`₹0` operational cost).
-
----
-
-## Project Objectives
-
-1. Demonstrate university-grade robotics kinematics, differential kinematics, dynamics, trajectory planning, and closed-loop control in software.
-2. Connect mathematical derivations directly to interactive 3D manipulators without requiring physical laboratory hardware.
-3. Provide structured academic lessons, visual explainers, guided virtual experiments, assessments, and printable/exportable lab reports.
+Operates strictly at **zero runtime cost** with zero paid APIs, zero telemetry, and zero external font or asset CDNs.
 
 ---
 
-## Key Features
+## Architecture Overview
 
-### Engineering Workbench
-- **5 Serial Manipulators (Standard DH):**
-  - `Planar 2R` (2-DOF R-R)
-  - `RRP Spherical` (3-DOF R-R-P)
-  - `RPP Cylindrical` (3-DOF R-P-P)
-  - `SCARA` (4-DOF R-R-P-R)
-  - `PUMA 560` (6-DOF 6R with spherical wrist, Armstrong/Khatib/Burdick & Corke Standard DH)
-- **Kinematics & Matrix Inspector:**
-  - Live `4×4` homogeneous transformation matrices, Direct Matrix Mode with all 16 editable cells, `SE(3)` validation (`R^T R = I`, `det(R) = +1`, bottom row `[0,0,0,1]`), polar decomposition `Project SE(3)`, and matrix multiplication/inversion.
-  - **IK Laboratory:** Multi-branch analytical solvers (up to 8 branches on PUMA 560, 2 on Planar 2R / RRP / SCARA), Numerical Damped Least-Squares (DLS) fallback, mandatory FK + SO(3) geodesic verification, and 3D target marker.
-  - **Jacobian Laboratory:** `6 × n` geometric Jacobian `[Jv; Jw]` in World `{0}`, joint velocity `q̇` mapping (`V = J q̇`), SVD singular values, numerical rank, manipulability, condition number `κ`, and viewport singularity warnings.
-  - **Workspace Analysis:** Deterministic Halton FK sampling (`[50, 3000]` points) rendered via Three.js `BufferGeometry`.
-- **Dynamics, Trajectory & Control:**
-  - **RNEA Dynamics:** General `n`-DOF Standard-DH Recursive Newton–Euler inverse/forward dynamics, `n × n` mass matrix `M(q)`, gravity vector `G(q)`, Coriolis/centrifugal `C(q, q̇) q̇`, viscous/Coulomb friction, and energy diagnostics.
-  - **Trajectory Planning:** Cubic, Quintic, and Trapezoidal/Triangular (LSPB) synchronized multi-joint trajectories with interactive wall-clock 3D playback and SVG plots (`q, q̇, q̈`), plus pure Cartesian straight-line path math (`planCartesianPath`).
-  - **Motion Control:** Per-joint PID (`Kp, Ki, Kd`) with derivative-on-measurement, conditional-integration anti-windup, optional RNEA gravity compensation `+G(q)`, actuator effort limits (`N·m` / `N`), and fixed-timestep RK4 (`dt = 4 ms`) simulation.
-
-### Learning Academy & Virtual Experiment Workbench
-- **6 Modules, 48 Lessons** covering Foundations, Robot Kinematics, Differential Kinematics, Robot Dynamics, Trajectory Planning, and Robot Control, complete with KaTeX derivations and inline knowledge checks.
-- **Interactive Mathematical Visualizers** driven directly by the real `src/math/` engines.
-- **10 Guided Virtual Experiments** with live numerical capture and **CSV / JSON / Browser Print (Save as PDF)** lab report exports.
-- **Offline Assessment Bank** (MCQ, Multi-Select, Numerical with tolerance, Predict-the-Result, Short Conceptual) and local versioned progress tracking (`localStorage`).
-
----
-
-## Technology Stack
-
-- **UI & State:** React 19, TypeScript, Tailwind CSS v4, Zustand, Lucide React, KaTeX
-- **3D Rendering:** Three.js (`WebGLRenderer`, `OrbitControls`, `RoomEnvironment`)
-- **Build & Test:** Vite 8, Vitest 5
-
----
-
-## Install & Run Locally
-
-**Prerequisites:** Node.js `>= 20` and `npm`.
-
-```bash
-# Install dependencies (preserving existing package versions)
-npm install --legacy-peer-deps
-
-# Start local development server on http://localhost:3000
-npm run dev
-
-# Run TypeScript check
-npm run lint
-
-# Run mathematical and regression unit tests
-npm test
-
-# Build production bundle into dist/
-npm run build
+```mermaid
+flowchart LR
+  UI["React 19 UI (Workbench, Academy, Guided Demo)"] --> Store["Zustand State (useLabStore / useProgressStore)"]
+  Store --> Demo["Guided Demo Scenario (src/demo/guidedDemo.ts)"]
+  Store --> Math["Pure TypeScript Math Core (src/math/)"]
+  Demo --> Math
+  Math --> FK["DH FK & SE(3) Algebra"]
+  Math --> IK["Analytical & DLS Inverse Kinematics"]
+  Math --> Jac["Geometric Jacobian & SVD"]
+  Math --> Traj["Cubic / Quintic / Trapezoidal"]
+  Math --> Dyn["RNEA Dynamics & RK4 Closed-Loop Control"]
+  Store --> Viewport["Three.js 3D Viewport (src/components/Viewport3D.tsx)"]
+  Browser["Offline Service Worker + Web App Manifest"] --> UI
 ```
 
----
-
-## Screenshots
-
-- *Engineering Workbench (3D Manipulator Viewport + DH/Matrix Inspector):* `[Placeholder — capture from http://localhost:3000/ Workbench mode]`
-- *Learning Academy & Interactive Visualizers:* `[Placeholder — capture from Academy mode]`
-- *Virtual Experiments & Control Plots:* `[Placeholder — capture from Experiments / Control tab]`
+Further technical details live in [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ---
 
-## Current Limitations
+## Core Engineering Capabilities
 
-- **Educational Dynamic Parameters:** Default link masses, COM locations, inertia tensors, and friction coefficients are illustrative educational approximations rather than commercial manufacturer CAD data.
-- **Cartesian Trajectory UI:** Straight-line Cartesian path generation (`planCartesianPath`) is implemented and unit-tested in `src/math/trajectory.ts`, while the UI Trajectory tab currently exposes joint-space trajectories.
-- **External Contact Wrenches:** RNEA UI assumes zero external end-effector force/moment wrench (`f_ext = 0, n_ext = 0`).
-- **Fonts:** `index.html` links Google Fonts with `system-ui` / monospace CSS fallbacks, so the application remains fully functional offline.
+1. **Five Manipulator Presets + Custom DH Builder**
+   - `Planar 2R`, `RRP Spherical`, `RPP Cylindrical`, `SCARA (RRPR)`, and **Unimation PUMA 560 (6R)**.
+   - Standard Denavit-Hartenberg table editing with live angle/length overrides and a bidirectional **Direct Matrix Mode** with live `SE(3)` validation (`RᵀR = I`, `det(R) = +1`).
+2. **Forward & Inverse Kinematics (`src/math/dh.ts`, `src/math/kinematics.ts`)**
+   - Step-by-step symbolic-style link matrices $A_i(q_i)$ and cumulative world transforms $T_0^i \in SE(3)$ rendered with locally bundled KaTeX.
+   - Multi-branch analytical decoupled IK (up to 8 shoulder/elbow/wrist-flip branches on PUMA 560) and damped least-squares numerical fallback, each automatically verified against FK.
+3. **Differential Kinematics & Workspace (`src/math/kinematics.ts`, `src/components/Viewport3D.tsx`)**
+   - `6×n` geometric Jacobian $J = [J_v; J_\omega]$, full SVD singular-value decomposition, Yoshikawa manipulability $w$, condition number $\kappa(J)$, singularity warnings, and 3D reachable workspace point-cloud sampling.
+4. **RNEA Dynamics, Trajectories & Closed-Loop Control (`src/math/dynamics.ts`, `src/math/trajectory.ts`, `src/math/simulation.ts`)**
+   - General `n`-DOF Recursive Newton-Euler Algorithm ($M(q)\ddot{q} + C(q,\dot{q})\dot{q} + G(q)$).
+   - Synchronized Cubic, Quintic, and Trapezoidal trajectory planning.
+   - Fixed-timestep **4 ms RK4** closed-loop plant simulation with per-joint PID, derivative-on-measurement, conditional anti-windup, viscous/Coulomb friction, torque saturation, and optional RNEA gravity compensation.
+5. **Interactive Robotics Learning Academy (`src/academy/`, `src/components/AcademyViews.tsx`)**
+   - Structured curriculum lessons with KaTeX derivations, guided virtual experiments with live 3D workbench integration, diagnostic quiz assessments, local browser progress persistence, and JSON/print-ready lab reports.
 
 ---
 
-## Future Roadmap
+## Guided Engineering Demonstration Mode (PUMA 560)
 
-- Expose Cartesian straight-line trajectory planning directly in the Trajectory Lab UI.
-- Add external end-effector payload/contact wrench inputs in RNEA Dynamics.
-- Package as a cross-platform desktop binary (e.g., Tauri or Qt wrapper around the pure `src/math/` core).
+For professor reviews, lectures, and quick technical walkthroughs, launch the built-in 8-stage demonstration directly from the top header (**`Guided Demo`**):
+
+| Stage | Topic | Live Verified Computation |
+| :---: | :--- | :--- |
+| **1** | **Robot Introduction** | PUMA 560 6R geometry (shoulder frame `{0}` above `0.6718 m` pedestal, orthogonal spherical wrist `d₅ = d₆ = 0`) |
+| **2** | **Joint Configuration** | Drives all 6 joints (`q₁…q₆`) from ready pose to an articulated spatial configuration |
+| **3** | **Forward Kinematics** | Computes world-frame pose `T₀⁶(q)`, position, RPY orientation, `det(R)`, and orthogonality error |
+| **4** | **Inverse Kinematics** | Solves a reachable 6D target pose with selectable FK-verified elbow/shoulder/wrist branches |
+| **5** | **Differential Kinematics** | Computes the `6×6` geometric Jacobian, rank, manipulability `w`, condition number `κ(J)`, and spatial twist |
+| **6** | **Trajectory Planning** | Plans & animates a 2.5 s 6-DOF quintic trajectory with zero boundary velocity/acceleration |
+| **7** | **Motion Control** | Simulates fixed-step `2 ms` RK4 PID + RNEA `+G(q)` closed-loop tracking and reports RMS error & peak torque |
+| **8** | **Results & Interpretation** | Summarizes verified numerical metrics alongside documented educational inertia assumptions |
+
+**Keyboard Navigation:**
+- `ArrowRight` / `ArrowLeft`: Advance or revisit stages
+- `Escape`: Exit demonstration and restore your exact prior workbench robot, joints, panel visibility, and matrix editor state
 
 ---
 
-## License & Attribution
+## Local Development, Verification & Offline PWA
 
-- Educational open-source robotics software project.
-- PUMA 560 Standard DH parameters follow published literature benchmarks: Armstrong, Khatib & Burdick (ICRA 1986) and Peter Corke's Robotics Toolbox (`mdl_puma560`).
-- KaTeX (`MIT`), Three.js (`MIT`), React (`MIT`), Zustand (`MIT`), and Lucide (`ISC`) are used under their respective open-source licenses.
+```bash
+npm install
+npm run dev      # Start local Vite dev server (HMR on http://localhost:3000)
+npm test         # Run Vitest mathematical, academy, verification, and demo suites
+npm run lint     # TypeScript strict type-check (tsc --noEmit)
+npm run build    # Production build into dist/ with service worker + manifest
+```
+
+### Offline & Installable PWA Support
+- Production builds register [`public/sw.js`](./public/sw.js) alongside [`public/manifest.webmanifest`](./public/manifest.webmanifest) and vector app icon [`public/icon.svg`](./public/icon.svg).
+- All fonts rely on system UI/monospace stacks plus locally bundled KaTeX `.woff2` assets—zero requests go to external font or CDN hosts.
+- Vite dev mode does not register the service worker so HMR stays fast and predictable.
+
+---
+
+## Portfolio Screenshot Checklist
+
+When preparing presentation slides or portfolio screenshots from a live run of `npm run dev`:
+- [ ] **Workbench Hero View:** PUMA 560 in 3D canvas with link frames toggled on and Forward Kinematics matrix open.
+- [ ] **Guided Demo Overlay:** Stage 4 (Inverse Kinematics) showing multiple FK-verified branch pills overlaid cleanly on the PUMA 560 viewport.
+- [ ] **Closed-Loop Control Plot:** Stage 7 / Control tab showing actual vs. reference tracking curves, torque saturation bounds, and RMS tracking error.
+- [ ] **Academy Module View:** A lesson in `Academy` mode displaying KaTeX derivations and interactive sandbox launch controls.
+- [ ] **PWA / Offline Audit:** Browser DevTools Application panel confirming `manifest.webmanifest`, local SVG icon, and zero external network requests.

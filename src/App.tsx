@@ -6,6 +6,7 @@ import {
   Cpu,
   FlaskConical,
   SlidersHorizontal,
+  Sparkles,
   Table2,
   X,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ import {
   ExperimentsView,
   ProgressView,
 } from './components/AcademyViews';
+import { GuidedDemoOverlay } from './components/GuidedDemoOverlay';
 import { MathInspectorPanel } from './components/MathInspectorPanel';
 import { RobotConfigPanel } from './components/RobotConfigPanel';
 import { Viewport3D } from './components/Viewport3D';
@@ -35,6 +37,10 @@ export default function App() {
   const setActiveInspectorTab = useLabStore((s) => s.setActiveInspectorTab);
   const resetHome = useLabStore((s) => s.resetHome);
   const clearStatusMessage = useLabStore((s) => s.clearStatusMessage);
+
+  const guidedDemoActive = useLabStore((s) => s.guidedDemoActive);
+  const enterGuidedDemo = useLabStore((s) => s.enterGuidedDemo);
+  const exitGuidedDemo = useLabStore((s) => s.exitGuidedDemo);
 
   const trajPlaying = useLabStore((s) => s.trajPlaying);
   const ctrlPlaying = useLabStore((s) => s.ctrlPlaying);
@@ -184,7 +190,28 @@ export default function App() {
           </nav>
         )}
 
-        <div className="flex items-center shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            aria-pressed={guidedDemoActive}
+            onClick={() => {
+              if (guidedDemoActive && appMode === 'workbench') {
+                exitGuidedDemo();
+              } else {
+                if (!guidedDemoActive) enterGuidedDemo();
+                setAppMode('workbench');
+              }
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              guidedDemoActive
+                ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/70 hover:bg-cyan-500/30'
+                : 'bg-[#132232] text-cyan-300 border-cyan-500/45 hover:bg-[#192D42]'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{guidedDemoActive ? 'Exit Demo' : 'Guided Demo'}</span>
+          </button>
+
           {appMode === 'workbench' ? (
             <button
               type="button"
@@ -248,6 +275,7 @@ export default function App() {
           className="flex-1 min-w-0 h-full relative"
         >
           <Viewport3D />
+          <GuidedDemoOverlay />
 
           {/* Compact Mobile/Tablet Drawer Triggers (< lg only) */}
           <div className="lg:hidden absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5">

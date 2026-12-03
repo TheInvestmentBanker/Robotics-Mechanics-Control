@@ -1,0 +1,18 @@
+{
+  "name": "Robotics Mechanics & Control Lab",
+  "short_name": "Robotics Lab",
+  "description": "Offline-capable interactive robotics kinematics, dynamics, control laboratory, and engineering learning academy.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080B11",
+  "theme_color": "#06B6D4",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

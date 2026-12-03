@@ -34,6 +34,14 @@ import {
   planMultiJointTrajectory,
   TrajectoryMethod,
 } from '../math/trajectory';
+import {
+  computeGuidedDemoBundle,
+  DEMO_JOINT_VELOCITIES,
+  DEMO_TARGET_REF_Q,
+  getDemoPumaGains,
+  GUIDED_DEMO_STAGES,
+  GuidedDemoBundle,
+} from '../demo/guidedDemo';
 
 export type TransformMode = 'robot' | 'direct-matrix';
 export type CameraPreset = 'iso' | 'top' | 'front' | 'side';
@@ -164,6 +172,31 @@ export interface LabState {
   hasSavedConfig: boolean;
   statusMessage: string | null;
 
+  // Guided Engineering Demonstration mode (non-destructive snapshot)
+  guidedDemoActive: boolean;
+  guidedDemoStage: number;
+  guidedDemoBundle: GuidedDemoBundle | null;
+  demoSnapshot: {
+    robotId: RobotId;
+    dhRows: DHRow[];
+    isCustomDH: boolean;
+    q: number[];
+    baseHeight: number;
+    baseRadius: number;
+    transformMode: TransformMode;
+    directMatrix: Mat4;
+    selectedFrameIndex: number;
+    matrixViewSelection: MatrixViewSelection;
+    activeInspectorTab: InspectorTab;
+    leftPanelOpen: boolean;
+    rightPanelOpen: boolean;
+    showIKTarget: boolean;
+    ikTarget: IKTargetPose;
+    showWorkspace: boolean;
+    showAxis: boolean;
+    showLabels: boolean;
+  } | null;
+
   // Actions
   selectRobot: (id: RobotId, overrideQ?: number[]) => void;
   setJointValue: (index: number, value: number) => void;
@@ -266,6 +299,11 @@ export interface LabState {
   saveConfiguration: () => void;
   restoreConfiguration: () => void;
   clearStatusMessage: () => void;
+
+  // Guided Engineering Demonstration
+  enterGuidedDemo: () => void;
+  setGuidedDemoStage: (stageIndex: number) => void;
+  exitGuidedDemo: () => void;
 }
 
 function checkHasSavedConfig(): boolean {
@@ -380,6 +418,11 @@ export const useLabStore = create<LabState>((set, get) => ({
 
   hasSavedConfig: checkHasSavedConfig(),
   statusMessage: null,
+
+  guidedDemoActive: false,
+  guidedDemoStage: 0,
+  guidedDemoBundle: null,
+  demoSnapshot: null,
 
   selectRobot: (id, overrideQ) => {
     const preset = ROBOT_PRESETS[id];
@@ -1087,4 +1130,209 @@ export const useLabStore = create<LabState>((set, get) => ({
   },
 
   clearStatusMessage: () => set({ statusMessage: null }),
+
+  enterGuidedDemo: () => {
+    const s = get();
+    const snapshot = s.guidedDemoActive
+      ? s.demoSnapshot
+      : {
+          robotId: s.robotId,
+          dhRows: cloneDHRows(s.dhRows),
+          isCustomDH: s.isCustomDH,
+          q: [...s.q],
+          baseHeight: s.baseHeight,
+          baseRadius: s.baseRadius,
+          transformMode: s.transformMode,
+          directMatrix: mat4Clone(s.directMatrix),
+          selectedFrameIndex: s.selectedFrameIndex,
+          matrixViewSelection: s.matrixViewSelection,
+          activeInspectorTab: s.activeInspectorTab,
+          leftPanelOpen: s.leftPanelOpen,
+          rightPanelOpen: s.rightPanelOpen,
+          showIKTarget: s.showIKTarget,
+          ikTarget: { ...s.ikTarget },
+          showWorkspace: s.showWorkspace,
+          showAxis: s.showAxis,
+          showLabels: s.showLabels,
+        };
+
+    const bundle = computeGuidedDemoBundle();
+    const puma = ROBOT_PRESETS['puma-560'];
+    const dhRows = cloneDHRows(puma.dh);
+    const q = [...bundle.readyQ];
+    const fk = computeForwardKinematics(dhRows, q);
+
+    set({
+      guidedDemoActive: true,
+      guidedDemoStage: 0,
+      guidedDemoBundle: bundle,
+      demoSnapshot: snapshot,
+      robotId: 'puma-560',
+      dhRows,
+      isCustomDH: false,
+      q,
+      baseHeight: puma.visualMountHeight,
+      baseRadius: 0.16,
+      selectedFrameIndex: dhRows.length,
+      matrixViewSelection: 'ee',
+      transformMode: 'robot',
+      directMatrix: mat4Clone(fk.endEffector),
+      activeInspectorTab: 'inspector',
+      leftPanelOpen: true,
+      rightPanelOpen: true,
+      showAxis: true,
+      showLabels: true,
+      showIKTarget: false,
+      ...buildLabDefaults(dhRows, q, 'puma-560'),
+      showWorkspace: false,
+      isAnimatingDemo: false,
+      trajPlaying: false,
+      ctrlPlaying: false,
+      cameraPreset: 'iso',
+      cameraResetNonce: s.cameraResetNonce + 1,
+      trailNonce: s.trailNonce + 1,
+      statusMessage: 'Entered Guided Engineering Demonstration (PUMA 560).',
+    });
+  },
+
+  setGuidedDemoStage: (stageIndex) => {
+    const s = get();
+    const clamped = Math.max(0, Math.min(GUIDED_DEMO_STAGES.length - 1, stageIndex));
+    const bundle = s.guidedDemoBundle ?? computeGuidedDemoBundle();
+    const stageSpec = GUIDED_DEMO_STAGES[clamped];
+    const puma = ROBOT_PRESETS['puma-560'];
+    const dhRows = s.robotId === 'puma-560' && !s.isCustomDH ? s.dhRows : cloneDHRows(puma.dh);
+
+    let nextQ = [...bundle.readyQ];
+    let showIKTarget = false;
+    let ikTarget = s.ikTarget;
+    let ikReport = s.ikReport;
+    let qDot = new Array(6).fill(0);
+    let trajResult = s.trajResult;
+    let trajPlaying = false;
+    let trajTime = 0;
+    let ctrlSimResult = s.ctrlSimResult;
+    let ctrlPlaying = false;
+    let ctrlPlayTime = 0;
+
+    if (clamped === 0) {
+      nextQ = [...bundle.readyQ];
+    } else if (clamped === 1 || clamped === 2) {
+      nextQ = [...bundle.stage2Q];
+    } else if (clamped === 3) {
+      showIKTarget = true;
+      ikReport = bundle.ikReport;
+      ikTarget = {
+        x: Number(bundle.ikTargetPos[0].toFixed(4)),
+        y: Number(bundle.ikTargetPos[1].toFixed(4)),
+        z: Number(bundle.ikTargetPos[2].toFixed(4)),
+        roll: bundle.ikTargetRpy.roll,
+        pitch: bundle.ikTargetRpy.pitch,
+        yaw: bundle.ikTargetRpy.yaw,
+        useOrientation: true,
+      };
+      nextQ = bundle.ikReport.solutions[0]?.q ? [...bundle.ikReport.solutions[0].q] : [...DEMO_TARGET_REF_Q];
+    } else if (clamped === 4) {
+      nextQ = [...bundle.stage2Q];
+      qDot = [...DEMO_JOINT_VELOCITIES];
+    } else if (clamped === 5) {
+      trajResult = bundle.trajectory;
+      trajTime = 0;
+      trajPlaying = true;
+      nextQ = [...bundle.readyQ];
+    } else if (clamped === 6) {
+      ctrlSimResult = bundle.controlSim;
+      ctrlPlayTime = 0;
+      ctrlPlaying = true;
+      nextQ = bundle.controlSim.samples[0]?.q ? [...bundle.controlSim.samples[0].q] : [...bundle.readyQ];
+    } else if (clamped === 7) {
+      nextQ = [...DEMO_TARGET_REF_Q];
+      ikReport = bundle.ikReport;
+      trajResult = bundle.trajectory;
+      ctrlSimResult = bundle.controlSim;
+    }
+
+    const fk = computeForwardKinematics(dhRows, nextQ);
+    set({
+      guidedDemoActive: true,
+      guidedDemoStage: clamped,
+      guidedDemoBundle: bundle,
+      robotId: 'puma-560',
+      dhRows,
+      isCustomDH: false,
+      q: nextQ,
+      directMatrix: mat4Clone(fk.endEffector),
+      transformMode: 'robot',
+      matrixViewSelection: 'ee',
+      activeInspectorTab: stageSpec.inspectorTab,
+      showIKTarget,
+      ikTarget,
+      ikReport,
+      selectedIKIndex: 0,
+      qDot,
+      trajMethod: 'quintic',
+      trajStartQ: [...bundle.readyQ],
+      trajTargetQ: [...DEMO_TARGET_REF_Q],
+      trajDuration: 2.5,
+      trajResult,
+      trajPlaying,
+      trajTime,
+      ctrlGains: getDemoPumaGains(dhRows),
+      ctrlGravityComp: true,
+      ctrlEnforceLimits: true,
+      ctrlDuration: 2.5,
+      ctrlSimResult,
+      ctrlPlaying,
+      ctrlPlayTime,
+      isAnimatingDemo: false,
+    });
+  },
+
+  exitGuidedDemo: () => {
+    const s = get();
+    const snap = s.demoSnapshot;
+    if (!snap) {
+      set({
+        guidedDemoActive: false,
+        guidedDemoStage: 0,
+        guidedDemoBundle: null,
+        trajPlaying: false,
+        ctrlPlaying: false,
+      });
+      return;
+    }
+
+    set({
+      guidedDemoActive: false,
+      guidedDemoStage: 0,
+      guidedDemoBundle: null,
+      demoSnapshot: null,
+      robotId: snap.robotId,
+      dhRows: cloneDHRows(snap.dhRows),
+      isCustomDH: snap.isCustomDH,
+      q: [...snap.q],
+      baseHeight: snap.baseHeight,
+      baseRadius: snap.baseRadius,
+      transformMode: snap.transformMode,
+      directMatrix: mat4Clone(snap.directMatrix),
+      selectedFrameIndex: snap.selectedFrameIndex,
+      matrixViewSelection: snap.matrixViewSelection,
+      activeInspectorTab: snap.activeInspectorTab,
+      leftPanelOpen: snap.leftPanelOpen,
+      rightPanelOpen: snap.rightPanelOpen,
+      ...buildLabDefaults(snap.dhRows, snap.q, snap.robotId),
+      showIKTarget: snap.showIKTarget,
+      ikTarget: { ...snap.ikTarget },
+      showWorkspace: snap.showWorkspace,
+      showAxis: snap.showAxis,
+      showLabels: snap.showLabels,
+      trajPlaying: false,
+      ctrlPlaying: false,
+      isAnimatingDemo: false,
+      cameraPreset: 'iso',
+      cameraResetNonce: s.cameraResetNonce + 1,
+      trailNonce: s.trailNonce + 1,
+      statusMessage: 'Exited Guided Demonstration and restored previous workbench configuration.',
+    });
+  },
 }));

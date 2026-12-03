@@ -72,3 +72,11 @@ src/
 - **`src/math/__tests__/robotics.test.ts`:** Unit & store regression tests covering SE(3) algebra, all 6 robot FK/IK benchmarks, Jacobian finite differences, 2-link energy conservation, Direct Matrix isolation, Milestone 3 features, and Milestone 4 RNEA/trajectory/control integration.
 - **`src/math/__tests__/verification.test.ts`:** Independent analytical reference systems (single-R, single-P, RRP closed-form, single-link pendulum, 2-DOF Polar R-P Euler–Lagrange), central finite-difference `Jv` and `Jw`, `NaN`/`Inf` safety checks, 180° axis-angle and gimbal-lock RPY checks, and RK4 timestep convergence.
 - **`src/math/__tests__/academy.test.ts`:** Lesson/curriculum integrity, progress schema migration, numerical tolerance scoring, report CSV/JSON serialization, and reset behavior.
+
+
+## 7. Guided Demonstration & Offline PWA Layer
+
+- **`src/demo/guidedDemo.ts`**: Pure TypeScript scenario builder executing `computeForwardKinematics`, `solveAllInverseKinematics`, `computeGeometricJacobian`, `analyzeJacobian`, `mapJointVelocities`, `planMultiJointTrajectory`, and `simulateClosedLoopControl` on the Unimation PUMA 560 (`6R`) model. Zero mock outputs.
+- **`src/store/useLabStore.ts` (`enterGuidedDemo`, `setGuidedDemoStage`, `exitGuidedDemo`)**: Captures a snapshot of the user's current workbench configuration (`robotId`, `dhRows`, `q`, `transformMode`, `directMatrix`, `ikTarget`, panel visibility) prior to launching the 8-stage demonstration and restores it verbatim upon exit without touching `useProgressStore`.
+- **`src/components/GuidedDemoOverlay.tsx`**: Accessible keyboard-navigable presenter strip (`ArrowLeft`, `ArrowRight`, `Escape`) displaying live mathematical telemetry and direct stage controls.
+- **Offline App Shell (`public/manifest.webmanifest`, `public/icon.svg`, `public/sw.js`, `src/main.tsx`)**: Registers the local service worker strictly in production builds (`import.meta.env.PROD`), eliminates remote font CDNs, and relies solely on local KaTeX fonts and system typography.
