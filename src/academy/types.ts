@@ -1,0 +1,126 @@
+import type { RobotId } from '../math/robots';
+
+export type AppViewMode = 'workbench' | 'academy' | 'experiments' | 'assessments' | 'progress';
+
+export type VisualizerKind =
+  | 'transforms'
+  | 'dh'
+  | 'ik'
+  | 'jacobian'
+  | 'dynamics'
+  | 'trajectory';
+
+export type QuestionKind =
+  | 'mcq'
+  | 'multi-select'
+  | 'numerical'
+  | 'short-answer'
+  | 'predict';
+
+export interface KnowledgeCheck {
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface Lesson {
+  id: string;
+  moduleId: string;
+  order: number;
+  title: string;
+  durationMin: number;
+  objectives: string[];
+  conceptExplanation: string;
+  mathLatex: string;
+  variables: Array<{ symbol: string; meaning: string; unit: string }>;
+  derivationSteps: string[];
+  engineeringInterpretation: string;
+  commonMistakes: string[];
+  practicalExample: string;
+  visualizer: VisualizerKind;
+  relatedExperimentId: string;
+  knowledgeCheck: KnowledgeCheck;
+}
+
+export interface LearningModule {
+  id: string;
+  order: number;
+  title: string;
+  subtitle: string;
+  lessons: Lesson[];
+}
+
+export interface ExperimentSpec {
+  id: string;
+  number: number;
+  title: string;
+  moduleId: string;
+  objective: string;
+  theory: string;
+  robotId: RobotId;
+  initialQ: number[];
+  instructions: string[];
+  expectedObservations: string[];
+  reflectionQuestions: string[];
+  completionCriteria: string;
+  focusMode: 'fk' | 'dh' | 'ik' | 'jacobian' | 'singularity' | 'workspace' | 'dynamics' | 'trajectory' | 'pid' | 'gravity-comp';
+}
+
+export interface AssessmentQuestion {
+  id: string;
+  moduleId: string;
+  kind: QuestionKind;
+  prompt: string;
+  mathLatex?: string;
+  options?: string[];
+  correctIndex?: number;
+  correctIndices?: number[];
+  numericAnswer?: number;
+  tolerance?: number;
+  unit?: string;
+  keywords?: string[];
+  modelAnswer?: string;
+  explanation: string;
+}
+
+export interface AssessmentAttempt {
+  id: string;
+  moduleId: string;
+  score: number;
+  total: number;
+  percentage: number;
+  timestamp: string;
+}
+
+export interface ExperimentRecord {
+  experimentId: string;
+  observations: string;
+  conclusion: string;
+  completed: boolean;
+  updatedAt: string;
+}
+
+export interface StudentProgressState {
+  schemaVersion: number;
+  completedLessonIds: string[];
+  bookmarkedLessonIds: string[];
+  lastAccessedLessonId: string;
+  experimentRecords: Record<string, ExperimentRecord>;
+  assessmentHistory: AssessmentAttempt[];
+}
+
+export interface ExperimentReportData {
+  generatedAt: string;
+  experimentId: string;
+  experimentTitle: string;
+  objective: string;
+  robotId: RobotId;
+  robotName: string;
+  initialConditions: Record<string, unknown>;
+  parametersUsed: Record<string, unknown>;
+  numericalResults: Array<{ metric: string; value: string; unit: string }>;
+  observations: string;
+  conclusion: string;
+  educationalDisclaimer: string;
+}

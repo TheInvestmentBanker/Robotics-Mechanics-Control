@@ -112,3 +112,31 @@ input[type="range"].eng-slider-amber::-moz-range-thumb {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Print stylesheet for browser Save as PDF experiment reports */
+@media print {
+  html, body, #root {
+    height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-area {
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .print-area * {
+    border-color: #cbd5e1 !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

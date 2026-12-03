@@ -1,0 +1,442 @@
+import { ROBOT_PRESETS, type RobotId } from '../math/robots';
+import type { AssessmentQuestion, ExperimentReportData, ExperimentSpec } from './types';
+
+export const ASSESSMENT_QUESTIONS: AssessmentQuestion[] = [
+  // Module 1: Foundations
+  {
+    id: 'q-m1-1',
+    moduleId: 'm1',
+    kind: 'mcq',
+    prompt: 'Which two properties must every 3x3 rotation matrix R in SO(3) satisfy?',
+    options: [
+      'R^T R = I and det(R) = +1',
+      'R^T = -R and det(R) = 0',
+      'Trace(R) = 3 and det(R) = -1',
+      'All entries non-negative and row sums equal to 1',
+    ],
+    correctIndex: 0,
+    explanation: 'SO(3) requires orthonormal columns (R^T R = I) and right-handed orientation preservation (det(R) = +1).',
+  },
+  {
+    id: 'q-m1-2',
+    moduleId: 'm1',
+    kind: 'numerical',
+    prompt: 'A pure translation T moves origin by [0.4, -0.3, 0.0] m with identity rotation. What is the Euclidean distance of the translated origin from World {0} (in m)?',
+    numericAnswer: 0.5,
+    tolerance: 1e-3,
+    unit: 'm',
+    explanation: 'sqrt(0.4^2 + (-0.3)^2 + 0^2) = sqrt(0.16 + 0.09) = 0.500 m.',
+  },
+  {
+    id: 'q-m1-3',
+    moduleId: 'm1',
+    kind: 'multi-select',
+    prompt: 'Select ALL manipulators in Robotics Lab that contain at least one prismatic (P) joint:',
+    options: ['Planar 2R', 'RRP Spherical', 'RPP Cylindrical', 'SCARA (4-DOF)', 'PUMA 560 (6R)'],
+    correctIndices: [1, 2, 3],
+    explanation: 'RRP (1P), RPP (2P), and SCARA (1P quill) contain prismatic joints; Planar 2R and PUMA 560 are all-revolute.',
+  },
+  {
+    id: 'q-m1-4',
+    moduleId: 'm1',
+    kind: 'short-answer',
+    prompt: 'Briefly explain why a 4x4 matrix with bottom row [0, 0, 0, 2] is NOT a valid SE(3) rigid transformation.',
+    keywords: ['bottom row', '1', 'scale', 'homogeneous', 'perspective'],
+    modelAnswer: 'SE(3) requires the bottom row to be [0, 0, 0, 1] so homogeneous coordinates remain unscaled without projective distortion.',
+    explanation: 'Any non-[0,0,0,1] bottom row introduces scaling or projective distortion rather than rigid-body motion.',
+  },
+
+  // Module 2: Kinematics
+  {
+    id: 'q-m2-1',
+    moduleId: 'm2',
+    kind: 'mcq',
+    prompt: 'In Standard Denavit-Hartenberg (SDH) convention, what is the exact matrix composition order for A_i?',
+    mathLatex: String.raw`A_i = \text{?}`,
+    options: [
+      'Rot_x(alpha_i) * Trans_x(a_i) * Trans_z(d_i) * Rot_z(theta_i)',
+      'Rot_z(theta_i) * Trans_z(d_i) * Trans_x(a_i) * Rot_x(alpha_i)',
+      'Trans_z(d_i) * Rot_x(alpha_i) * Rot_z(theta_i) * Trans_x(a_i)',
+      'Rot_y(theta_i) * Trans_x(d_i) * Rot_z(alpha_i)',
+    ],
+    correctIndex: 1,
+    explanation: 'SDH always composes Rot_z(theta_i) * Trans_z(d_i) * Trans_x(a_i) * Rot_x(alpha_i).',
+  },
+  {
+    id: 'q-m2-2',
+    moduleId: 'm2',
+    kind: 'numerical',
+    prompt: 'A Planar 2R arm has a_1 = 0.50 m and a_2 = 0.30 m. At q_1 = 0 deg and q_2 = 90 deg, what is the end-effector Y coordinate (in m)?',
+    numericAnswer: 0.3,
+    tolerance: 1e-3,
+    unit: 'm',
+    explanation: 'y = a1 sin(0) + a2 sin(90 deg) = 0 + 0.30 * 1 = 0.30 m.',
+  },
+  {
+    id: 'q-m2-3',
+    moduleId: 'm2',
+    kind: 'predict',
+    prompt: 'Predict what happens when you send a target orientation with Pitch = 30 deg, Roll = 0 deg to the 4-DOF SCARA IK solver.',
+    options: [
+      'SCARA solves all 6 DOF exactly',
+      'SCARA silently ignores Pitch and claims success',
+      'FK orientation verification rejects the target because 4-DOF SCARA constrains tool Z straight downward',
+      'SCARA rotates its prismatic joint to match pitch',
+    ],
+    correctIndex: 2,
+    explanation: 'Because SCARA has only vertical rotation axes (J1, J2, J4) and vertical quill (J3), it cannot tilt Roll or Pitch.',
+  },
+  {
+    id: 'q-m2-4',
+    moduleId: 'm2',
+    kind: 'numerical',
+    prompt: 'For Planar 2R with a_1 = 0.48 m and a_2 = 0.36 m, what is the maximum reachable planar radius r_max (in m)?',
+    numericAnswer: 0.84,
+    tolerance: 1e-3,
+    unit: 'm',
+    explanation: 'Maximum reach occurs at full extension (q_2 = 0): r_max = a_1 + a_2 = 0.48 + 0.36 = 0.84 m.',
+  },
+
+  // Module 3: Differential Kinematics
+  {
+    id: 'q-m3-1',
+    moduleId: 'm3',
+    kind: 'numerical',
+    prompt: 'A revolute joint rotates at q_dot = 1.5 rad/s about Z_0 with end-effector at [0.4, 0, 0] m relative to origin {0}. What is the magnitude of linear tip speed ||v|| (in m/s)?',
+    numericAnswer: 0.6,
+    tolerance: 1e-3,
+    unit: 'm/s',
+    explanation: 'v = (0, 0, 1.5) x (0.4, 0, 0) = (0, 0.6, 0) m/s, so ||v|| = 0.60 m/s.',
+  },
+  {
+    id: 'q-m3-2',
+    moduleId: 'm3',
+    kind: 'mcq',
+    prompt: 'For a prismatic joint i in a 6x n geometric Jacobian, what is column i?',
+    options: [
+      '[z_{i-1} x (o_n - o_{i-1}); z_{i-1}]',
+      '[z_{i-1}; 0_{3x1}]',
+      '[0_{3x1}; z_{i-1}]',
+      '[o_n; 0_{3x1}]',
+    ],
+    correctIndex: 1,
+    explanation: 'Prismatic joints translate purely along z_{i-1} (Jv = z_{i-1}) with zero rotational contribution (Jw = 0).',
+  },
+  {
+    id: 'q-m3-3',
+    moduleId: 'm3',
+    kind: 'predict',
+    prompt: 'Predict what happens to Yoshikawa manipulability w and condition number kappa as Planar 2R moves from J2 = 60 deg to J2 = 0 deg.',
+    options: [
+      'w increases to infinity and kappa approaches 1',
+      'w drops to 0 and kappa diverges toward infinity (Singular)',
+      'Both w and kappa stay constant',
+      'Only angular Jacobian vanishes while w stays positive',
+    ],
+    correctIndex: 1,
+    explanation: 'At J2 = 0 deg, both links align, losing radial velocity (sigma_min -> 0, w -> 0, kappa -> infinity).',
+  },
+  {
+    id: 'q-m3-4',
+    moduleId: 'm3',
+    kind: 'short-answer',
+    prompt: 'Why must rectangular task Jacobians (e.g., 3x4 or 6x4) use singular-value decomposition (SVD) instead of det(J) for singularity detection?',
+    keywords: ['square', 'rectangular', 'singular value', 'rank', 'undefined'],
+    modelAnswer: 'Determinants are only defined for square matrices, whereas SVD provides singular values, numerical rank, and conditioning for any m x n Jacobian.',
+    explanation: 'det(J) does not exist for non-square matrices, and even on square matrices a small determinant does not measure conditioning kappa.',
+  },
+
+  // Module 4: Dynamics
+  {
+    id: 'q-m4-1',
+    moduleId: 'm4',
+    kind: 'numerical',
+    prompt: 'A 1-link horizontal uniform rod of mass m = 2.0 kg and length L = 0.60 m is held static horizontally under gravity g = 9.81 m/s^2. What holding torque tau (in N*m) is required at the pivot?',
+    numericAnswer: 5.886,
+    tolerance: 0.02,
+    unit: 'N·m',
+    explanation: 'tau = m * g * (L / 2) = 2.0 * 9.81 * 0.30 = 5.886 N·m.',
+  },
+  {
+    id: 'q-m4-2',
+    moduleId: 'm4',
+    kind: 'numerical',
+    prompt: 'A vertical prismatic lift raises a total downstream mass of 4.0 kg upward with acceleration +2.0 m/s^2 against g = 9.81 m/s^2 (zero friction). What upward force (in N) is required?',
+    numericAnswer: 47.24,
+    tolerance: 0.1,
+    unit: 'N',
+    explanation: 'F = m (g + a) = 4.0 * (9.81 + 2.0) = 47.24 N.',
+  },
+  {
+    id: 'q-m4-3',
+    moduleId: 'm4',
+    kind: 'multi-select',
+    prompt: 'Select ALL true mathematical properties of the joint-space mass matrix M(q) for a valid non-degenerate serial robot:',
+    options: [
+      'It is symmetric (M = M^T)',
+      'It is positive definite (all eigenvalues > 0)',
+      'It depends on joint configuration q',
+      'It is skew-symmetric',
+    ],
+    correctIndices: [0, 1, 2],
+    explanation: 'M(q) is always symmetric positive-definite and configuration-dependent.',
+  },
+  {
+    id: 'q-m4-4',
+    moduleId: 'm4',
+    kind: 'predict',
+    prompt: 'In RNEA, if you set base linear acceleration a_{e,0} = -g_0 with q_dot = 0 and q_ddot = 0, what vector does ID(q, 0, 0) return (with friction disabled)?',
+    options: [
+      'Zero vector',
+      'The mass matrix diagonal',
+      'The gravity loading vector G(q)',
+      'Coriolis torque C(q, q_dot) q_dot',
+    ],
+    correctIndex: 2,
+    explanation: 'With zero velocities and accelerations, RNEA returns purely the gravitational effort G(q).',
+  },
+
+  // Module 5: Trajectory Planning
+  {
+    id: 'q-m5-1',
+    moduleId: 'm5',
+    kind: 'numerical',
+    prompt: 'A joint moves delta_q = 1.0 rad over T = 2.0 s using a cubic polynomial with zero initial and final velocities. What is its peak velocity (in rad/s) at t = 1.0 s?',
+    numericAnswer: 0.75,
+    tolerance: 1e-3,
+    unit: 'rad/s',
+    explanation: 'For cubic with v0 = vf = 0, v_peak = 1.5 * |delta_q| / T = 1.5 * 1.0 / 2.0 = 0.75 rad/s.',
+  },
+  {
+    id: 'q-m5-2',
+    moduleId: 'm5',
+    kind: 'numerical',
+    prompt: 'Using trapezoidal limits v_max = 1.0 rad/s and a_max = 2.0 rad/s^2, a short move has |delta_q| = 0.50 rad. What is the minimum feasible triangular duration T_min (in s)?',
+    numericAnswer: 1.0,
+    tolerance: 1e-3,
+    unit: 's',
+    explanation: '|delta_q| = 0.50 <= v_max^2 / a_max = 0.50, so T_min = 2 sqrt(0.50 / 2.0) = 2 * 0.5 = 1.00 s.',
+  },
+  {
+    id: 'q-m5-3',
+    moduleId: 'm5',
+    kind: 'mcq',
+    prompt: 'How many boundary conditions does a quintic polynomial trajectory enforce?',
+    options: ['3', '4', '5', '6 (q, q_dot, q_ddot at both t=0 and t=T)'],
+    correctIndex: 3,
+    explanation: 'A 5th-degree polynomial has 6 coefficients matching position, velocity, and acceleration at both endpoints.',
+  },
+  {
+    id: 'q-m5-4',
+    moduleId: 'm5',
+    kind: 'short-answer',
+    prompt: 'In multi-joint synchronized trajectory planning, how is the common duration T_sync determined when joints have different distances and speed limits?',
+    keywords: ['slowest', 'max', 'minimum', 'bottleneck', 'synchronize'],
+    modelAnswer: 'Compute the minimum feasible duration T_min,i for every joint and set T_sync = max(T_requested, max_i T_min,i) so all joints arrive together within limits.',
+    explanation: 'Matching all joints to the bottleneck duration guarantees synchronized arrival without exceeding any axis limits.',
+  },
+
+  // Module 6: Control & Simulation
+  {
+    id: 'q-m6-1',
+    moduleId: 'm6',
+    kind: 'numerical',
+    prompt: 'A single revolute joint holds a static gravity torque of G = 12 N*m using proportional-only control (K_i = 0, no gravity compensation) with K_p = 60 N*m/rad. What is the steady-state error magnitude (in rad)?',
+    numericAnswer: 0.2,
+    tolerance: 1e-3,
+    unit: 'rad',
+    explanation: 'In static equilibrium K_p * e_ss = G => e_ss = 12 / 60 = 0.20 rad.',
+  },
+  {
+    id: 'q-m6-2',
+    moduleId: 'm6',
+    kind: 'mcq',
+    prompt: 'Why does the closed-loop PID controller in Robotics Lab use conditional integration?',
+    options: [
+      'To prevent integrator windup when actuator effort saturates at +/-u_max',
+      'To turn RK4 into Euler integration',
+      'To disable proportional gain',
+      'To make friction negative',
+    ],
+    correctIndex: 0,
+    explanation: 'Conditional integration stops integrating error further into saturation, preventing delayed overshoot.',
+  },
+  {
+    id: 'q-m6-3',
+    moduleId: 'm6',
+    kind: 'predict',
+    prompt: 'Predict what happens to steady-state error in a PD controller (K_i = 0) under Planar -Y gravity when Gravity Compensation +G(q) is enabled.',
+    options: [
+      'Steady-state sag doubles',
+      'Gravity torque is canceled by +G(q), eliminating gravity-induced steady-state sag',
+      'Actuator limits drop to zero',
+      'The robot becomes unstable for all K_p > 0',
+    ],
+    correctIndex: 1,
+    explanation: 'Feedforward G(q) supplies the static holding torque so PD error converges to zero.',
+  },
+  {
+    id: 'q-m6-4',
+    moduleId: 'm6',
+    kind: 'short-answer',
+    prompt: 'Explain why closed-loop dynamic simulation uses a fixed timestep dt (e.g. 4 ms) instead of browser frame delta time.',
+    keywords: ['deterministic', 'frame rate', 'stability', 'independent', 'rk4'],
+    modelAnswer: 'Fixed timestep dt guarantees deterministic numerical stability and identical physical integration results regardless of monitor refresh rate or FPS drops.',
+    explanation: 'Decoupling physics integration timestep from rendering frame rate protects numerical accuracy and reproducibility.',
+  },
+];
+
+export type UserAnswerValue = number | number[] | string;
+
+export function evaluateAssessmentAnswer(
+  question: AssessmentQuestion,
+  answer: UserAnswerValue | undefined
+): { correct: boolean; feedback: string } {
+  if (answer === undefined || answer === '') {
+    return { correct: false, feedback: 'No answer submitted.' };
+  }
+
+  if (question.kind === 'mcq' || question.kind === 'predict') {
+    const ok = typeof answer === 'number' && answer === question.correctIndex;
+    return {
+      correct: ok,
+      feedback: ok ? `Correct. ${question.explanation}` : `Incorrect. ${question.explanation}`,
+    };
+  }
+
+  if (question.kind === 'multi-select') {
+    const selected = Array.isArray(answer) ? [...answer].sort((a, b) => a - b) : [];
+    const target = [...(question.correctIndices ?? [])].sort((a, b) => a - b);
+    const ok =
+      selected.length === target.length &&
+      selected.every((v, idx) => v === target[idx]);
+    return {
+      correct: ok,
+      feedback: ok ? `Correct. ${question.explanation}` : `Incorrect selection. ${question.explanation}`,
+    };
+  }
+
+  if (question.kind === 'numerical') {
+    const num = typeof answer === 'number' ? answer : Number(String(answer).trim());
+    const target = question.numericAnswer ?? 0;
+    const tol = question.tolerance ?? 1e-3;
+    const ok = Number.isFinite(num) && Math.abs(num - target) <= tol;
+    return {
+      correct: ok,
+      feedback: ok
+        ? `Correct (within +/-${tol} ${question.unit ?? ''}). ${question.explanation}`
+        : `Expected ${target} ${question.unit ?? ''} (+/-${tol}). ${question.explanation}`,
+    };
+  }
+
+  // short-answer: keyword concept match (offline deterministic check)
+  const text = String(answer).toLowerCase();
+  const keywords = question.keywords ?? [];
+  const hits = keywords.filter((kw) => text.includes(kw.toLowerCase())).length;
+  const ok = text.trim().length >= 8 && hits >= Math.min(2, keywords.length);
+  return {
+    correct: ok,
+    feedback: ok
+      ? `Key concepts identified (${hits}/${keywords.length}). Model answer: ${question.modelAnswer ?? question.explanation}`
+      : `Include core concepts (${keywords.slice(0, 3).join(', ')}). Model answer: ${question.modelAnswer ?? question.explanation}`,
+  };
+}
+
+export function scoreAssessment(
+  questions: AssessmentQuestion[],
+  answers: Record<string, UserAnswerValue>
+): {
+  score: number;
+  total: number;
+  percentage: number;
+  details: Array<{ questionId: string; correct: boolean; feedback: string }>;
+} {
+  const details = questions.map((q) => {
+    const res = evaluateAssessmentAnswer(q, answers[q.id]);
+    return { questionId: q.id, ...res };
+  });
+  const score = details.filter((d) => d.correct).length;
+  const total = questions.length;
+  const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+  return { score, total, percentage, details };
+}
+
+/** Deterministic Fisher-Yates shuffle using optional seed for reproducible tests. */
+export function shuffleQuestions<T>(items: T[], seed?: number): T[] {
+  const arr = [...items];
+  let state = seed ?? Date.now();
+  const rand = () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ============================================================================
+// Experiment Report Serialization (JSON + CSV, 100% client-side, zero cost)
+// ============================================================================
+
+export function buildExperimentReport(params: {
+  experiment: ExperimentSpec;
+  robotId: RobotId;
+  initialConditions: Record<string, unknown>;
+  parametersUsed: Record<string, unknown>;
+  numericalResults: Array<{ metric: string; value: string; unit: string }>;
+  observations: string;
+  conclusion: string;
+}): ExperimentReportData {
+  const preset = ROBOT_PRESETS[params.robotId];
+  return {
+    generatedAt: new Date().toISOString(),
+    experimentId: params.experiment.id,
+    experimentTitle: params.experiment.title,
+    objective: params.experiment.objective,
+    robotId: params.robotId,
+    robotName: preset.name,
+    initialConditions: params.initialConditions,
+    parametersUsed: params.parametersUsed,
+    numericalResults: params.numericalResults,
+    observations: params.observations,
+    conclusion: params.conclusion,
+    educationalDisclaimer:
+      preset.provenanceKind === 'literature'
+        ? 'Kinematics use published Standard DH parameters; dynamic inertial parameters (mass, COM, inertia, friction) are illustrative educational defaults.'
+        : 'Kinematic and dynamic parameters are illustrative educational approximations designed for robotics instruction.',
+  };
+}
+
+export function serializeReportJSON(report: ExperimentReportData): string {
+  return JSON.stringify(report, null, 2);
+}
+
+function csvEscape(cell: string): string {
+  const safe = cell.replace(/"/g, '""');
+  return /[",\n\r]/.test(safe) ? `"${safe}"` : safe;
+}
+
+export function serializeReportCSV(report: ExperimentReportData): string {
+  const lines: string[] = [
+    'Section,Metric,Value,Unit',
+    ['Metadata', 'Experiment Title', report.experimentTitle, ''].map(csvEscape).join(','),
+    ['Metadata', 'Robot', report.robotName, ''].map(csvEscape).join(','),
+    ['Metadata', 'Generated At', report.generatedAt, 'ISO-8601'].map(csvEscape).join(','),
+  ];
+
+  for (const [k, v] of Object.entries(report.parametersUsed)) {
+    lines.push(['Parameters', k, String(v), ''].map(csvEscape).join(','));
+  }
+
+  for (const row of report.numericalResults) {
+    lines.push(['Results', row.metric, row.value, row.unit].map(csvEscape).join(','));
+  }
+
+  lines.push(['Notes', 'Observations', report.observations, ''].map(csvEscape).join(','));
+  lines.push(['Notes', 'Conclusion', report.conclusion, ''].map(csvEscape).join(','));
+  lines.push(['Notice', 'Educational Disclaimer', report.educationalDisclaimer, ''].map(csvEscape).join(','));
+
+  return lines.join('\n');
+}

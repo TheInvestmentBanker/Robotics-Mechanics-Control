@@ -1,0 +1,250 @@
+import { DEG2RAD } from '../math/matrix';
+import type { ExperimentSpec } from './types';
+
+export const EXPERIMENTS: ExperimentSpec[] = [
+  {
+    id: 'exp-1',
+    number: 1,
+    title: 'Forward Kinematics of Planar 2R Manipulator',
+    moduleId: 'm2',
+    objective: 'Verify how joint angles q1 and q2 map via Standard DH transformations into end-effector position (x, y, z) and yaw orientation.',
+    theory: 'For Planar 2R with link lengths a1, a2 and alpha = 0: x = a1 cos(q1) + a2 cos(q1 + q2), y = a1 sin(q1) + a2 sin(q1 + q2), z = 0.',
+    robotId: 'planar-2r',
+    initialQ: [30 * DEG2RAD, 45 * DEG2RAD],
+    instructions: [
+      'Initialize Planar 2R at J1 = 30 deg, J2 = 45 deg.',
+      'Sweep Joint 1 and Joint 2 angles and observe the live end-effector pose and T_0^2 matrix.',
+      'Test J1 = 0 deg, J2 = 90 deg and verify x = a1, y = a2 analytically.',
+    ],
+    expectedObservations: [
+      'Z remains exactly 0.0000 m for all joint angles.',
+      'Total planar yaw equals J1 + J2.',
+      'The 4x4 transformation matrix satisfies det(R) = +1 and R^T R = I.',
+    ],
+    reflectionQuestions: [
+      'Why does changing J1 rotate the entire arm rigidly about World Z_0 while changing J2 alters radial reach?',
+      'What happens to radial reach when J2 = 0 deg vs J2 = +/-150 deg?',
+    ],
+    completionCriteria: 'Adjust J1 and J2, verify FK pose matches analytical trigonometry, and record observations.',
+    focusMode: 'fk',
+  },
+  {
+    id: 'exp-2',
+    number: 2,
+    title: 'DH Parameter Sensitivity & Frame Geometry',
+    moduleId: 'm2',
+    objective: 'Observe how modifying Standard DH parameters (a_i, alpha_i, d_i) alters physical link geometry and cumulative transforms.',
+    theory: 'Each row of the Standard DH table defines A_i = Rot_z(theta_i) Trans_z(d_i) Trans_x(a_i) Rot_x(alpha_i). Changing alpha_i tilts the distal joint axis z_i out of the XY plane.',
+    robotId: 'planar-2r',
+    initialQ: [25 * DEG2RAD, 50 * DEG2RAD],
+    instructions: [
+      'Inspect the default Standard DH table for Planar 2R (a1 = 0.48 m, a2 = 0.36 m, alpha = 0 deg).',
+      'Increase Link 1 length a1 from 0.48 m to 0.65 m and observe the updated 3D arm and T_0^2.',
+      'Change alpha_1 from 0 deg to 90 deg and observe how Joint 2 rotates out of the horizontal plane.',
+    ],
+    expectedObservations: [
+      'Increasing a1 shifts both Frame {1} and Frame {2} radially.',
+      'Setting alpha_1 = 90 deg makes Joint 2 motion vertical (non-zero Z coordinate).',
+    ],
+    reflectionQuestions: [
+      'Why does alpha_i rotate about x_i rather than x_{i-1} in Standard DH?',
+    ],
+    completionCriteria: 'Modify at least one DH parameter, observe the 3D frame shift, and document the effect.',
+    focusMode: 'dh',
+  },
+  {
+    id: 'exp-3',
+    number: 3,
+    title: 'Inverse Kinematics & Multiple Solution Branches',
+    moduleId: 'm2',
+    objective: 'Compare Elbow-Up/Elbow-Down (and PUMA 560 shoulder/wrist) IK branches and verify FK pose reconstruction.',
+    theory: 'Decoupled analytical IK solves closed-form trigonometric branches and checks each candidate via FK(q) and joint limits.',
+    robotId: 'puma-560',
+    initialQ: [0, 35 * DEG2RAD, -45 * DEG2RAD, 0, 40 * DEG2RAD, 0],
+    instructions: [
+      'Start with PUMA 560 (or Planar 2R) and solve IK for a reachable target pose.',
+      'Compare all valid branches returned by the solver (position and orientation residuals).',
+      'Test an unreachable target (e.g. X = 5.0 m) and confirm the solver reports Unreachable honestly.',
+    ],
+    expectedObservations: [
+      'Multiple distinct joint vectors produce the exact same end-effector pose (< 0.1 mm error).',
+      'Unreachable targets report failure with distance residual without clamping silently.',
+    ],
+    reflectionQuestions: [
+      'Why does a 6-DOF PUMA 560 yield fewer than 8 branches for some reachable poses?',
+    ],
+    completionCriteria: 'Solve a reachable multi-branch target and an unreachable target, then record observations.',
+    focusMode: 'ik',
+  },
+  {
+    id: 'exp-4',
+    number: 4,
+    title: 'Geometric Jacobian & Velocity Mapping',
+    moduleId: 'm3',
+    objective: 'Relate joint velocity rates q_dot to end-effector linear velocity v (m/s) and angular velocity omega (rad/s) via V = J(q) q_dot.',
+    theory: 'Revolute joints contribute J_v = z_{i-1} x (o_n - o_{i-1}), J_w = z_{i-1}; prismatic joints contribute J_v = z_{i-1}, J_w = 0.',
+    robotId: 'scara',
+    initialQ: [25 * DEG2RAD, 55 * DEG2RAD, 0.12, 15 * DEG2RAD],
+    instructions: [
+      'Inspect the 6x4 Jacobian of SCARA (R-R-P-R).',
+      'Set only Joint 3 (prismatic quill) velocity q_dot_3 = 0.25 m/s and verify omega = [0, 0, 0].',
+      'Set Joint 1 and Joint 2 velocities and observe linear/angular twist components.',
+    ],
+    expectedObservations: [
+      'Prismatic Joint 3 column has zero angular rows [0, 0, 0].',
+      'Linear speed ||v|| scales linearly with joint rates q_dot.',
+    ],
+    reflectionQuestions: [
+      'How do the signs of J4 vs J1/J2 angular columns reflect alpha_2 = 180 deg in SCARA?',
+    ],
+    completionCriteria: 'Test both revolute and prismatic velocity contributions and record twist outputs.',
+    focusMode: 'jacobian',
+  },
+  {
+    id: 'exp-5',
+    number: 5,
+    title: 'Singularity & Manipulability Investigation',
+    moduleId: 'm3',
+    objective: 'Observe rank deficiency, condition number explosion, and manipulability collapse at kinematic singularities.',
+    theory: 'At Planar 2R theta_2 = 0 deg, singular value sigma_min -> 0, condition number kappa -> infinity, and radial motion becomes impossible.',
+    robotId: 'planar-2r',
+    initialQ: [25 * DEG2RAD, 45 * DEG2RAD],
+    instructions: [
+      'Record initial singular values, rank, manipulability, and kappa at J2 = 45 deg.',
+      'Slowly move J2 toward 3 deg (Near Singularity) and then 0 deg (Singular).',
+      'Observe the viewport singularity indicator and condition number.',
+    ],
+    expectedObservations: [
+      'Manipulability drops to 0.0000 and rank drops from 2/2 to 1/2 at J2 = 0 deg.',
+      'The 3D viewport highlights the Singular status warning.',
+    ],
+    reflectionQuestions: [
+      'Which Cartesian velocity direction is lost when Planar 2R reaches full extension?',
+    ],
+    completionCriteria: 'Transition from Nominal -> Near Singularity -> Singular and log metrics.',
+    focusMode: 'singularity',
+  },
+  {
+    id: 'exp-6',
+    number: 6,
+    title: 'Workspace Sampling & Joint-Limit Exploration',
+    moduleId: 'm2',
+    objective: 'Visualize the FK-sampled reachable workspace cloud and quantify how joint limits shrink the spatial envelope.',
+    theory: 'Deterministic Halton joint sampling inside [q_min, q_max] maps valid configurations through FK(q) into a 3D point cloud.',
+    robotId: 'rrp-spherical',
+    initialQ: [35 * DEG2RAD, 55 * DEG2RAD, 0.45],
+    instructions: [
+      'Enable the 3D Workspace Cloud and inspect bounds at 700 and 1500 samples.',
+      'Tighten Joint 3 (Boom Stroke) max limit or Joint 2 angle limits and observe the workspace envelope shrink.',
+    ],
+    expectedObservations: [
+      'Every workspace point originates from valid FK(q) evaluations.',
+      'Increasing sample density refines visual coverage up to the 3000-point cap.',
+    ],
+    reflectionQuestions: [
+      'Why does RRP Spherical exhibit a hollow inner cylinder near the waist axis?',
+    ],
+    completionCriteria: 'Enable workspace visualization, vary density/limits, and record bounding radii.',
+    focusMode: 'workspace',
+  },
+  {
+    id: 'exp-7',
+    number: 7,
+    title: 'RNEA Robot Dynamics & Inertial Sensitivity',
+    moduleId: 'm4',
+    objective: 'Inspect mass matrix M(q), gravity G(q), Coriolis C(q,q_dot)q_dot, friction, and energy using general n-DOF RNEA.',
+    theory: 'tau = M(q) q_ddot + C(q, q_dot) q_dot + G(q) + tau_f. Static holding torque depends linearly on link masses and gravity vector.',
+    robotId: 'planar-2r',
+    initialQ: [0, 0],
+    instructions: [
+      'Switch Gravity Vector to Planar -Y (0, -9.807, 0) m/s^2.',
+      'Double Link 1 and Link 2 masses and observe M(q) and G(q) scale proportionally.',
+      'Add non-zero q_dot and q_ddot to inspect Coriolis, inertial, and friction terms.',
+    ],
+    expectedObservations: [
+      'M(q) remains symmetric positive definite (SPD Verified).',
+      'Zero-G reduces G(q) and potential energy U to exactly 0.000.',
+    ],
+    reflectionQuestions: [
+      'Why does changing Link 2 mass increase M_11 as well as M_22?',
+    ],
+    completionCriteria: 'Vary mass and gravity vector, inspect M(q) and G(q), and record observations.',
+    focusMode: 'dynamics',
+  },
+  {
+    id: 'exp-8',
+    number: 8,
+    title: 'Trajectory Profile Comparison (Cubic, Quintic, Trapezoidal)',
+    moduleId: 'm5',
+    objective: 'Compare position, velocity, and acceleration smoothness across Cubic, Quintic, and Trapezoidal trajectories.',
+    theory: 'Cubic gives linear acceleration with boundary jumps; Quintic enforces zero start/end acceleration; Trapezoidal maintains constant cruise speed.',
+    robotId: 'rpp-cylindrical',
+    initialQ: [30 * DEG2RAD, 0.28, 0.42],
+    instructions: [
+      'Generate a synchronized multi-joint trajectory using Cubic, then Quintic, then Trapezoidal.',
+      'Compare peak velocities and boundary accelerations in the SVG plots.',
+      'Play back the trajectory in 3D and verify Pause/Resume/Reset behavior.',
+    ],
+    expectedObservations: [
+      'Cubic acceleration jumps at t = 0 and t = T, whereas Quintic starts and ends smoothly at 0.',
+      'Trapezoidal displays flat constant-velocity cruise segments when duration allows.',
+    ],
+    reflectionQuestions: [
+      'Which profile minimizes mechanical jerk at start/stop, and why?',
+    ],
+    completionCriteria: 'Generate all three trajectory types, inspect plots, and play back in 3D.',
+    focusMode: 'trajectory',
+  },
+  {
+    id: 'exp-9',
+    number: 9,
+    title: 'Closed-Loop PID Tuning & Actuator Saturation',
+    moduleId: 'm6',
+    objective: 'Observe how Kp, Ki, Kd and motor effort limits govern tracking error, overshoot, and saturation duration.',
+    theory: 'Closed-loop PID drives the RNEA forward-dynamics plant at fixed timestep dt = 4 ms with derivative-on-measurement and anti-windup.',
+    robotId: 'planar-2r',
+    initialQ: [32 * DEG2RAD, 48 * DEG2RAD],
+    instructions: [
+      'Run Closed-Loop Control with default PID gains and note RMS Error and Max Error.',
+      'Lower Kp (e.g. 75 -> 15) and re-simulate to observe increased tracking lag.',
+      'Tighten tau_max to 1.0 N·m to trigger actuator saturation warnings and observe flat-topped effort plots.',
+    ],
+    expectedObservations: [
+      'Higher Kp reduces tracking error when within actuator torque limits.',
+      'Tight torque limits saturate effort and report non-zero Sat Time.',
+    ],
+    reflectionQuestions: [
+      'How does conditional-integration anti-windup protect transient response during saturation?',
+    ],
+    completionCriteria: 'Compare two gain/saturation runs and record RMS error and saturation metrics.',
+    focusMode: 'pid',
+  },
+  {
+    id: 'exp-10',
+    number: 10,
+    title: 'Gravity Compensation in Closed-Loop Control',
+    moduleId: 'm6',
+    objective: 'Quantify tracking improvement when nonlinear RNEA gravity compensation +G(q) is added to PID.',
+    theory: 'tau_cmd = tau_PID + G(q) cancels gravity torque at every joint angle so feedback gains do not sag under static weight.',
+    robotId: 'planar-2r',
+    initialQ: [0, 0],
+    instructions: [
+      'Set Gravity Vector to Planar -Y (0, -9.807, 0) in Dynamics tab.',
+      'In Control tab, set Ki = 0 on Joint 1 and run simulation WITH Gravity Compensation disabled.',
+      'Enable Gravity Compensation (+G(q)) and re-simulate; compare RMS error and steady-state offset.',
+    ],
+    expectedObservations: [
+      'Without Ki and without +G(q), Joint 1 sags below reference due to e_ss = G / Kp.',
+      'Enabling +G(q) eliminates gravity sag cleanly.',
+    ],
+    reflectionQuestions: [
+      'Why is feedforward +G(q) superior to simply cranking Ki very high?',
+    ],
+    completionCriteria: 'Compare Gravity Compensation OFF vs ON and document the tracking difference.',
+    focusMode: 'gravity-comp',
+  },
+];
+
+export function getExperimentById(id: string): ExperimentSpec | undefined {
+  return EXPERIMENTS.find((e) => e.id === id);
+}

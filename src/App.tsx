@@ -1,5 +1,22 @@
 import { useEffect, useState } from 'react';
-import { SlidersHorizontal, Table2, X } from 'lucide-react';
+import {
+  Award,
+  BookOpen,
+  ClipboardCheck,
+  Cpu,
+  FlaskConical,
+  SlidersHorizontal,
+  Table2,
+  X,
+} from 'lucide-react';
+import { useProgressStore } from './academy/progressStore';
+import type { AppViewMode } from './academy/types';
+import {
+  AcademyView,
+  AssessmentsView,
+  ExperimentsView,
+  ProgressView,
+} from './components/AcademyViews';
 import { MathInspectorPanel } from './components/MathInspectorPanel';
 import { RobotConfigPanel } from './components/RobotConfigPanel';
 import { Viewport3D } from './components/Viewport3D';
@@ -21,6 +38,11 @@ export default function App() {
 
   const trajPlaying = useLabStore((s) => s.trajPlaying);
   const ctrlPlaying = useLabStore((s) => s.ctrlPlaying);
+
+  // App-wide section mode: Engineering Workbench vs Learning Academy / Experiments / Assessments / Progress
+  const [appMode, setAppMode] = useState<AppViewMode>('workbench');
+  const [selectedExpId, setSelectedExpId] = useState<string>('exp-1');
+  const setLastAccessedLesson = useProgressStore((s) => s.setLastAccessedLesson);
 
   // Mobile/tablet slide-over drawers (< lg) preserving full-screen 3D viewport
   const [mobileDrawer, setMobileDrawer] = useState<'none' | 'left' | 'right'>('none');
@@ -92,48 +114,126 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen bg-[#080B11] text-[#E6ECF5] flex flex-col overflow-hidden">
-      {/* Compact 3-Zone Top Bar Contract: [Brand] — [4 single-line nav links] — [1 primary action] */}
-      <header className="h-12 shrink-0 flex items-center justify-between gap-8 px-5 bg-[#0A0E16] border-b border-slate-800/90">
-        <a
-          href="#manipulator-studio"
-          onClick={(e) => {
-            e.preventDefault();
-            selectRobot('planar-2r');
-          }}
-          className="font-display text-[15px] font-semibold tracking-tight text-slate-100 whitespace-nowrap shrink-0"
-        >
-          Robotics Lab
-        </a>
+      {/* Compact Top Bar: [Brand] — [Mode Switcher + Workbench Nav] — [Reset Home] */}
+      <header className="h-12 shrink-0 flex items-center justify-between gap-4 px-4 bg-[#0A0E16] border-b border-slate-800/90 no-print overflow-x-auto">
+        <div className="flex items-center gap-4 shrink-0">
+          <a
+            href="#manipulator-studio"
+            onClick={(e) => {
+              e.preventDefault();
+              setAppMode('workbench');
+              selectRobot('planar-2r');
+            }}
+            className="font-display text-[15px] font-semibold tracking-tight text-slate-100 whitespace-nowrap shrink-0"
+          >
+            Robotics Lab
+          </a>
 
-        <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium">
-          {navItems.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={item.onClick}
-              className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
-                item.active
-                  ? 'text-cyan-300 border-cyan-400'
-                  : 'text-slate-400 hover:text-slate-100 border-transparent'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+          <div
+            role="tablist"
+            aria-label="Application Mode"
+            className="flex items-center gap-1 p-0.5 bg-[#080B11] border border-slate-800 rounded-md"
+          >
+            {(
+              [
+                ['workbench', 'Workbench', Cpu],
+                ['academy', 'Academy', BookOpen],
+                ['experiments', 'Experiments', FlaskConical],
+                ['assessments', 'Assessments', ClipboardCheck],
+                ['progress', 'Progress', Award],
+              ] as const
+            ).map(([mode, label, Icon]) => {
+              const active = appMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setAppMode(mode)}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'bg-[#152233] text-cyan-200 border border-cyan-500/45'
+                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  }`}
+                >
+                  <Icon className="w-3 h-3" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {appMode === 'workbench' && (
+          <nav className="hidden xl:flex items-center gap-4 text-[12px] font-medium">
+            {navItems.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={item.onClick}
+                className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
+                  item.active
+                    ? 'text-cyan-300 border-cyan-400'
+                    : 'text-slate-400 hover:text-slate-100 border-transparent'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        )}
 
         <div className="flex items-center shrink-0">
-          <button
-            type="button"
-            onClick={resetHome}
-            className="px-3.5 py-1.5 text-xs font-medium text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Reset Home
-          </button>
+          {appMode === 'workbench' ? (
+            <button
+              type="button"
+              onClick={resetHome}
+              className="px-3.5 py-1.5 text-xs font-medium text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Reset Home
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAppMode('workbench')}
+              className="px-3 py-1.5 text-xs font-medium text-cyan-200 bg-[#132232] hover:bg-[#192D42] border border-cyan-500/45 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Open 3D Workbench
+            </button>
+          )}
         </div>
       </header>
 
+      {appMode === 'academy' && (
+        <AcademyView
+          onSwitchMode={setAppMode}
+          onSelectExperiment={(id) => setSelectedExpId(id)}
+        />
+      )}
+      {appMode === 'experiments' && (
+        <ExperimentsView
+          selectedExperimentId={selectedExpId}
+          onSelectExperiment={(id) => setSelectedExpId(id)}
+          onOpenWorkbenchTab={(tab) => {
+            setRightPanelOpen(true);
+            setActiveInspectorTab(tab);
+            setAppMode('workbench');
+          }}
+        />
+      )}
+      {appMode === 'assessments' && <AssessmentsView />}
+      {appMode === 'progress' && (
+        <ProgressView
+          onOpenLesson={(lessonId) => {
+            setLastAccessedLesson(lessonId);
+            setAppMode('academy');
+          }}
+        />
+      )}
+
       {/* Main Full-Screen Hero-First Three-Panel Engineering Workspace */}
+      {appMode === 'workbench' && (
       <main className="flex-1 min-h-0 flex overflow-hidden relative">
         {/* Desktop Left Collapsible Panel */}
         {leftPanelOpen && (
@@ -220,6 +320,7 @@ export default function App() {
           </div>
         )}
       </main>
+      )}
     </div>
   );
 }
