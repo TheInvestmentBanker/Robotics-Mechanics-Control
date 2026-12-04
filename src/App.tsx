@@ -50,6 +50,8 @@ export default function App() {
   const mobileSimPlaying = useLabStore((s) => s.mobileSimPlaying);
   const mobileNavPlaying = useLabStore((s) => s.mobileNavPlaying);
   const mobileManipPlaying = useLabStore((s) => s.mobileManipPlaying);
+  const servoPlaying = useLabStore((s) => s.servoPlaying);
+  const missionPlaying = useLabStore((s) => s.missionPlaying);
   const mobileModeEnabled = useLabStore((s) => s.mobileModeEnabled);
 
   // App-wide section mode: Engineering Workbench vs Learning Academy / Experiments / Assessments / Progress
@@ -70,15 +72,19 @@ export default function App() {
       !plannerPlaying &&
       !mobileSimPlaying &&
       !mobileNavPlaying &&
-      !mobileManipPlaying
+      !mobileManipPlaying &&
+      !servoPlaying &&
+      !missionPlaying
     ) {
       return;
     }
     let rafId = 0;
     let last = performance.now();
+    let accumStep = 0;
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
+      accumStep += dt;
       const st = useLabStore.getState();
       if (st.trajPlaying) {
         st.setTrajTime(st.trajTime + dt * st.trajSpeed);
@@ -96,6 +102,12 @@ export default function App() {
         st.tickMobileNavFollow(dt);
       } else if (st.mobileManipPlaying) {
         st.setMobileManipTime(st.mobileManipTime + dt);
+      } else if (st.servoPlaying && accumStep >= 0.05) {
+        accumStep = 0;
+        st.stepServoIndex(st.servoPlayIdx + 1);
+      } else if (st.missionPlaying && accumStep >= 0.14) {
+        accumStep = 0;
+        st.stepMissionAction();
       }
       const next = useLabStore.getState();
       if (
@@ -106,14 +118,16 @@ export default function App() {
         next.plannerPlaying ||
         next.mobileSimPlaying ||
         next.mobileNavPlaying ||
-        next.mobileManipPlaying
+        next.mobileManipPlaying ||
+        next.servoPlaying ||
+        next.missionPlaying
       ) {
         rafId = requestAnimationFrame(tick);
       }
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [trajPlaying, ctrlPlaying, cartPlaying, collabPlaying, plannerPlaying, mobileSimPlaying, mobileNavPlaying, mobileManipPlaying]);
+  }, [trajPlaying, ctrlPlaying, cartPlaying, collabPlaying, plannerPlaying, mobileSimPlaying, mobileNavPlaying, mobileManipPlaying, servoPlaying, missionPlaying]);
 
   // Keyboard teleoperation (WASD) when Mobile Robotics mode is active
   useEffect(() => {

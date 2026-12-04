@@ -49,6 +49,15 @@ import {
   MobileManipulationPanel,
   MobileNavPlanningPanel,
 } from './MobileNavigationManipTabs';
+import {
+  CameraLabPanel,
+  VisionPosePanel,
+  VisualServoPanel,
+} from './VisionCameraTabs';
+import {
+  AssemblyMissionPanel,
+  TaskPlannerPanel,
+} from './AutomationMissionTabs';
 
 const CELL_MEANINGS: string[][] = [
   [
@@ -638,6 +647,33 @@ export function MathInspectorPanel() {
             );
           })}
         </div>
+        <div className="grid grid-cols-5 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+          {(
+            [
+              ['vision-cam', 'Cam'],
+              ['vision-cv', 'CV/Pose'],
+              ['vision-servo', 'Servo'],
+              ['vision-bt', 'BT'],
+              ['vision-mission', 'Mission'],
+            ] as Array<[InspectorTab, string]>
+          ).map(([tabId, label]) => {
+            const active = activeInspectorTab === tabId;
+            return (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => setActiveInspectorTab(tabId)}
+                className={`px-0.5 py-1 text-[9px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-violet-500/20 text-violet-200 border border-violet-500/45'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3.5">
@@ -660,6 +696,11 @@ export function MathInspectorPanel() {
         {activeInspectorTab === 'mobile-nav' && <MobileNavPlanningPanel />}
         {activeInspectorTab === 'mobile-ekf' && <MobileLocalizationPanel />}
         {activeInspectorTab === 'mobile-manip' && <MobileManipulationPanel />}
+        {activeInspectorTab === 'vision-cam' && <CameraLabPanel />}
+        {activeInspectorTab === 'vision-cv' && <VisionPosePanel />}
+        {activeInspectorTab === 'vision-servo' && <VisualServoPanel />}
+        {activeInspectorTab === 'vision-bt' && <TaskPlannerPanel />}
+        {activeInspectorTab === 'vision-mission' && <AssemblyMissionPanel />}
         {activeInspectorTab === 'inspector' && (
           <>
         {/* ======================== A. END-EFFECTOR POSITION & ORIENTATION ======================== */}

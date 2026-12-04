@@ -110,3 +110,4 @@ When preparing presentation slides or portfolio screenshots from a live run of `
 - [ ] **Closed-Loop Control Plot:** Stage 7 / Control tab showing actual vs. reference tracking curves, torque saturation bounds, and RMS tracking error.
 - [ ] **Academy Module View:** A lesson in `Academy` mode displaying KaTeX derivations and interactive sandbox launch controls.
 - [ ] **PWA / Offline Audit:** Browser DevTools Application panel confirming `manifest.webmanifest`, local SVG icon, and zero external network requests.
+- [ ] **Computer Vision & Autonomous Mission (Milestone 11):** `Cam`, `CV/Pose`, `Servo`, `BT`, and `Mission` Workbench tabs showing offscreen camera capture, side-by-side filtered & HSV segmentation canvases, IBVS pixel convergence, live Behavior Tree status execution, and full autonomous mobile pick-and-place verification.

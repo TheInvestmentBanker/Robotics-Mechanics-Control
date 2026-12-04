@@ -384,6 +384,15 @@ function mat3VecMul(M: Mat3, v: Vec3): Vec3 {
   ];
 }
 
+function resolveLinksForDH(
+  dhRows: DHRow[],
+  links: LinkInertialParams[]
+): LinkInertialParams[] {
+  if (links.length === dhRows.length) return links;
+  const fallback = getDefaultInertialParams(dhRows);
+  return dhRows.map((_, idx) => links[idx] ?? fallback[idx]);
+}
+
 export interface RNEAOptions {
   gravity?: Vec3;
   includeFriction?: boolean;
@@ -411,6 +420,8 @@ export function computeInverseDynamicsRNEA(
   const g0: Vec3 = options.gravity ?? DEFAULT_EARTH_GRAVITY;
   const includeFriction = options.includeFriction ?? true;
   const smoothEps = options.smoothCoulombEps ?? 0;
+  const fallback = resolveLinksForDH(dhRows, links);
+  const safeLinks = fallback;
 
   const fk = computeForwardKinematics(dhRows, q);
   const R_prev_to_curr: Mat3[] = [];
@@ -481,7 +492,7 @@ export function computeInverseDynamicsRNEA(
       );
     }
 
-    const rc = links[i].com;
+    const rc = safeLinks[i].com;
     const aci = vec3Add(
       aei,
       vec3Add(vec3Cross(ali, rc), vec3Cross(wi, vec3Cross(wi, rc)))
@@ -502,7 +513,7 @@ export function computeInverseDynamicsRNEA(
   let nNextInNext: Vec3 = [0, 0, 0];
 
   for (let i = n - 1; i >= 0; i--) {
-    const link = links[i];
+    const link = safeLinks[i];
     const row = dhRows[i];
     const r = rStar[i];
     const rc = link.com;
@@ -626,15 +637,16 @@ export function evaluateManipulatorDynamics(
   includeFriction = true
 ): ManipulatorDynamicsBreakdown {
   const n = dhRows.length;
-  const M = computeMassMatrixRNEA(dhRows, q, links);
-  const coriolisVec = computeCoriolisVectorRNEA(dhRows, q, qDot, links);
-  const gravityVec = computeGravityVectorRNEA(dhRows, q, links, gravity);
+  const safeLinks = resolveLinksForDH(dhRows, links);
+  const M = computeMassMatrixRNEA(dhRows, q, safeLinks);
+  const coriolisVec = computeCoriolisVectorRNEA(dhRows, q, qDot, safeLinks);
+  const gravityVec = computeGravityVectorRNEA(dhRows, q, safeLinks, gravity);
 
-  const totalNoFriction = computeInverseDynamicsRNEA(dhRows, q, qDot, qDDot, links, {
+  const totalNoFriction = computeInverseDynamicsRNEA(dhRows, q, qDot, qDDot, safeLinks, {
     gravity,
     includeFriction: false,
   });
-  const totalEffort = computeInverseDynamicsRNEA(dhRows, q, qDot, qDDot, links, {
+  const totalEffort = computeInverseDynamicsRNEA(dhRows, q, qDot, qDDot, safeLinks, {
     gravity,
     includeFriction,
   });
@@ -655,13 +667,13 @@ export function evaluateManipulatorDynamics(
   let pe = 0;
   for (let i = 0; i < n; i++) {
     const T0i = fk.cumulativeTransforms[i + 1];
-    const rc = links[i].com;
+    const rc = safeLinks[i].com;
     const pComWorld: Vec3 = [
       T0i[0][0] * rc[0] + T0i[0][1] * rc[1] + T0i[0][2] * rc[2] + T0i[0][3],
       T0i[1][0] * rc[0] + T0i[1][1] * rc[1] + T0i[1][2] * rc[2] + T0i[1][3],
       T0i[2][0] * rc[0] + T0i[2][1] * rc[1] + T0i[2][2] * rc[2] + T0i[2][3],
     ];
-    pe += -links[i].mass * vec3Dot(gravity, pComWorld);
+    pe += -safeLinks[i].mass * vec3Dot(gravity, pComWorld);
   }
 
   let symErr = 0;
@@ -737,11 +749,12 @@ export function computeTorqueDecomposition(
   options: RNEAOptions = {}
 ): TorqueDecomposition {
   const n = dhRows.length;
+  const safeLinks = resolveLinksForDH(dhRows, links);
   const gravity: Vec3 = options.gravity ?? DEFAULT_EARTH_GRAVITY;
   const includeFriction = options.includeFriction ?? true;
   const smoothEps = options.smoothCoulombEps ?? 0;
 
-  const M = computeMassMatrixRNEA(dhRows, q, links);
+  const M = computeMassMatrixRNEA(dhRows, q, safeLinks);
   const inertialVec = new Array<number>(n).fill(0);
   for (let i = 0; i < n; i++) {
     let s = 0;
@@ -829,11 +842,12 @@ export function computeEnergyAndPower(
   options: RNEAOptions = {}
 ): EnergyPowerReport {
   const n = dhRows.length;
+  const safeLinks = resolveLinksForDH(dhRows, links);
   const gravity: Vec3 = options.gravity ?? DEFAULT_EARTH_GRAVITY;
   const includeFriction = options.includeFriction ?? true;
   const smoothEps = options.smoothCoulombEps ?? 0;
 
-  const M = computeMassMatrixRNEA(dhRows, q, links);
+  const M = computeMassMatrixRNEA(dhRows, q, safeLinks);
   let keMatrix = 0;
   for (let i = 0; i < n; i++) {
     let rowSum = 0;
@@ -874,11 +888,11 @@ export function computeEnergyAndPower(
       );
     }
 
-    const rc = links[i].com;
+    const rc = safeLinks[i].com;
     const vCom = vec3Add(vi, vec3Cross(wi, rc));
     const vSq = vec3Dot(vCom, vCom);
-    const rotKE = 0.5 * vec3Dot(wi, mat3VecMul(links[i].inertia, wi));
-    const transKE = 0.5 * links[i].mass * vSq;
+    const rotKE = 0.5 * vec3Dot(wi, mat3VecMul(safeLinks[i].inertia, wi));
+    const transKE = 0.5 * safeLinks[i].mass * vSq;
     const linkKE = transKE + rotKE;
     linkSumKineticEnergy += linkKE;
 

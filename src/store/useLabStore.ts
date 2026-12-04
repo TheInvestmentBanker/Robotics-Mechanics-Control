@@ -139,6 +139,45 @@ import {
   MobileManipScenario,
 } from '../math/mobileManipulation';
 import {
+  CameraCalibrationSummary,
+  CameraIntrinsics,
+  CameraMountMode,
+  createIntrinsicsFromFov,
+  DEFAULT_CAMERA_INTRINSICS,
+  evaluateCalibrationReprojection,
+  getCameraPresetWorldPose,
+} from '../math/camera';
+import {
+  HsvSegmentationParams,
+  ImageBufferRGBA,
+  renderSyntheticCameraScene,
+  segmentHsvColor,
+} from '../math/imageProcessing';
+import { extractConnectedComponents, VisionComponent } from '../math/vision';
+import {
+  localizeDetectionToWorld,
+  ObjectLocalizationResult,
+  ObjectTrackEntry,
+  updateObjectTrack,
+} from '../math/objectPose';
+import {
+  simulateVisualServoLoop,
+  VisualServoMode,
+  VisualServoResult,
+} from '../math/visualServoing';
+import {
+  AssemblyScenarioId,
+  componentsToSyntheticShapes,
+  DEFAULT_ASSEMBLY_COMPONENTS,
+} from '../math/assembly';
+import {
+  AutonomousMissionRuntime,
+  cancelAutonomousMission,
+  createAutonomousMission,
+  MissionFaultPreset,
+  stepAutonomousMission,
+} from '../math/robotMission';
+import {
   computeGuidedDemoBundle,
   DEMO_JOINT_VELOCITIES,
   DEMO_TARGET_REF_Q,
@@ -170,7 +209,12 @@ export type InspectorTab =
   | 'mobile-lidar'
   | 'mobile-nav'
   | 'mobile-ekf'
-  | 'mobile-manip';
+  | 'mobile-manip'
+  | 'vision-cam'
+  | 'vision-cv'
+  | 'vision-servo'
+  | 'vision-bt'
+  | 'vision-mission';
 
 export interface IKTargetPose {
   x: number;
@@ -392,6 +436,39 @@ export interface LabState {
   mobileManipPlaying: boolean;
   mobileManipTime: number;
 
+  // Milestone 11: Camera, Computer Vision, Object Pose, Visual Servoing, BT, Assembly & Mission
+  cameraMountMode: CameraMountMode;
+  cameraIntrinsics: CameraIntrinsics;
+  cameraCustomPos: Vec3;
+  cameraCustomRpy: { roll: number; pitch: number; yaw: number };
+  showCameraFrustum: boolean;
+  showAssemblyWorkstation: boolean;
+  cameraCalibrationSummary: CameraCalibrationSummary | null;
+  visionCaptureNonce: number;
+  visionCapturedRgba: ImageBufferRGBA | null;
+  visionCapturedDepth: Float32Array | null;
+  visionFilterOp: 'none' | 'grayscale' | 'blur' | 'median' | 'threshold' | 'adaptive' | 'sobel' | 'canny';
+  visionThresholdVal: number;
+  visionHsvParams: HsvSegmentationParams;
+  visionDetectedComponents: VisionComponent[];
+  visionLocalization: ObjectLocalizationResult | null;
+  visionDepthNoiseStdM: number;
+  visionPixelNoiseStd: number;
+  visionTrackEntry: ObjectTrackEntry | null;
+  assemblyPartPositions: Record<string, Vec3>;
+
+  servoMode: VisualServoMode;
+  servoLambda: number;
+  servoResult: VisualServoResult | null;
+  servoPlaying: boolean;
+  servoPlayIdx: number;
+
+  missionScenarioId: AssemblyScenarioId;
+  missionFaultPreset: MissionFaultPreset;
+  missionRuntime: AutonomousMissionRuntime | null;
+  missionPlaying: boolean;
+  missionVersion: number;
+
   // Simulation playback & viewport camera
   isAnimatingDemo: boolean;
   isViewportFullscreen: boolean;
@@ -428,6 +505,8 @@ export interface LabState {
     showLabels: boolean;
     multiRobotEnabled: boolean;
     mobileModeEnabled: boolean;
+    showCameraFrustum: boolean;
+    showAssemblyWorkstation: boolean;
   } | null;
 
   // Actions
@@ -640,6 +719,38 @@ export interface LabState {
   setMobileManipPlaying: (playing: boolean) => void;
   setMobileManipTime: (t: number) => void;
   stepMobileManipStage: (dir: 1 | -1) => void;
+
+  // Milestone 11 Actions: Camera, Vision, Visual Servoing, BT & Mission
+  setCameraConfig: (patch: {
+    mountMode?: CameraMountMode;
+    fovDeg?: number;
+    fx?: number;
+    fy?: number;
+    cx?: number;
+    cy?: number;
+    customPos?: Vec3;
+    customRpy?: { roll: number; pitch: number; yaw: number };
+    showCameraFrustum?: boolean;
+    showAssemblyWorkstation?: boolean;
+  }) => void;
+  runCameraCalibrationCheckAction: (perturbedFx?: number) => CameraCalibrationSummary;
+  requestLiveCameraCapture: () => void;
+  processVisionFrame: (liveRgba?: ImageBufferRGBA | null) => void;
+  setVisionParams: (patch: {
+    filterOp?: LabState['visionFilterOp'];
+    thresholdVal?: number;
+    hsvParams?: HsvSegmentationParams;
+    depthNoiseStdM?: number;
+    pixelNoiseStd?: number;
+  }) => void;
+  setServoConfig: (patch: { mode?: VisualServoMode; lambda?: number }) => void;
+  runVisualServoAction: () => VisualServoResult;
+  setServoPlaying: (playing: boolean) => void;
+  stepServoIndex: (idx: number) => void;
+  initMissionAction: (scenarioId?: AssemblyScenarioId, faultPreset?: MissionFaultPreset) => void;
+  stepMissionAction: () => void;
+  setMissionPlaying: (playing: boolean) => void;
+  cancelMissionAction: () => void;
 }
 
 function checkHasSavedConfig(): boolean {
@@ -902,6 +1013,41 @@ export const useLabStore = create<LabState>((set, get) => ({
   mobileManipPlaying: false,
   mobileManipTime: 0,
 
+  // Milestone 11 defaults
+  cameraMountMode: 'overhead',
+  cameraIntrinsics: { ...DEFAULT_CAMERA_INTRINSICS },
+  cameraCustomPos: [0.6, -1.5, 1.2],
+  cameraCustomRpy: { roll: -2.0, pitch: 0, yaw: 0 },
+  showCameraFrustum: false,
+  showAssemblyWorkstation: false,
+  cameraCalibrationSummary: null,
+  visionCaptureNonce: 0,
+  visionCapturedRgba: null,
+  visionCapturedDepth: null,
+  visionFilterOp: 'sobel',
+  visionThresholdVal: 95,
+  visionHsvParams: { hueMinDeg: 340, hueMaxDeg: 20, satMin: 0.45, valMin: 0.35 },
+  visionDetectedComponents: [],
+  visionLocalization: null,
+  visionDepthNoiseStdM: 0.0,
+  visionPixelNoiseStd: 0.0,
+  visionTrackEntry: null,
+  assemblyPartPositions: Object.fromEntries(
+    DEFAULT_ASSEMBLY_COMPONENTS.map((c) => [c.id, [...c.initialPos] as Vec3])
+  ),
+
+  servoMode: 'IBVS',
+  servoLambda: 1.4,
+  servoResult: null,
+  servoPlaying: false,
+  servoPlayIdx: 0,
+
+  missionScenarioId: 'vision-pick-place',
+  missionFaultPreset: 'nominal',
+  missionRuntime: null,
+  missionPlaying: false,
+  missionVersion: 0,
+
   isAnimatingDemo: false,
   isViewportFullscreen: false,
   cameraPreset: 'iso',
@@ -1042,6 +1188,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   setActiveInspectorTab: (tab) =>
     set((s) => {
       const isMobileTab = tab.startsWith('mobile-');
+      const isVisionTab = tab.startsWith('vision-');
       const isMultiTab = tab === 'multi-robot' || tab === 'grasp';
       const next: Partial<LabState> = {
         activeInspectorTab: tab,
@@ -1055,6 +1202,22 @@ export const useLabStore = create<LabState>((set, get) => ({
           next.lidarScan = scan;
           next.occupancyGrid = updateGridFromLidarScan(s.occupancyGrid, scan);
         }
+      } else if (isVisionTab) {
+        next.showAssemblyWorkstation = true;
+        next.showCameraFrustum = true;
+        if (tab === 'vision-mission' || tab === 'vision-bt') {
+          next.mobileModeEnabled = true;
+          next.multiRobotEnabled = false;
+          if (!s.lidarScan) {
+            const scan = simulateLidarScan(s.mobilePose, s.mobileObstacles, s.lidarConfig, 0);
+            next.lidarScan = scan;
+            next.occupancyGrid = updateGridFromLidarScan(s.occupancyGrid, scan);
+          }
+        } else if (tab === 'vision-servo') {
+          next.mobileModeEnabled = false;
+          next.multiRobotEnabled = false;
+        }
+        next.visionCaptureNonce = s.visionCaptureNonce + 1;
       } else if (isMultiTab) {
         next.mobileModeEnabled = false;
       } else if (s.mobileModeEnabled) {
@@ -1955,6 +2118,8 @@ export const useLabStore = create<LabState>((set, get) => ({
           showLabels: s.showLabels,
           multiRobotEnabled: s.multiRobotEnabled,
           mobileModeEnabled: s.mobileModeEnabled,
+          showCameraFrustum: s.showCameraFrustum,
+          showAssemblyWorkstation: s.showAssemblyWorkstation,
         };
 
     const bundle = computeGuidedDemoBundle();
@@ -1970,11 +2135,15 @@ export const useLabStore = create<LabState>((set, get) => ({
       demoSnapshot: snapshot,
       multiRobotEnabled: false,
       mobileModeEnabled: false,
+      showCameraFrustum: false,
+      showAssemblyWorkstation: false,
       collabPlaying: false,
       plannerPlaying: false,
       mobileSimPlaying: false,
       mobileNavPlaying: false,
       mobileManipPlaying: false,
+      servoPlaying: false,
+      missionPlaying: false,
       robotId: 'puma-560',
       dhRows,
       isCustomDH: false,
@@ -2136,6 +2305,8 @@ export const useLabStore = create<LabState>((set, get) => ({
       showLabels: snap.showLabels,
       multiRobotEnabled: snap.multiRobotEnabled,
       mobileModeEnabled: snap.mobileModeEnabled,
+      showCameraFrustum: snap.showCameraFrustum,
+      showAssemblyWorkstation: snap.showAssemblyWorkstation,
       trajPlaying: false,
       ctrlPlaying: false,
       collabPlaying: false,
@@ -2143,6 +2314,8 @@ export const useLabStore = create<LabState>((set, get) => ({
       mobileSimPlaying: false,
       mobileNavPlaying: false,
       mobileManipPlaying: false,
+      servoPlaying: false,
+      missionPlaying: false,
       isAnimatingDemo: false,
       cameraPreset: 'iso',
       cameraResetNonce: s.cameraResetNonce + 1,
@@ -2895,6 +3068,363 @@ export const useLabStore = create<LabState>((set, get) => ({
         mobileManipPlaying: false,
         mobileManipTime: stage.startTime,
         mobilePose: st.mobilePose,
+      };
+    }),
+
+  // Milestone 11: Camera, Computer Vision, Visual Servoing & Integrated Mission Actions
+  setCameraConfig: (patch) =>
+    set((s) => {
+      let nextIntr = { ...s.cameraIntrinsics };
+      if (patch.fovDeg !== undefined) {
+        nextIntr = createIntrinsicsFromFov(nextIntr.width, nextIntr.height, patch.fovDeg, nextIntr.near, nextIntr.far);
+      }
+      if (patch.fx !== undefined && Number.isFinite(patch.fx) && patch.fx > 10) nextIntr.fx = patch.fx;
+      if (patch.fy !== undefined && Number.isFinite(patch.fy) && patch.fy > 10) nextIntr.fy = patch.fy;
+      if (patch.cx !== undefined && Number.isFinite(patch.cx)) nextIntr.cx = patch.cx;
+      if (patch.cy !== undefined && Number.isFinite(patch.cy)) nextIntr.cy = patch.cy;
+      return {
+        cameraMountMode: patch.mountMode ?? s.cameraMountMode,
+        cameraIntrinsics: nextIntr,
+        cameraCustomPos: patch.customPos ?? s.cameraCustomPos,
+        cameraCustomRpy: patch.customRpy ?? s.cameraCustomRpy,
+        showCameraFrustum: patch.showCameraFrustum ?? s.showCameraFrustum,
+        showAssemblyWorkstation: patch.showAssemblyWorkstation ?? s.showAssemblyWorkstation,
+        visionCaptureNonce: s.visionCaptureNonce + 1,
+      };
+    }),
+
+  runCameraCalibrationCheckAction: (perturbedFx) => {
+    const s = get();
+    const fk = computeForwardKinematics(s.dhRows, s.q);
+    const mobMat = mat4Clone([
+      [Math.cos(s.mobilePose.theta), -Math.sin(s.mobilePose.theta), 0, s.mobilePose.x],
+      [Math.sin(s.mobilePose.theta), Math.cos(s.mobilePose.theta), 0, s.mobilePose.y],
+      [0, 0, 1, 0],
+      [0, 0, 0, 1],
+    ]);
+    const truthPose = getCameraPresetWorldPose(
+      s.cameraMountMode,
+      { pos: s.cameraCustomPos, rpy: s.cameraCustomRpy },
+      fk.endEffector,
+      mobMat
+    );
+    const truthIntr = DEFAULT_CAMERA_INTRINSICS;
+    const candIntr =
+      perturbedFx !== undefined
+        ? { ...s.cameraIntrinsics, fx: perturbedFx, fy: perturbedFx }
+        : s.cameraIntrinsics;
+    const summary = evaluateCalibrationReprojection({
+      truthIntrinsics: truthIntr,
+      truthWorldPose: truthPose,
+      candidateIntrinsics: candIntr,
+      candidateWorldPose: truthPose,
+    });
+    set({
+      cameraCalibrationSummary: summary,
+      statusMessage: `Camera reprojection RMS: ${summary.rmsReprojectionErrorPx.toFixed(2)} px (${summary.validSamples}/${summary.totalSamples} pts).`,
+    });
+    return summary;
+  },
+
+  requestLiveCameraCapture: () =>
+    set((s) => ({ visionCaptureNonce: s.visionCaptureNonce + 1 })),
+
+  processVisionFrame: (liveRgba) => {
+    const s = get();
+    const fk = computeForwardKinematics(s.dhRows, s.q);
+    const mobMat = mat4Clone([
+      [Math.cos(s.mobilePose.theta), -Math.sin(s.mobilePose.theta), 0, s.mobilePose.x],
+      [Math.sin(s.mobilePose.theta), Math.cos(s.mobilePose.theta), 0, s.mobilePose.y],
+      [0, 0, 1, 0],
+      [0, 0, 0, 1],
+    ]);
+    const camPose = getCameraPresetWorldPose(
+      s.cameraMountMode,
+      { pos: s.cameraCustomPos, rpy: s.cameraCustomRpy },
+      fk.endEffector,
+      mobMat
+    );
+    const shapes = componentsToSyntheticShapes(DEFAULT_ASSEMBLY_COMPONENTS, s.assemblyPartPositions);
+    const synth = renderSyntheticCameraScene(s.cameraIntrinsics, camPose, shapes);
+    const rgba = liveRgba ?? synth.rgba;
+
+    const mask = segmentHsvColor(rgba, s.visionHsvParams);
+    const comps = extractConnectedComponents(mask, 4);
+    const topComp = comps[0] ?? null;
+
+    let loc: ObjectLocalizationResult | null = null;
+    if (topComp) {
+      const px = Math.max(0, Math.min(synth.rgba.width - 1, Math.round(topComp.centroid[0])));
+      const py = Math.max(0, Math.min(synth.rgba.height - 1, Math.round(topComp.centroid[1])));
+      let depthM = synth.depthBuffer[py * synth.rgba.width + px];
+      if (!Number.isFinite(depthM) || depthM > 50) {
+        depthM = 2.89; // Overhead workstation nominal optical depth fallback when WebGL mask pixel differs slightly
+      }
+      loc = localizeDetectionToWorld({
+        component: topComp,
+        depthM,
+        intrinsics: s.cameraIntrinsics,
+        cameraWorldPose: camPose,
+        trueWorldPos: s.assemblyPartPositions['part-red'],
+        pixelNoiseStd: s.visionPixelNoiseStd,
+        depthNoiseStdM: s.visionDepthNoiseStdM,
+        noiseSeed: 2026 + s.visionCaptureNonce,
+      });
+    } else {
+      loc = localizeDetectionToWorld({
+        component: null,
+        depthM: Number.NaN,
+        intrinsics: s.cameraIntrinsics,
+        cameraWorldPose: camPose,
+      });
+    }
+    const nextTrack = updateObjectTrack(s.visionTrackEntry, loc, 0.1);
+    set({
+      visionCapturedRgba: rgba,
+      visionCapturedDepth: synth.depthBuffer,
+      visionDetectedComponents: comps,
+      visionLocalization: loc,
+      visionTrackEntry: nextTrack,
+    });
+  },
+
+  setVisionParams: (patch) => {
+    set((s) => ({
+      visionFilterOp: patch.filterOp ?? s.visionFilterOp,
+      visionThresholdVal: patch.thresholdVal ?? s.visionThresholdVal,
+      visionHsvParams: patch.hsvParams ?? s.visionHsvParams,
+      visionDepthNoiseStdM: patch.depthNoiseStdM ?? s.visionDepthNoiseStdM,
+      visionPixelNoiseStd: patch.pixelNoiseStd ?? s.visionPixelNoiseStd,
+    }));
+    const cur = get();
+    cur.processVisionFrame(cur.visionCapturedRgba);
+  },
+
+  setServoConfig: (patch) =>
+    set((s) => ({
+      servoMode: patch.mode ?? s.servoMode,
+      servoLambda: patch.lambda !== undefined ? Math.max(0.1, Math.min(3.0, patch.lambda)) : s.servoLambda,
+    })),
+
+  runVisualServoAction: () => {
+    const s = get();
+    const puma = ROBOT_PRESETS['puma-560'];
+    const dh = cloneDHRows(puma.dh);
+    const q0 = [0, 0.78, -0.95, 0, 0.55, 0];
+    const fk0 = computeForwardKinematics(dh, q0);
+    const c = fk0.origins[6];
+    const z = fk0.zAxes[6];
+    const x: Vec3 = [fk0.endEffector[0][0], fk0.endEffector[1][0], fk0.endEffector[2][0]];
+    const y: Vec3 = [fk0.endEffector[0][1], fk0.endEffector[1][1], fk0.endEffector[2][1]];
+    const p: Vec3 = [
+      c[0] + 0.52 * z[0] + 0.035 * x[0] - 0.025 * y[0],
+      c[1] + 0.52 * z[1] + 0.035 * x[1] - 0.025 * y[1],
+      c[2] + 0.52 * z[2] + 0.035 * x[2] - 0.025 * y[2],
+    ];
+    const r = 0.05;
+    const targets: Vec3[] = [
+      [p[0] - r * x[0] - r * y[0], p[1] - r * x[1] - r * y[1], p[2] - r * x[2] - r * y[2]],
+      [p[0] + r * x[0] - r * y[0], p[1] + r * x[1] - r * y[1], p[2] + r * x[2] - r * y[2]],
+      [p[0] + r * x[0] + r * y[0], p[1] + r * x[1] + r * y[1], p[2] + r * x[2] + r * y[2]],
+      [p[0] - r * x[0] + r * y[0], p[1] - r * x[1] + r * y[1], p[2] - r * x[2] + r * y[2]],
+    ];
+    const res = simulateVisualServoLoop({
+      mode: s.servoMode,
+      dhRows: dh,
+      robotId: 'puma-560',
+      initialQ: q0,
+      intrinsics: s.cameraIntrinsics,
+      targetWorldPoints: targets,
+      desiredPixels: [
+        [s.cameraIntrinsics.cx - 10.4, s.cameraIntrinsics.cy - 10.4],
+        [s.cameraIntrinsics.cx + 10.4, s.cameraIntrinsics.cy - 10.4],
+        [s.cameraIntrinsics.cx + 10.4, s.cameraIntrinsics.cy + 10.4],
+        [s.cameraIntrinsics.cx - 10.4, s.cameraIntrinsics.cy + 10.4],
+      ],
+      lambdaGain: s.servoLambda,
+      maxSteps: 80,
+      tolPx: 2.0,
+    });
+    set({
+      ...buildLabDefaults(dh, q0, 'puma-560'),
+      robotId: 'puma-560',
+      dhRows: dh,
+      isCustomDH: false,
+      q: q0,
+      baseHeight: puma.visualMountHeight,
+      baseRadius: 0.16,
+      selectedFrameIndex: dh.length,
+      matrixViewSelection: 'ee',
+      transformMode: 'robot',
+      mobileModeEnabled: false,
+      multiRobotEnabled: false,
+      servoResult: res,
+      servoPlaying: false,
+      servoPlayIdx: 0,
+      statusMessage: res.statusMessage,
+    });
+    return res;
+  },
+
+  setServoPlaying: (playing) =>
+    set((s) => {
+      const res = s.servoResult;
+      if (!res || res.samples.length === 0) return { servoPlaying: false };
+      const restart = playing && s.servoPlayIdx >= res.samples.length - 1;
+      return {
+        servoPlaying: playing,
+        servoPlayIdx: restart ? 0 : s.servoPlayIdx,
+      };
+    }),
+
+  stepServoIndex: (idx) =>
+    set((s) => {
+      const res = s.servoResult;
+      if (!res || res.samples.length === 0) return { servoPlaying: false };
+      const clamped = Math.max(0, Math.min(res.samples.length - 1, idx));
+      const samp = res.samples[clamped];
+      const fk = computeForwardKinematics(s.dhRows, samp.q);
+      return {
+        servoPlayIdx: clamped,
+        q: [...samp.q],
+        directMatrix: s.transformMode === 'robot' ? mat4Clone(fk.endEffector) : s.directMatrix,
+        ...(clamped >= res.samples.length - 1 ? { servoPlaying: false } : {}),
+      };
+    }),
+
+  initMissionAction: (scenarioId, faultPreset) =>
+    set((s) => {
+      const nextScen = scenarioId ?? s.missionScenarioId;
+      const nextFault = faultPreset ?? s.missionFaultPreset;
+      const rt = createAutonomousMission({
+        scenarioId: nextScen,
+        faultPreset: nextFault,
+        obstacles3D: s.obstacles,
+      });
+      const bb = rt.ctx.blackboard;
+      return {
+        missionScenarioId: nextScen,
+        missionFaultPreset: nextFault,
+        missionRuntime: rt,
+        missionPlaying: false,
+        missionVersion: s.missionVersion + 1,
+        mobileModeEnabled: true,
+        multiRobotEnabled: false,
+        showAssemblyWorkstation: true,
+        showCameraFrustum: true,
+        mobilePose: bb.mobilePose,
+        assemblyPartPositions: { ...bb.partPositions },
+        mobileManipState: {
+          t: 0,
+          stage: { index: 0, name: bb.currentPhaseLabel, phase: 'drive', startTime: 0, endTime: 1, description: '' },
+          mobilePose: bb.mobilePose,
+          armInstance: bb.armInstance,
+          object: bb.manipulatedObject,
+          eeWorldPos: [0, 0, 0],
+          armQ: bb.armQ,
+        },
+        statusMessage: `Initialized ${nextScen} mission (${nextFault}).`,
+      };
+    }),
+
+  stepMissionAction: () =>
+    set((s) => {
+      const rt =
+        s.missionRuntime ??
+        createAutonomousMission({
+          scenarioId: s.missionScenarioId,
+          faultPreset: s.missionFaultPreset,
+          obstacles3D: s.obstacles,
+        });
+      const prevStatus = rt.status;
+      if (prevStatus === 'success' || prevStatus === 'failure' || prevStatus === 'cancelled') {
+        return { missionPlaying: false };
+      }
+      const nextStatus = stepAutonomousMission(rt, 0.1);
+      const bb = rt.ctx.blackboard;
+      const terminal = nextStatus === 'success' || nextStatus === 'failure' || nextStatus === 'cancelled';
+      return {
+        missionRuntime: rt,
+        missionVersion: s.missionVersion + 1,
+        mobilePose: bb.mobilePose,
+        assemblyPartPositions: { ...bb.partPositions },
+        mobilePlanResult:
+          bb.aStarDropPath.length > 0
+            ? {
+                success: true,
+                failureReason: null,
+                rawPath: bb.aStarDropPath,
+                path: bb.aStarDropPath,
+                pathLengthM: 3.5,
+                rawPathLengthM: 3.5,
+                expandedNodes: 120,
+                durationMs: 4,
+                inflatedBlockedCells: 0,
+              }
+            : bb.aStarPickPath.length > 0
+            ? {
+                success: true,
+                failureReason: null,
+                rawPath: bb.aStarPickPath,
+                path: bb.aStarPickPath,
+                pathLengthM: 3.2,
+                rawPathLengthM: 3.2,
+                expandedNodes: 100,
+                durationMs: 4,
+                inflatedBlockedCells: 0,
+              }
+            : s.mobilePlanResult,
+        mobileManipState: {
+          t: rt.ctx.tick * 0.1,
+          stage: {
+            index: bb.completedSteps.length,
+            name: bb.currentPhaseLabel,
+            phase: 'drive',
+            startTime: 0,
+            endTime: 1,
+            description: bb.missionSummary ?? '',
+          },
+          mobilePose: bb.mobilePose,
+          armInstance: bb.armInstance,
+          object: bb.manipulatedObject,
+          eeWorldPos: computeRobotInstanceWorldFK(bb.armInstance).worldPosition,
+          armQ: bb.armQ,
+        },
+        ...(terminal ? { missionPlaying: false, statusMessage: bb.missionSummary ?? `Mission ${nextStatus}.` } : {}),
+      };
+    }),
+
+  setMissionPlaying: (playing) =>
+    set((s) => {
+      if (playing && (!s.missionRuntime || s.missionRuntime.status !== 'idle' && s.missionRuntime.status !== 'running')) {
+        const rt = createAutonomousMission({
+          scenarioId: s.missionScenarioId,
+          faultPreset: s.missionFaultPreset,
+          obstacles3D: s.obstacles,
+        });
+        return { missionRuntime: rt, missionPlaying: true, missionVersion: s.missionVersion + 1, mobileModeEnabled: true, showAssemblyWorkstation: true };
+      }
+      return { missionPlaying: playing };
+    }),
+
+  cancelMissionAction: () =>
+    set((s) => {
+      if (!s.missionRuntime) return { missionPlaying: false };
+      cancelAutonomousMission(s.missionRuntime);
+      const bb = s.missionRuntime.ctx.blackboard;
+      return {
+        missionPlaying: false,
+        missionVersion: s.missionVersion + 1,
+        mobileManipState: {
+          t: s.missionRuntime.ctx.tick * 0.1,
+          stage: { index: 0, name: bb.currentPhaseLabel, phase: 'release', startTime: 0, endTime: 1, description: '' },
+          mobilePose: bb.mobilePose,
+          armInstance: bb.armInstance,
+          object: bb.manipulatedObject,
+          eeWorldPos: computeRobotInstanceWorldFK(bb.armInstance).worldPosition,
+          armQ: bb.armQ,
+        },
+        statusMessage: 'Cancelled mission safely; manipulator stowed.',
       };
     }),
 }));

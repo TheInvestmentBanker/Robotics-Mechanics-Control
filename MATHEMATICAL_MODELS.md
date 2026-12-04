@@ -177,3 +177,24 @@ Using Standard DH link frames `{i}`:
 
 - **Combined Frame Composition:** Places the PUMA 560 base frame at $T_W^{\text{base}}(x_b, y_b, \theta_b)\,T_{\text{base}}^0$, composing $T_W^{\text{tool}}(\mathbf{x}_b, q) = T_W^{\text{base}}\,T_{\text{base}}^0\,T_0^6(q_{\text{arm}})$ and checking both 2D mobile footprint clearances and 3D DH capsule proxies (`validateMobileManipCollisions` — educational approximations only).
 - **Typography Standard:** All UI and Academy equations render offline through locally bundled KaTeX (`EquationBlock`, `MathTex`, `MathRichText`) using explicit source/destination frame notation $T_{\text{from}}^{\text{to}}$, upright operators ($\det$, $\operatorname{tr}$, $\operatorname{SLERP}$), standard inverse/transpose superscripts, and compact symbol legends below complex blocks.
+
+---
+
+## 22. Pinhole Camera Model, Classical CV & 3D Localization (`src/math/camera.ts`, `src/math/imageProcessing.ts`, `src/math/vision.ts`, `src/math/objectPose.ts`)
+
+- **Optical Frame Convention (`{C}`):** Aligns $+X_c$ right in the image plane, $+Y_c$ downward along rows, and $+Z_c$ forward along depth, composed with robot mounts via $T_W^C = T_W^{\text{mount}}\,T_{\text{mount}}^C$ and inverted via rigid inverse $T_C^W = (T_W^C)^{-1}$. Points with $Z_c \le 0$ are explicitly rejected.
+- **Projection & Back-Projection:** Forward projection obeys $u = f_x(X_c/Z_c) + c_x$, $v = f_y(Y_c/Z_c) + c_y$. Given metric depth $Z_c > 0$, centroid $(\bar{u}, \bar{v})$ lifts to $p^C = Z_c[(\bar{u}-c_x)/f_x,\; (\bar{v}-c_y)/f_y,\; 1]^T$ and $p^W = R_{WC} p^C + t_{WC}$. Calibration verification measures RMS pixel distance against forward-projected checkerboard grids.
+- **Classical Perception Boundary:** Implements Gaussian $3\times 3$, Median $3\times 3$, integral-image adaptive thresholding, Sobel/Canny edges, circular wraparound HSV masks, and 8-connected blob descriptors ($C = 4\pi A/P^2$). Explicitly operates as deterministic classical CV with transparent sensitivity limits under severe glare or heavy occlusion—without neural weights or cloud inference APIs.
+
+---
+
+## 23. Visual Servoing (`src/math/visualServoing.ts`)
+
+- **Interaction Matrix ($L_s$) & Control Laws:** IBVS maps normalized coordinates $(x, y) = ((u-c_x)/f_x, (v-c_y)/f_y)$ at depth $Z_c$ through the $2\times 6$ point interaction matrix $L_s(u, v, Z_c)$ so camera twist $v_c = -\lambda L_s^+ (s - s^*)$ drives pixel error exponentially toward zero. PBVS closes the loop on reconstructed $SE(3)$ translational/rotational error in camera frame. Both map into manipulator joint rates $\dot{q} = J_e^+ \operatorname{Ad}_{EC} v_c$ with Levenberg–Marquardt damping, joint-rate clamping, and explicit termination on `fov-loss`, `invalid-depth`, or `singularity`.
+
+---
+
+## 24. Behavior Trees, Assembly Verification & Integrated Mission (`src/math/behaviorTree.ts`, `src/math/assembly.ts`, `src/math/robotMission.ts`)
+
+- **Behavior Trees vs FSM:** Deterministic hierarchical tick evaluation across `Sequence`, `Selector`, `Condition`, `Action`, `Wait`, `Retry`, and `Timeout` nodes returns explicit `{idle, running, success, failure, cancelled}` status values on deterministic blackboard context, paired with a companion FSM trace.
+- **Assembly Honesty Boundary & Autonomous Execution:** Assembly verification (`verifyAssemblyPlacement`) evaluates rigid-body geometric Euclidean distance $\|p_{\text{placed}} - p_{\text{target}}\|_2 \le \varepsilon_{\text{pos}}$ and color/slot correspondence upon release; elastic deformation and press-fit friction physics are not simulated. The integrated mission couples live perception, $A^*$ grid navigation, Pure Pursuit base tracking, collision-checked PUMA 560 IK (`evaluateRobotInstanceCollisions`), payload stow, destination delivery, and injected fault guards.

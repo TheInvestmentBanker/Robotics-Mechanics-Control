@@ -87,7 +87,12 @@ export interface ExperimentSpec {
     | 'mobile-lidar'
     | 'mobile-nav'
     | 'mobile-ekf'
-    | 'mobile-manip';
+    | 'mobile-manip'
+    | 'vision-cam'
+    | 'vision-cv'
+    | 'vision-servo'
+    | 'vision-bt'
+    | 'vision-mission';
 }
 
 export interface AssessmentQuestion {

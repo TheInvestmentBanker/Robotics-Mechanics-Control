@@ -475,6 +475,16 @@ export function ExperimentsView({
       ? 'mobile-ekf'
       : experiment.focusMode === 'mobile-manip'
       ? 'mobile-manip'
+      : experiment.focusMode === 'vision-cam'
+      ? 'vision-cam'
+      : experiment.focusMode === 'vision-cv'
+      ? 'vision-cv'
+      : experiment.focusMode === 'vision-servo'
+      ? 'vision-servo'
+      : experiment.focusMode === 'vision-bt'
+      ? 'vision-bt'
+      : experiment.focusMode === 'vision-mission'
+      ? 'vision-mission'
       : 'inspector';
 
   const makeReport = () =>

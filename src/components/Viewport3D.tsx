@@ -18,6 +18,9 @@ import { analyzeJacobian, JacobianAnalysis, sampleWorkspacePoints } from '../mat
 import { Mat4, mat4FromRAndP, rpyToMat3, validateSE3, Vec3 } from '../math/matrix';
 import { ROBOT_PRESETS } from '../math/robots';
 import { CameraPreset, useLabStore } from '../store/useLabStore';
+import { getCameraPresetWorldPose } from '../math/camera';
+import { mobilePoseToMat4 } from '../math/mobileRobot';
+import { createAssemblyVisionController } from './CameraBridge3D';
 import { createMobileRobotViewportController } from './ViewportMobileRobot3D';
 import { createMultiRobotViewportController } from './ViewportMultiRobot3D';
 import { createEngineeringOverlays } from './ViewportOverlays3D';
@@ -858,6 +861,14 @@ export function Viewport3D() {
   const mobileGoalXY = useLabStore((s) => s.mobileGoalXY);
   const mobileManipScenario = useLabStore((s) => s.mobileManipScenario);
   const mobileManipState = useLabStore((s) => s.mobileManipState);
+  const cameraMountMode = useLabStore((s) => s.cameraMountMode);
+  const cameraIntrinsics = useLabStore((s) => s.cameraIntrinsics);
+  const cameraCustomPos = useLabStore((s) => s.cameraCustomPos);
+  const cameraCustomRpy = useLabStore((s) => s.cameraCustomRpy);
+  const showCameraFrustum = useLabStore((s) => s.showCameraFrustum);
+  const showAssemblyWorkstation = useLabStore((s) => s.showAssemblyWorkstation);
+  const assemblyPartPositions = useLabStore((s) => s.assemblyPartPositions);
+  const visionCaptureNonce = useLabStore((s) => s.visionCaptureNonce);
 
   const leftPanelOpen = useLabStore((s) => s.leftPanelOpen);
   const rightPanelOpen = useLabStore((s) => s.rightPanelOpen);
@@ -938,6 +949,13 @@ export function Viewport3D() {
     mobileGoalXY,
     mobileManipScenario,
     mobileManipState,
+    cameraMountMode,
+    cameraIntrinsics,
+    cameraCustomPos,
+    cameraCustomRpy,
+    showCameraFrustum,
+    showAssemblyWorkstation,
+    assemblyPartPositions,
   });
 
   stateRef.current = {
@@ -1001,6 +1019,13 @@ export function Viewport3D() {
     mobileGoalXY,
     mobileManipScenario,
     mobileManipState,
+    cameraMountMode,
+    cameraIntrinsics,
+    cameraCustomPos,
+    cameraCustomRpy,
+    showCameraFrustum,
+    showAssemblyWorkstation,
+    assemblyPartPositions,
   };
 
   const [singularityStatus, setSingularityStatus] = useState<JacobianAnalysis['status']>('Nominal');
@@ -1014,6 +1039,7 @@ export function Viewport3D() {
     rebuildOverlays: () => void;
     clearTrail: () => void;
     animateToCamera: (preset: CameraPreset, bh: number) => void;
+    captureVisionCamera: () => void;
   } | null>(null);
 
   useEffect(() => {
@@ -1194,6 +1220,7 @@ export function Viewport3D() {
     const engOverlays = createEngineeringOverlays(robotRoot);
     const multiCtrl = createMultiRobotViewportController(scene, robotRoot);
     const mobileCtrl = createMobileRobotViewportController(scene);
+    const visionCtrl = createAssemblyVisionController(scene, renderer);
     const rebuildOverlays = () => {
       const s = stateRef.current;
       engOverlays.rebuildCartesianAndObstacles({
@@ -1681,9 +1708,29 @@ export function Viewport3D() {
         planResult: st.mobilePlanResult,
         lastPPCommand: st.mobileLastPPCommand,
         goalXY: st.mobileGoalXY,
-        showArmOverlay: st.activeInspectorTab === 'mobile-manip' || Boolean(st.mobileManipState && st.mobileModeEnabled),
+        showArmOverlay: st.activeInspectorTab === 'mobile-manip' || st.activeInspectorTab === 'vision-mission' || Boolean(st.mobileManipState && st.mobileModeEnabled),
         manipScenario: st.mobileManipScenario,
         manipState: st.mobileManipState,
+      });
+
+      const activeArmPose = st.mobileModeEnabled && st.mobileManipState
+        ? undefined
+        : fk.endEffector;
+      const camWorldPose = getCameraPresetWorldPose(
+        st.cameraMountMode,
+        { pos: st.cameraCustomPos, rpy: st.cameraCustomRpy },
+        activeArmPose,
+        mobilePoseToMat4(st.mobilePose, 0)
+      );
+      visionCtrl.updateFrame({
+        showAssemblyWorkstation: st.showAssemblyWorkstation,
+        showCameraFrustum: st.showCameraFrustum,
+        cameraWorldPose: camWorldPose,
+        cameraIntrinsics: st.cameraIntrinsics,
+        partPositions: st.assemblyPartPositions,
+        mobileSceneVisible: st.mobileModeEnabled,
+        camAttachedToEE: st.cameraMountMode === 'wrist-ee',
+        eeWorldMat4: fk.endEffector,
       });
       const eeTriad = frameTriads[st.dhRows.length];
       if (eeTriad) {
@@ -1857,6 +1904,20 @@ export function Viewport3D() {
       rebuildOverlays,
       clearTrail: clearTrailInternal,
       animateToCamera,
+      captureVisionCamera: () => {
+        if (disposed) return;
+        const st = stateRef.current;
+        const fkCur = computeForwardKinematics(st.dhRows, st.q);
+        const camW = getCameraPresetWorldPose(
+          st.cameraMountMode,
+          { pos: st.cameraCustomPos, rpy: st.cameraCustomRpy },
+          fkCur.endEffector,
+          mobilePoseToMat4(st.mobilePose, 0)
+        );
+        updateRobotPoseAndLabels(0.016);
+        const frame = visionCtrl.captureCameraFrame(camW, st.cameraIntrinsics);
+        useLabStore.getState().processVisionFrame(frame);
+      },
     };
 
     requestRender();
@@ -1871,6 +1932,7 @@ export function Viewport3D() {
       engOverlays.dispose();
       multiCtrl.dispose();
       mobileCtrl.dispose();
+      visionCtrl.dispose();
       controls.dispose();
       disposeObjectTree(scene);
       mats.dispose();
@@ -1975,7 +2037,19 @@ export function Viewport3D() {
     mobileLastPPCommand,
     mobileGoalXY,
     mobileManipState,
+    cameraMountMode,
+    cameraIntrinsics,
+    cameraCustomPos,
+    cameraCustomRpy,
+    showCameraFrustum,
+    showAssemblyWorkstation,
+    assemblyPartPositions,
   ]);
+
+  useEffect(() => {
+    if (visionCaptureNonce === 0) return;
+    sceneApiRef.current?.captureVisionCamera();
+  }, [visionCaptureNonce]);
 
   useEffect(() => {
     sceneApiRef.current?.clearTrail();
