@@ -1,18 +1,52 @@
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
 
+/* Centralized Official Engineering Palette (Tailwind v4 Theme Tokens) */
+@theme {
+  --color-slate-950: #141E2B;
+  --color-slate-900: #26394D;
+  --color-slate-800: #405B72;
+  --color-slate-700: #71899B;
+  --color-slate-600: #71899B;
+  --color-slate-500: #B2C1C5;
+  --color-slate-400: #B2C1C5;
+  --color-slate-300: #B2C1C5;
+  --color-slate-200: #E8E9E2;
+  --color-slate-100: #E8E9E2;
+  --color-slate-50: #E8E9E2;
+}
+
 @layer base {
   :root {
     color-scheme: dark;
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Official Color Tokens */
+    --rmc-navy: #141E2B;
+    --rmc-slate: #26394D;
+    --rmc-steel: #405B72;
+    --rmc-muted: #71899B;
+    --rmc-cool: #B2C1C5;
+    --rmc-ivory: #E8E9E2;
+
+    /* Semantic Surface & Text Tokens */
+    --rmc-bg-app: var(--rmc-navy);
+    --rmc-bg-panel: var(--rmc-slate);
+    --rmc-bg-nested: var(--rmc-steel);
+    --rmc-interactive: var(--rmc-muted);
+    --rmc-text-primary: var(--rmc-ivory);
+    --rmc-text-secondary: var(--rmc-cool);
+    --rmc-text-on-light: var(--rmc-navy);
+    --rmc-border: rgba(113, 137, 155, 0.48);
+    --rmc-border-subtle: rgba(178, 193, 197, 0.24);
   }
 
   html, body {
     font-family: var(--font-sans);
-    background-color: #080B11;
-    color: #E6ECF5;
+    background-color: var(--rmc-bg-app);
+    color: var(--rmc-text-primary);
     letter-spacing: 0.01em;
     overflow-x: hidden;
   }
@@ -32,7 +66,7 @@
   select:focus-visible,
   textarea:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid #22D3EE;
+    outline: 2px solid var(--rmc-cool);
     outline-offset: 2px;
   }
 }
@@ -44,7 +78,7 @@ input[type="range"].eng-slider {
   width: 100%;
   height: 4px;
   border-radius: 2px;
-  background: #1E2736;
+  background: var(--rmc-steel);
   outline: none;
 }
 
@@ -54,58 +88,58 @@ input[type="range"].eng-slider::-webkit-slider-thumb {
   width: 14px;
   height: 14px;
   border-radius: 3px;
-  background: #06B6D4;
-  border: 1px solid #67E8F9;
+  background: var(--rmc-muted);
+  border: 1px solid var(--rmc-cool);
   cursor: pointer;
   transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease;
 }
 
 input[type="range"].eng-slider::-webkit-slider-thumb:hover {
-  background: #22D3EE;
-  transform: scale(1.12);
+  background: var(--rmc-cool);
+  transform: scale(1.1);
 }
 
 input[type="range"].eng-slider::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 3px;
-  background: #06B6D4;
-  border: 1px solid #67E8F9;
+  background: var(--rmc-muted);
+  border: 1px solid var(--rmc-cool);
   cursor: pointer;
 }
 
 input[type="range"].eng-slider-amber::-webkit-slider-thumb {
-  background: #F59E0B;
-  border: 1px solid #FDE68A;
+  background: var(--rmc-cool);
+  border: 1px solid var(--rmc-ivory);
 }
 
 input[type="range"].eng-slider-amber::-moz-range-thumb {
-  background: #F59E0B;
-  border: 1px solid #FDE68A;
+  background: var(--rmc-cool);
+  border: 1px solid var(--rmc-ivory);
 }
 
-/* Subtle dark scrollbars */
+/* Subdued engineering scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0B0F17;
+  background: var(--rmc-navy);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #232F42;
+  background: var(--rmc-steel);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334560;
+  background: var(--rmc-muted);
 }
 
-/* Textbook-grade KaTeX mathematical typography on dark surfaces */
+/* Textbook-grade KaTeX mathematical typography on deep navy/slate surfaces */
 .katex {
-  color: #E6ECF5;
+  color: var(--rmc-ivory);
   font-size: 1.03em;
   line-height: 1.48;
   letter-spacing: 0.01em;
@@ -163,7 +197,7 @@ input[type="range"].eng-slider-amber::-moz-range-thumb {
     width: auto !important;
     overflow: visible !important;
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #141E2B !important;
   }
 
   .no-print {
@@ -174,12 +208,12 @@ input[type="range"].eng-slider-amber::-moz-range-thumb {
     overflow: visible !important;
     padding: 0 !important;
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #141E2B !important;
   }
 
   .print-area * {
-    border-color: #cbd5e1 !important;
+    border-color: #B2C1C5 !important;
     background-color: #ffffff !important;
-    color: #0f172a !important;
+    color: #141E2B !important;
   }
 }

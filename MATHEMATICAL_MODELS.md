@@ -198,3 +198,41 @@ Using Standard DH link frames `{i}`:
 
 - **Behavior Trees vs FSM:** Deterministic hierarchical tick evaluation across `Sequence`, `Selector`, `Condition`, `Action`, `Wait`, `Retry`, and `Timeout` nodes returns explicit `{idle, running, success, failure, cancelled}` status values on deterministic blackboard context, paired with a companion FSM trace.
 - **Assembly Honesty Boundary & Autonomous Execution:** Assembly verification (`verifyAssemblyPlacement`) evaluates rigid-body geometric Euclidean distance $\|p_{\text{placed}} - p_{\text{target}}\|_2 \le \varepsilon_{\text{pos}}$ and color/slot correspondence upon release; elastic deformation and press-fit friction physics are not simulated. The integrated mission couples live perception, $A^*$ grid navigation, Pure Pursuit base tracking, collision-checked PUMA 560 IK (`evaluateRobotInstanceCollisions`), payload stow, destination delivery, and injected fault guards.
+
+---
+
+## 25. Smart Factory Discrete-Event Simulation, Conveyors, Scheduling & OEE (`src/math/factory/`, `src/simulation/`)
+
+- **Factory Layout & Workstations:** All conveyors, racks, bins, and robot pedestals share Z-up Factory World `{F}` via rigid transforms $T_F^{\text{ws}} = \operatorname{SE}(3)(x_w, y_w, z_w, \theta_w)$. Workstations execute continuous multi-joint trajectories generated from `planMultiJointTrajectory` and FK/IK reach checks rather than instantaneous pose teleportation.
+- **Conveyor Kinematics & Sensors:** Belt travel progresses fixed-step via $s_k(t+\Delta t) = \operatorname{clamp}(s_k + v_{\text{belt}}\Delta t)$ constrained behind leading parts by minimum spacing $d_{\min}$. Rising-edge triggers occur deterministically when $|s_k - s_{\text{sens}}| \le \delta_{\text{beam}}$ or occupancy exceeds belt capacity (`jam`).
+- **Discrete-Event Queue & Scheduling:** Events sort deterministically by $(t, \text{seq})$ under bounded per-step processing (`MAX_EVENTS_PER_STEP = 128`). Predecessor-gated operations dispatch under configurable `FCFS`, `SPT`, `EDD`, or `PRIORITY` rules tied to identical Mulberry32 seeds.
+- **Educational OEE & Technical Honesty Boundaries:** $\text{OEE} = \text{Availability} \times \text{Performance} \times \text{Quality}$ computes ratios directly from simulated operating time, downtime, ideal unit cycle time, and accepted vs total processed units. Vision inspection pairs pinhole HSV segmentation + connected components with configurable synthetic defect injection; the studio explicitly avoids claiming certified industrial PLC hardware, OPC-UA fieldbus determinism, ISO safety-rated light curtains, or mechanical press-fit deformation physics.
+
+---
+
+## 26. Virtual PLC Scan Model, Timers, Counters, Analog Scaling & Interlocks (`src/math/plc/`, `src/simulation/plc/`)
+
+- **Deterministic 7-Step Scan Cycle:** At fixed simulation step $\Delta t_{\text{scan}}$, the runtime freezes field inputs and forced overrides into `inputSnapshot`, evaluates series/parallel Ladder ASTs sequentially top-to-bottom (`executeLadderProgramScan`), updates internal `%MX` memory, `P_TRIG`/`N_TRIG` edge states, timers, counters, FBD DAG, and SFC steps, gates permitted `%QX` coils against operational interlocks, steps trajectory-backed robot programs, and records virtual scan telemetry. Stopped or faulted PLCs clear motor/actuator outputs cleanly.
+- **Timers & Counters (`timersCounters.ts`):** `TON` integrates `ET = min(PT, ET + dt)` while `IN=1` (`Q = ET >= PT`); `TOF` sustains `Q=1` after falling edge until `ET >= PT`; `TP` triggers a fixed non-retriggerable `PT` pulse on rising edges; `CTU`/`CTD`/`CTUD` count strictly on scan-level rising edges with explicit Reset/Load priority.
+- **Educational Scope Honesty:** Analog `0–10 V` / `4–20 mA` scaling (including `< 3.6 mA` wire-break flags), software interlock latches, 17-block FBD DAG subset, virtual microsecond proxies, and educational robot instructions are strictly simulated classroom models—NOT full IEC 61131-3 ST/IL compliance, physical EtherCAT/Profinet fieldbus communication, or SIL/PL-rated functional safety hardware.
+
+---
+
+## 22. Industrial Communication Networks, SCADA & Distributed Automation Models (Milestone 14)
+
+- **IPv4 32-Bit & CIDR Subnetting:** $I = o_3 \cdot 2^{24} + o_2 \cdot 2^{16} + o_1 \cdot 2^8 + o_0$; subnet mask $M_p = (\text{0xFFFFFFFF} \ll (32-p)) \ggg 0$; network $N = I \land M_p$, broadcast $B = N \lor (\neg M_p)$, usable hosts $2^{32-p} - 2$ for $p \le 30$.
+- **Shortest-Latency Routing & Failover:** Evaluates Dijkstra path latency $\sum (L_e + w_{\text{backup}})$ strictly over `available` links and `online` endpoints so Ring/redundant topologies fail over automatically on primary link loss without creating silent infinite loops.
+- **Modbus TCP & RTU Framing + CRC-16 (`0xA001`):** Modbus TCP wraps `[TxID, 0, Len, UnitID]` around PDU (`FC01–06`, `FC15–16`). Modbus RTU computes standard bitwise CRC-16/MODBUS ($\text{poly} = \text{0xA001}$, $\text{init} = \text{0xFFFF}$, little-endian `[Lo, Hi]`) and approximates character duration $t_{\text{char}} = (1 + N_{\text{data}} + N_{\text{parity}} + N_{\text{stop}}) / R_{\text{baud}}$ and silence interval $T_{3.5} = \max(3.5\, t_{\text{char}}, 1.75\text{ ms})$.
+- **OPC UA & SCADA Quality Semantics:** Tags evaluate `Bad` on device/link unreachability, `Stale` when $(t - t_{\text{upd}}) > T_{\text{stale}}$, and `Good` on validated updates. Distributed PLC handshakes enforce watchdog hold when cross-PLC link timeouts surpass `2.5 s`.
+- **In-Memory Historian Compression:** Supports fixed-interval `Periodic` logging and `COV Deadband` archival triggering when $|x(t) - x_{\text{last}}| \ge D_{\text{deadband}}$ or data quality transitions.
+- **Explicit Educational Boundaries:** All Ethernet switches, serial RS-485 timing, CRC-16 error rejection, Modbus TCP/RTU protocols, OPC UA address-space nodes/subscriptions, in-memory historians, and defensive OT cybersecurity rules run deterministically in browser memory—explicitly NOT physical COM/UART ports, certified IEC 62541 OPC UA servers, Modbus Organization conformance hardware, persistent external SQL/TSDB clusters, or real offensive security tools.
+
+---
+
+## 23. Signal Processing, System Identification, Optimization & Uncertainty Models (Milestone 16)
+
+- **Digital Filters & Fourier Conventions:** Bilinear 2nd-order Butterworth LPF pre-warps cutoff $\omega_a = \tan(\pi f_c / f_s)$ (`f_c < f_s / 2`). DFT computes $X[k] = \sum_{n=0}^{N-1} w[n]x[n]e^{-j 2\pi kn/N}$ with single-sided scaling $2 / (N \cdot g_{\text{coh}})$, frequency resolution $\Delta f = f_s / N$, and Nyquist bound $f_{\text{nyq}} = f_s / 2$.
+- **Regression & Nonlinear Identification:** Linear ridge solver evaluates $\hat{\theta} = (X^T W X + \lambda I)^{-1} X^T W y$. Iterative Levenberg–Marquardt updates $(J_k^T J_k + \lambda_k \operatorname{diag}(J_k^T J_k))\Delta\theta = J_k^T (y - \hat{y}_k)$ within box bounds using numerical output Jacobian columns; Jacobi eigenvalues of $J^T J$ yield singular values $\sigma_i$, rank, condition number $\kappa$, and normalized parameter correlation warnings.
+- **Constrained Optimization:** Supports Gradient Descent, regularized Damped Newton, Coordinate Descent, Nelder–Mead Simplex, and Bounded Golden-Section 1D directly over real RNEA dynamics and closed-loop RK4 objectives while strictly rejecting infeasible candidates (`bestFeasible === false` reports `INFEASIBLE`).
+- **Uncertainty & Sensitivity:** Seeded Mulberry32 draws from Uniform, Normal (Box–Muller), and Triangular tolerances propagate through FK, RNEA, Sensor, and Diff-Drive models, computing percentiles `[p05, p95]` and mean `95% CI` ($\bar{y} \pm 1.96 s/\sqrt{N}$). Central/forward finite differences guard against $|\delta| < 10^{-8}$ IEEE-754 cancellation and evaluate lagged persistent excitation ($D$-optimality $\log\det(X^T X + \epsilon I)$).
+- **Numerical & Hardware Boundaries:** Synthetic DAQ, identified lumped ODEs, seeded Monte Carlo ensembles, and technical print reports are classroom computational tools — NOT calibrated laboratory DAQ hardware or empirical experimental validation.

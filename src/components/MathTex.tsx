@@ -52,11 +52,11 @@ interface EquationBlockProps {
 }
 
 const VARIANT_CLASSES: Record<EquationVariant, string> = {
-  equation: 'bg-[#0B1019] border-slate-800/90',
-  governing: 'bg-[#0C1420] border-cyan-500/40 shadow-[inset_0_1px_0_rgba(34,211,238,0.08)]',
-  derivation: 'bg-[#0B0F17] border-slate-700/80 border-l-2 border-l-cyan-500/70',
-  matrix: 'bg-[#090D15] border-slate-800/90',
-  group: 'bg-[#0B1018] border-amber-500/35',
+  equation: 'bg-[#26394D]/75 border-[#71899B]/45',
+  governing: 'bg-[#26394D] border-[#71899B]',
+  derivation: 'bg-[#141E2B]/90 border-[#405B72] border-l-2 border-l-[#71899B]',
+  matrix: 'bg-[#141E2B] border-[#405B72]',
+  group: 'bg-[#26394D]/90 border-[#71899B]/70',
 };
 
 /**
@@ -82,14 +82,14 @@ export function EquationBlock({
       {(title || label) && (
         <div className="flex items-center justify-between gap-2 mb-1.5">
           {title ? (
-            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-cyan-300/90">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#E8E9E2]">
               {title}
             </span>
           ) : (
             <span />
           )}
           {label && (
-            <span className="text-[10px] font-mono text-slate-400">
+            <span className="text-[10px] font-mono text-[#B2C1C5]">
               {label}
             </span>
           )}
@@ -101,23 +101,23 @@ export function EquationBlock({
       </div>
 
       {explanation && (
-        <p className="mt-2 pt-2 border-t border-slate-800/75 text-[11px] text-slate-300 leading-relaxed">
+        <p className="mt-2 pt-2 border-t border-[#405B72] text-[11px] text-[#B2C1C5] leading-relaxed">
           <MathRichText text={explanation} />
         </p>
       )}
 
       {notation && notation.length > 0 && (
-        <div className="mt-2 pt-2 border-t border-slate-800/75 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-[10.5px]">
+        <div className="mt-2 pt-2 border-t border-[#405B72] grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-[10.5px]">
           {notation.map((n, idx) => (
             <div key={idx} className="flex items-baseline gap-1.5 min-w-0">
-              <span className="text-cyan-300 shrink-0">
+              <span className="text-[#E8E9E2] shrink-0">
                 <MathTex math={n.symbol} />
               </span>
-              <span className="text-slate-400 shrink-0">:</span>
-              <span className="text-slate-300 leading-snug">
+              <span className="text-[#B2C1C5] shrink-0">:</span>
+              <span className="text-[#B2C1C5] leading-snug">
                 {n.meaning}
                 {n.unit ? (
-                  <span className="ml-1 font-mono text-[9.5px] text-amber-300/90">
+                  <span className="ml-1 font-mono text-[9.5px] text-[#E8E9E2]">
                     [{n.unit}]
                   </span>
                 ) : null}
@@ -179,7 +179,7 @@ export function MathRichText({
           return <MathTex key={i} display math={seg.value} className="my-1.5" />;
         }
         if (seg.kind === 'inline') {
-          return <MathTex key={i} math={seg.value} className="mx-0.5 text-cyan-200/95" />;
+          return <MathTex key={i} math={seg.value} className="mx-0.5 text-[#E8E9E2]" />;
         }
         return <Fragment key={i}>{seg.value}</Fragment>;
       })}

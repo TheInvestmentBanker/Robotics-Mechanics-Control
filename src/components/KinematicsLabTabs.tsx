@@ -52,7 +52,7 @@ export function IKLabPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold text-slate-200">Target Pose (World {'{0}'})</span>
           <div className="flex items-center gap-1">
@@ -62,8 +62,8 @@ export function IKLabPanel() {
               title="Toggle 3D IK target marker"
               className={`flex items-center gap-1 px-1.5 py-0.5 text-[10px] rounded border cursor-pointer ${
                 showIKTarget
-                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/45'
-                  : 'bg-[#121926] text-slate-400 border-slate-700'
+                  ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                  : 'bg-[#26394D] text-slate-400 border-slate-700'
               }`}
             >
               {showIKTarget ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}
@@ -72,7 +72,7 @@ export function IKLabPanel() {
             <button
               type="button"
               onClick={syncIKTargetFromEE}
-              className="px-1.5 py-0.5 text-[10px] text-slate-300 bg-[#141C2B] hover:bg-[#1C273C] border border-slate-700/80 rounded cursor-pointer"
+              className="px-1.5 py-0.5 text-[10px] text-slate-300 bg-[#405B72] hover:bg-[#71899B]/50 border border-slate-700/80 rounded cursor-pointer"
             >
               Sync EE
             </button>
@@ -92,7 +92,7 @@ export function IKLabPanel() {
                 aria-label={`Target ${axis.toUpperCase()}`}
                 value={Number(ikTarget[axis].toFixed(4))}
                 onChange={(e) => commitNum(axis, e.target.value)}
-                className="w-full px-1.5 py-1 text-[11px] font-mono tabular-nums text-slate-100 bg-[#0D111A] border border-slate-700/80 focus:border-cyan-400 rounded focus:outline-none"
+                className="w-full px-1.5 py-1 text-[11px] font-mono tabular-nums text-slate-100 bg-[#26394D] border border-slate-700/80 focus:border-[#71899B] rounded focus:outline-none"
               />
             </label>
           ))}
@@ -109,7 +109,7 @@ export function IKLabPanel() {
                 type="checkbox"
                 checked={ikTarget.useOrientation}
                 onChange={(e) => setIKTargetField('useOrientation', e.target.checked)}
-                className="accent-cyan-400"
+                className="accent-[#71899B]"
               />
               <span>Enforce Ori</span>
             </label>
@@ -133,8 +133,8 @@ export function IKLabPanel() {
                     onChange={(e) => commitDeg(ang, e.target.value)}
                     className={`w-full px-1.5 py-1 text-[11px] font-mono tabular-nums rounded border focus:outline-none ${
                       disabled
-                        ? 'bg-[#0A0E16] border-slate-800 text-slate-600 cursor-not-allowed'
-                        : 'bg-[#0D111A] border-slate-700/80 focus:border-cyan-400 text-slate-100'
+                        ? 'bg-[#141E2B] border-slate-800 text-slate-600 cursor-not-allowed'
+                        : 'bg-[#26394D] border-slate-700/80 focus:border-[#71899B] text-slate-100'
                     }`}
                   />
                 </label>
@@ -151,7 +151,7 @@ export function IKLabPanel() {
         <button
           type="button"
           onClick={() => solveIKTarget()}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-[#71899B] hover:bg-[#B2C1C5] rounded-md transition-colors cursor-pointer"
         >
           <Crosshair className="w-3.5 h-3.5" />
           <span>Solve Inverse Kinematics</span>
@@ -164,8 +164,8 @@ export function IKLabPanel() {
           <div
             className={`p-2.5 rounded-md border text-[11px] ${
               ikReport.reachable
-                ? 'bg-[#0B1E1A] border-emerald-500/40 text-emerald-200'
-                : 'bg-[#1D1014] border-rose-500/45 text-rose-200'
+                ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                : 'bg-rose-950/35 border-rose-500/45 text-rose-200'
             }`}
           >
             <div className="flex items-center gap-1.5 font-medium">
@@ -189,8 +189,8 @@ export function IKLabPanel() {
                   onClick={() => selectIKSolution(idx)}
                   className={`w-full text-left p-2 rounded-md border transition-colors cursor-pointer ${
                     selected
-                      ? 'bg-[#132232] border-cyan-400/70'
-                      : 'bg-[#080B11] border-slate-800/85 hover:border-slate-700'
+                      ? 'bg-[#405B72] border-[#71899B]'
+                      : 'bg-[#141E2B] border-slate-800/85 hover:border-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
@@ -216,7 +216,7 @@ export function IKLabPanel() {
                     <span>{sol.method}</span>
                   </div>
 
-                  <div className="mt-1 text-[10px] font-mono tabular-nums text-cyan-200/90 break-words">
+                  <div className="mt-1 text-[10px] font-mono tabular-nums text-[#E8E9E2] break-words">
                     q = [
                     {sol.q
                       .map((v, j) =>
@@ -266,7 +266,7 @@ export function JacobianLabPanel() {
   return (
     <div className="space-y-3">
       {/* Equation & Frame Convention */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold text-slate-200">
             Geometric Jacobian (World {'{0}'})
@@ -287,10 +287,10 @@ export function JacobianLabPanel() {
       </div>
 
       {/* 6 x n Jacobian Matrix Grid */}
-      <div className="p-2 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between text-[10px] text-slate-400">
           <span>6 × {dhRows.length} Matrix (click column for derivation)</span>
-          <span className="font-mono text-cyan-300">J{safeCol + 1}</span>
+          <span className="font-mono text-[#E8E9E2]">J{safeCol + 1}</span>
         </div>
 
         <div className="overflow-x-auto">
@@ -304,7 +304,7 @@ export function JacobianLabPanel() {
                       type="button"
                       onClick={() => setSelectedCol(j)}
                       className={`px-1 py-0.5 rounded cursor-pointer ${
-                        safeCol === j ? 'bg-cyan-500/20 text-cyan-200' : 'hover:text-slate-200'
+                        safeCol === j ? 'bg-[#71899B]/30 text-[#E8E9E2]' : 'hover:text-slate-200'
                       }`}
                     >
                       J{j + 1}({row.jointType})
@@ -322,7 +322,7 @@ export function JacobianLabPanel() {
                       key={c}
                       onClick={() => setSelectedCol(c)}
                       className={`py-0.5 px-1 text-right cursor-pointer ${
-                        safeCol === c ? 'bg-cyan-500/10 text-cyan-100' : 'text-slate-200'
+                        safeCol === c ? 'bg-[#71899B]/30 text-[#E8E9E2]' : 'text-slate-200'
                       }`}
                     >
                       {fmt(analysis.J[r][c], 3)}
@@ -335,8 +335,8 @@ export function JacobianLabPanel() {
         </div>
 
         {colRow && (
-          <div className="p-2 rounded bg-[#0D111A] border border-slate-800 text-[10px] text-slate-300 leading-snug">
-            <span className="font-mono text-cyan-300">Column {safeCol + 1} ({colRow.jointType === 'R' ? 'Revolute' : 'Prismatic'}): </span>
+          <div className="p-2 rounded bg-[#26394D] border border-slate-800 text-[10px] text-slate-300 leading-snug">
+            <span className="font-mono text-[#E8E9E2]">Column {safeCol + 1} ({colRow.jointType === 'R' ? 'Revolute' : 'Prismatic'}): </span>
             {colRow.jointType === 'R'
               ? `Jᵥ = z${safeCol} × (oₙ − o${safeCol}), Jω = z${safeCol}`
               : `Jᵥ = z${safeCol}, Jω = 0 (pure translation, zero angular contribution)`}
@@ -345,13 +345,13 @@ export function JacobianLabPanel() {
       </div>
 
       {/* Joint Velocity Controls & Twist Output */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold text-slate-200">Joint Velocities (q̇)</span>
           <button
             type="button"
             onClick={resetJointVelocities}
-            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-slate-300 bg-[#141C2B] hover:bg-[#1C273C] border border-slate-700/80 rounded cursor-pointer"
+            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-slate-300 bg-[#405B72] hover:bg-[#71899B]/50 border border-slate-700/80 rounded cursor-pointer"
           >
             <RotateCcw className="w-2.5 h-2.5" />
             <span>Zero</span>
@@ -368,7 +368,7 @@ export function JacobianLabPanel() {
                   <span className="text-slate-300">
                     q̇{idx + 1} ({row.jointType})
                   </span>
-                  <span className="text-cyan-300 tabular-nums">
+                  <span className="text-[#E8E9E2] tabular-nums">
                     {val.toFixed(2)} {isRev ? 'rad/s' : 'm/s'}
                   </span>
                 </div>
@@ -388,14 +388,14 @@ export function JacobianLabPanel() {
         </div>
 
         <div className="pt-2 border-t border-slate-800/70 grid grid-cols-2 gap-2 font-mono tabular-nums text-[10px]">
-          <div className="p-2 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-2 rounded bg-[#26394D] border border-slate-800">
             <div className="text-slate-400 mb-1">Linear v (m/s)</div>
             <div>vx: {fmt(twist.linear[0], 3)}</div>
             <div>vy: {fmt(twist.linear[1], 3)}</div>
             <div>vz: {fmt(twist.linear[2], 3)}</div>
-            <div className="text-cyan-300 mt-1">‖v‖: {fmt(vec3Norm(twist.linear), 3)}</div>
+            <div className="text-[#E8E9E2] mt-1">‖v‖: {fmt(vec3Norm(twist.linear), 3)}</div>
           </div>
-          <div className="p-2 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-2 rounded bg-[#26394D] border border-slate-800">
             <div className="text-slate-400 mb-1">Angular ω (rad/s)</div>
             <div>ωx: {fmt(twist.angular[0], 3)}</div>
             <div>ωy: {fmt(twist.angular[1], 3)}</div>
@@ -406,20 +406,20 @@ export function JacobianLabPanel() {
       </div>
 
       {/* Singularity & SVD Diagnostics */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5 text-[10px]">
         <div className="font-semibold text-slate-200 text-[11px]">
           Singularity Analysis · {analysis.taskRowsLabel}
         </div>
         <div className="grid grid-cols-3 gap-1.5 font-mono tabular-nums">
-          <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
             <span className="text-slate-400 block">Rank</span>
             <span className="text-slate-100">{analysis.rank} / {analysis.maxRank}</span>
           </div>
-          <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
             <span className="text-slate-400 block">Manipulability</span>
             <span className="text-slate-100">{fmt(analysis.manipulability, 4)}</span>
           </div>
-          <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
             <span className="text-slate-400 block">Cond κ(J)</span>
             <span className="text-slate-100">{fmt(analysis.conditionNumber, 2)}</span>
           </div>
@@ -452,10 +452,10 @@ export function WorkspaceLabPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2.5">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
-            <Compass className="w-3.5 h-3.5 text-cyan-400" />
+            <Compass className="w-3.5 h-3.5 text-[#B2C1C5]" />
             <span className="text-[11px] font-semibold text-slate-200">Reachable Workspace Cloud</span>
           </div>
           <button
@@ -463,8 +463,8 @@ export function WorkspaceLabPanel() {
             onClick={() => setShowWorkspace(!showWorkspace)}
             className={`px-2 py-1 text-[10px] font-medium rounded border cursor-pointer ${
               showWorkspace
-                ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
-                : 'bg-[#131A27] text-slate-300 border-slate-700'
+                ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                : 'bg-[#26394D] text-slate-300 border-slate-700'
             }`}
           >
             {showWorkspace ? 'Visible in 3D' : 'Show in 3D'}
@@ -474,7 +474,7 @@ export function WorkspaceLabPanel() {
         <div>
           <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
             <span>Halton FK Sample Density (bounded ≤ 3000)</span>
-            <span className="font-mono text-cyan-300">{metrics.sampleCount} pts</span>
+            <span className="font-mono text-[#E8E9E2]">{metrics.sampleCount} pts</span>
           </div>
           <div className="grid grid-cols-4 gap-1">
             {[300, 700, 1500, 3000].map((d) => (
@@ -484,8 +484,8 @@ export function WorkspaceLabPanel() {
                 onClick={() => setWorkspaceDensity(d)}
                 className={`py-1 text-[10px] font-mono rounded border cursor-pointer ${
                   workspaceDensity === d
-                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
-                    : 'bg-[#0D111A] text-slate-400 border-slate-800 hover:text-slate-200'
+                    ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                    : 'bg-[#26394D] text-slate-400 border-slate-800 hover:text-slate-200'
                 }`}
               >
                 {d}
@@ -495,7 +495,7 @@ export function WorkspaceLabPanel() {
         </div>
       </div>
 
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px] font-mono tabular-nums">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px] font-mono tabular-nums">
         <div className="font-sans text-[11px] font-semibold text-slate-200">
           FK-Sampled Spatial Envelope (m)
         </div>
@@ -524,12 +524,12 @@ export function WorkspaceLabPanel() {
           </div>
           <div>
             <span className="text-slate-400 block">r_max</span>
-            <span className="text-cyan-300">{fmt(metrics.maxRadius, 3)}m</span>
+            <span className="text-[#E8E9E2]">{fmt(metrics.maxRadius, 3)}m</span>
           </div>
         </div>
       </div>
 
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 text-[10px] text-slate-400 leading-relaxed">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 text-[10px] text-slate-400 leading-relaxed">
         All points are computed by evaluating Forward Kinematics on deterministic low-discrepancy Halton joint configurations strictly inside joint limits. Sampled point clouds approximate the reachable volume and do not represent an exact analytical boundary surface.
       </div>
     </div>

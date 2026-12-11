@@ -65,7 +65,7 @@ function SimpleChart({
   const mapY = (v: number) => padT + ph - ((v - minY) / (maxY - minY)) * ph;
 
   return (
-    <div className="p-2 rounded bg-[#080B11] border border-slate-800/85 space-y-1">
+    <div className="p-2 rounded bg-[#141E2B] border border-slate-800/85 space-y-1">
       <div className="flex items-center justify-between text-[9.5px]">
         <span className="font-medium text-slate-300">
           {title} ({unit})
@@ -80,11 +80,11 @@ function SimpleChart({
         </div>
       </div>
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-[84px] overflow-visible">
-        <rect x={padL} y={padT} width={pw} height={ph} fill="none" stroke="#1E293B" strokeWidth={1} />
-        <text x={2} y={padT + 8} fontSize={7} fill="#64748B" className="font-mono">
+        <rect x={padL} y={padT} width={pw} height={ph} fill="none" stroke="#405B72" strokeWidth={1} />
+        <text x={2} y={padT + 8} fontSize={7} fill="#B2C1C5" className="font-mono">
           {fmt(maxY, 2)}
         </text>
-        <text x={2} y={padT + ph} fontSize={7} fill="#64748B" className="font-mono">
+        <text x={2} y={padT + ph} fontSize={7} fill="#B2C1C5" className="font-mono">
           {fmt(minY, 2)}
         </text>
         {series.map((s) => {
@@ -129,7 +129,7 @@ export function CalibrationLabPanel() {
         explanation="Uses damped Levenberg-Marquardt nonlinear least squares over synthetic seeded FK measurements (not physical metrology hardware)."
       />
 
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="grid grid-cols-3 gap-1.5 font-mono">
           <label>
             <span className="text-[9px] text-slate-400 block">Poses</span>
@@ -139,7 +139,7 @@ export function CalibrationLabPanel() {
               max={60}
               value={calibPoseCount}
               onChange={(e) => setCalibConfig({ calibPoseCount: Number(e.target.value) })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
           <label>
@@ -151,7 +151,7 @@ export function CalibrationLabPanel() {
               max={10}
               value={Number((calibNoiseStdM * 1000).toFixed(2))}
               onChange={(e) => setCalibConfig({ calibNoiseStdM: Math.max(0, Number(e.target.value)) / 1000 })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
           <label>
@@ -160,7 +160,7 @@ export function CalibrationLabPanel() {
               type="number"
               value={calibSeed}
               onChange={(e) => setCalibConfig({ calibSeed: Number(e.target.value) || 1 })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
         </div>
@@ -171,7 +171,7 @@ export function CalibrationLabPanel() {
               type="checkbox"
               checked={calibEstBase}
               onChange={(e) => setCalibConfig({ calibEstBase: e.target.checked })}
-              className="accent-cyan-400"
+              className="accent-[#71899B]"
             />
             Est. Base Offset
           </label>
@@ -189,7 +189,7 @@ export function CalibrationLabPanel() {
         <button
           type="button"
           onClick={() => runCalibrationAction()}
-          className="w-full py-1.5 px-3 rounded bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs cursor-pointer"
+          className="w-full py-1.5 px-3 rounded bg-[#71899B] hover:bg-[#B2C1C5] text-slate-950 font-semibold text-xs cursor-pointer"
         >
           Run Synthetic Calibration
         </button>
@@ -197,7 +197,7 @@ export function CalibrationLabPanel() {
 
       {calibResult && (
         <div className="space-y-2">
-          <div className="p-2 rounded bg-[#0B1E1A] border border-emerald-500/40 text-[10px] text-emerald-200 space-y-1">
+          <div className="p-2 rounded bg-emerald-950/30 border border-emerald-500/40 text-[10px] text-emerald-200 space-y-1">
             <div className="font-semibold">{calibResult.statusMessage}</div>
             <div className="font-mono text-[9.5px] text-slate-300">
               Identifiable modes: {calibResult.identifiableParamCount}/{calibResult.totalParamCount} ·{' '}
@@ -207,12 +207,12 @@ export function CalibrationLabPanel() {
           </div>
 
           {calibResult.identifiabilityWarnings.map((w, i) => (
-            <div key={i} className="p-2 rounded bg-[#231B0E] border border-amber-500/40 text-[9.5px] text-amber-200">
+            <div key={i} className="p-2 rounded bg-amber-950/30 border border-amber-500/40 text-[9.5px] text-amber-200">
               • {w}
             </div>
           ))}
 
-          <div className="p-2 rounded bg-[#080B11] border border-slate-800/85 overflow-x-auto">
+          <div className="p-2 rounded bg-[#141E2B] border border-slate-800/85 overflow-x-auto">
             <table className="w-full font-mono text-[9.5px] border-collapse">
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400">
@@ -230,7 +230,7 @@ export function CalibrationLabPanel() {
                     <td className="py-0.5 text-right text-slate-400">
                       {formatJointOffset(calibResult.trueParams.jointOffsets[i] ?? 0, r.jointType)}
                     </td>
-                    <td className="py-0.5 text-right text-cyan-300">
+                    <td className="py-0.5 text-right text-[#E8E9E2]">
                       {formatJointOffset(calibResult.estimatedParams.jointOffsets[i] ?? 0, r.jointType)}
                     </td>
                   </tr>
@@ -285,7 +285,7 @@ export function ImpedanceControlPanel() {
         explanation="Simulates fixed-step RK4 Cartesian spring-mass-damper compliance against a unilateral virtual contact wall (not full rigid-body impact mechanics)."
       />
 
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="grid grid-cols-3 gap-1.5 font-mono">
           <label>
             <span className="text-[9px] text-slate-400 block">Md (kg)</span>
@@ -295,7 +295,7 @@ export function ImpedanceControlPanel() {
               min={0.5}
               value={impMd}
               onChange={(e) => setImpedanceConfig({ impMd: Number(e.target.value) })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
           <label>
@@ -306,7 +306,7 @@ export function ImpedanceControlPanel() {
               min={0}
               value={impBd}
               onChange={(e) => setImpedanceConfig({ impBd: Number(e.target.value) })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
           <label>
@@ -317,7 +317,7 @@ export function ImpedanceControlPanel() {
               min={10}
               value={impKd}
               onChange={(e) => setImpedanceConfig({ impKd: Number(e.target.value) })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
         </div>
@@ -341,7 +341,7 @@ export function ImpedanceControlPanel() {
                 step={0.02}
                 value={impWallZ}
                 onChange={(e) => setImpedanceConfig({ impWallZ: Number(e.target.value) })}
-                className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+                className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
               />
             </label>
             <label>
@@ -352,7 +352,7 @@ export function ImpedanceControlPanel() {
                 min={50}
                 value={impEnvK}
                 onChange={(e) => setImpedanceConfig({ impEnvK: Number(e.target.value) })}
-                className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+                className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
               />
             </label>
             <label>
@@ -363,7 +363,7 @@ export function ImpedanceControlPanel() {
                 min={0}
                 value={impEnvB}
                 onChange={(e) => setImpedanceConfig({ impEnvB: Number(e.target.value) })}
-                className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+                className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
               />
             </label>
           </div>
@@ -372,7 +372,7 @@ export function ImpedanceControlPanel() {
         <button
           type="button"
           onClick={() => runImpedanceAction()}
-          className="w-full py-1.5 px-3 rounded bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs cursor-pointer"
+          className="w-full py-1.5 px-3 rounded bg-[#71899B] hover:bg-[#B2C1C5] text-slate-950 font-semibold text-xs cursor-pointer"
         >
           Simulate Impedance Interaction
         </button>
@@ -383,8 +383,8 @@ export function ImpedanceControlPanel() {
           <div
             className={`p-2 rounded border text-[10px] ${
               impResult.status === 'completed'
-                ? 'bg-[#0B1E1A] border-emerald-500/40 text-emerald-200'
-                : 'bg-[#1D1014] border-rose-500/45 text-rose-200'
+                ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                : 'bg-rose-950/35 border-rose-500/45 text-rose-200'
             }`}
           >
             {impResult.statusMessage}
@@ -431,9 +431,9 @@ export function SensorsLabPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
-          <Activity className="w-3.5 h-3.5 text-cyan-400" />
+          <Activity className="w-3.5 h-3.5 text-[#B2C1C5]" />
           <span>Sensor Simulation &amp; State Estimation</span>
         </div>
         <p className="text-[10px] text-slate-400 leading-snug">
@@ -441,7 +441,7 @@ export function SensorsLabPanel() {
         </p>
       </div>
 
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="grid grid-cols-3 gap-1.5 font-mono">
           <label>
             <span className="text-[9px] text-slate-400 block">Bias (rad)</span>
@@ -450,7 +450,7 @@ export function SensorsLabPanel() {
               step={0.01}
               value={sensorBias}
               onChange={(e) => setSensorConfig({ sensorBias: Number(e.target.value) })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
           <label>
@@ -461,7 +461,7 @@ export function SensorsLabPanel() {
               min={0}
               value={sensorNoiseStd}
               onChange={(e) => setSensorConfig({ sensorNoiseStd: Math.max(0, Number(e.target.value)) })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
           <label>
@@ -473,7 +473,7 @@ export function SensorsLabPanel() {
               max={500}
               value={sensorRateHz}
               onChange={(e) => setSensorConfig({ sensorRateHz: Number(e.target.value) })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
           <label>
@@ -484,7 +484,7 @@ export function SensorsLabPanel() {
               min={0}
               value={sensorQuantStep}
               onChange={(e) => setSensorConfig({ sensorQuantStep: Math.max(0, Number(e.target.value)) })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
           <label>
@@ -495,7 +495,7 @@ export function SensorsLabPanel() {
               max={20}
               value={sensorMaWin}
               onChange={(e) => setSensorConfig({ sensorMaWin: Number(e.target.value) })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
           <label>
@@ -507,7 +507,7 @@ export function SensorsLabPanel() {
               max={1}
               value={sensorLpfAlpha}
               onChange={(e) => setSensorConfig({ sensorLpfAlpha: Number(e.target.value) })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
         </div>
@@ -527,7 +527,7 @@ export function SensorsLabPanel() {
         <button
           type="button"
           onClick={() => runSensorAction()}
-          className="w-full py-1.5 px-3 rounded bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs cursor-pointer"
+          className="w-full py-1.5 px-3 rounded bg-[#71899B] hover:bg-[#B2C1C5] text-slate-950 font-semibold text-xs cursor-pointer"
         >
           Run Sensor &amp; Filter Comparison
         </button>
@@ -535,7 +535,7 @@ export function SensorsLabPanel() {
 
       {sensorReport && (
         <div className="space-y-2">
-          <div className="p-2 rounded bg-[#080B11] border border-slate-800/85 grid grid-cols-2 gap-1.5 font-mono text-[9.5px]">
+          <div className="p-2 rounded bg-[#141E2B] border border-slate-800/85 grid grid-cols-2 gap-1.5 font-mono text-[9.5px]">
             <div>
               <span className="text-slate-400 block">Raw Diff Vel RMS</span>
               <span className="text-rose-300">{fmt(sensorReport.rawFiniteDiffVelRms, 3)} rad/s</span>
@@ -550,7 +550,7 @@ export function SensorsLabPanel() {
             </div>
             <div>
               <span className="text-slate-400 block">Est. Filter Lag</span>
-              <span className="text-cyan-300">{sensorReport.estimatedLagMs.toFixed(1)} ms</span>
+              <span className="text-[#E8E9E2]">{sensorReport.estimatedLagMs.toFixed(1)} ms</span>
             </div>
           </div>
 
@@ -600,7 +600,7 @@ export function SamplingPlannerPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
           <Waypoints className="w-3.5 h-3.5 text-emerald-400" />
           <span>Sampling-Based Planners (RRT &amp; PRM)</span>
@@ -610,7 +610,7 @@ export function SamplingPlannerPanel() {
         </p>
       </div>
 
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="grid grid-cols-2 gap-1">
           {(['RRT', 'PRM'] as const).map((pt) => (
             <button
@@ -625,7 +625,7 @@ export function SamplingPlannerPanel() {
               className={`py-1 rounded border font-semibold cursor-pointer ${
                 plannerType === pt
                   ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50'
-                  : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                  : 'bg-[#26394D] text-slate-400 border-slate-800'
               }`}
             >
               {pt}
@@ -644,7 +644,7 @@ export function SamplingPlannerPanel() {
               max={1000}
               value={plannerMaxIter}
               onChange={(e) => setPlannerConfig({ plannerMaxIter: Number(e.target.value) })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
           <label>
@@ -653,7 +653,7 @@ export function SamplingPlannerPanel() {
               type="number"
               value={plannerSeed}
               onChange={(e) => setPlannerConfig({ plannerSeed: Number(e.target.value) || 1 })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
         </div>
@@ -698,7 +698,7 @@ export function SamplingPlannerPanel() {
               type="checkbox"
               checked={showPlannerOverlay}
               onChange={(e) => setPlannerConfig({ showPlannerOverlay: e.target.checked })}
-              className="accent-cyan-400"
+              className="accent-[#71899B]"
             />
             3D Tree/Path
           </label>
@@ -718,8 +718,8 @@ export function SamplingPlannerPanel() {
           <div
             className={`p-2 rounded border text-[10px] space-y-1 ${
               plannerResult.success
-                ? 'bg-[#0B1E1A] border-emerald-500/40 text-emerald-200'
-                : 'bg-[#1D1014] border-rose-500/45 text-rose-200'
+                ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                : 'bg-rose-950/35 border-rose-500/45 text-rose-200'
             }`}
           >
             <div className="flex items-center gap-1.5 font-semibold">
@@ -741,7 +741,7 @@ export function SamplingPlannerPanel() {
           </div>
 
           {plannerResult.success && plannerResult.finalPathQ.length >= 2 && (
-            <div className="p-2 rounded bg-[#080B11] border border-slate-800/85 space-y-1.5">
+            <div className="p-2 rounded bg-[#141E2B] border border-slate-800/85 space-y-1.5">
               <div className="flex items-center justify-between text-[10px]">
                 <span className="font-mono text-slate-300">
                   Playback t = {plannerPlayTime.toFixed(2)} / 2.50 s

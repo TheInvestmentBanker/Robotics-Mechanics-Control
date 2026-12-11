@@ -89,7 +89,7 @@ function createFloorGridTexture(maxAnisotropy: number): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#0B0F17';
+  ctx.fillStyle = '#141E2B';
   ctx.fillRect(0, 0, size, size);
 
   // Fine 0.1m engineering grid
@@ -114,7 +114,7 @@ function createFloorGridTexture(maxAnisotropy: number): THREE.CanvasTexture {
   ctx.strokeRect(1, 1, size - 2, size - 2);
 
   // Calibration crosshairs
-  ctx.strokeStyle = 'rgba(6, 182, 212, 0.22)';
+  ctx.strokeStyle = 'rgba(178, 193, 197, 0.24)';
   ctx.lineWidth = 2;
   const half = size / 2;
   ctx.beginPath();
@@ -1060,8 +1060,8 @@ export function Viewport3D() {
     const isSoftwareGl = detectSoftwareGl();
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0e16);
-    scene.fog = new THREE.Fog(0x0a0e16, 4.4, 11.0);
+    scene.background = new THREE.Color(0x141e2b);
+    scene.fog = new THREE.Fog(0x141e2b, 4.4, 11.0);
 
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
@@ -1153,7 +1153,7 @@ export function Viewport3D() {
     // Subtle matte studio floor disc beneath grid when grid is hidden
     const matteFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(8, 8),
-      new THREE.MeshStandardMaterial({ color: 0x0a0e16, roughness: 0.95, metalness: 0.05 })
+      new THREE.MeshStandardMaterial({ color: 0x26394d, roughness: 0.92, metalness: 0.08 })
     );
     matteFloor.rotation.x = -Math.PI / 2;
     matteFloor.position.y = -0.003;
@@ -2067,8 +2067,8 @@ export function Viewport3D() {
     <div
       className={
         isViewportFullscreen
-          ? 'fixed inset-0 z-50 bg-[#0A0E16] flex flex-col'
-          : 'relative w-full h-full min-h-[480px] bg-[#0A0E16] overflow-hidden select-none'
+          ? 'fixed inset-0 z-50 bg-[#141E2B] flex flex-col'
+          : 'relative w-full h-full min-h-[480px] bg-[#141E2B] overflow-hidden select-none'
       }
     >
       {/* Dedicated empty Three.js WebGL canvas mount */}
@@ -2078,7 +2078,7 @@ export function Viewport3D() {
       />
 
       {contextLost && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0A0E16]/95 text-xs text-slate-300">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#141E2B]/95 text-xs text-[#B2C1C5]">
           WebGL rendering context paused — restoring scene automatically.
         </div>
       )}
@@ -2093,20 +2093,20 @@ export function Viewport3D() {
             }}
             className={`absolute top-0 left-0 font-mono leading-none whitespace-nowrap ${
               lbl.kind === 'axisX'
-                ? 'text-[11px] font-bold text-red-400 px-1 py-0.5 bg-[#0A0E16]/80 rounded-sm'
+                ? 'text-[11px] font-bold text-red-400 px-1 py-0.5 bg-[#141E2B]/85 rounded-sm'
                 : lbl.kind === 'axisY'
-                ? 'text-[11px] font-bold text-emerald-400 px-1 py-0.5 bg-[#0A0E16]/80 rounded-sm'
+                ? 'text-[11px] font-bold text-emerald-400 px-1 py-0.5 bg-[#141E2B]/85 rounded-sm'
                 : lbl.kind === 'axisZ'
-                ? 'text-[11px] font-bold text-blue-400 px-1 py-0.5 bg-[#0A0E16]/80 rounded-sm'
+                ? 'text-[11px] font-bold text-blue-400 px-1 py-0.5 bg-[#141E2B]/85 rounded-sm'
                 : lbl.kind === 'selected'
-                ? 'text-[11px] px-1.5 py-0.5 rounded-sm bg-[#2D1D08]/95 text-amber-200 border border-amber-400/75'
+                ? 'text-[11px] px-1.5 py-0.5 rounded-sm bg-[#26394D]/95 text-amber-200 border border-amber-400/75'
                 : lbl.kind === 'direct'
-                ? 'text-[11px] px-1.5 py-0.5 rounded-sm bg-[#451A03]/95 text-amber-200 border border-amber-400/75'
+                ? 'text-[11px] px-1.5 py-0.5 rounded-sm bg-[#26394D]/95 text-amber-200 border border-amber-400/75'
                 : lbl.kind === 'ee'
-                ? 'text-[11px] px-1.5 py-0.5 rounded-sm bg-[#0F172A]/95 text-cyan-300 border border-cyan-500/45'
+                ? 'text-[11px] px-1.5 py-0.5 rounded-sm bg-[#26394D]/95 text-[#E8E9E2] border border-[#71899B]'
                 : lbl.kind === 'link'
-                ? 'text-[10px] px-1.5 py-0.5 rounded-sm bg-[#0A0E16]/85 text-slate-300 border border-slate-700/60'
-                : 'text-[10px] px-1.5 py-0.5 rounded-sm bg-[#0A0E16]/85 text-slate-400'
+                ? 'text-[10px] px-1.5 py-0.5 rounded-sm bg-[#141E2B]/85 text-[#E8E9E2] border border-[#405B72]'
+                : 'text-[10px] px-1.5 py-0.5 rounded-sm bg-[#141E2B]/85 text-[#B2C1C5]'
             }`}
           >
             {lbl.text}
@@ -2115,10 +2115,10 @@ export function Viewport3D() {
       </div>
 
       {/* Minimal Top-Left Simulation Status Strip (clean static typography, zero pulsing dots) */}
-      <div className="pointer-events-none absolute top-3.5 left-4 z-10 flex items-center gap-2.5 text-xs text-slate-400 bg-[#0D121C]/92 px-3 py-1.5 rounded-md border border-slate-800/90">
-        <span className="font-medium text-slate-100">{activePreset.name}</span>
+      <div className="pointer-events-none absolute top-3.5 left-4 z-10 flex items-center gap-2.5 text-xs text-[#B2C1C5] bg-[#26394D]/95 px-3 py-1.5 rounded-md border border-[#71899B]/55">
+        <span className="font-medium text-[#E8E9E2]">{activePreset.name}</span>
         <span aria-hidden="true">·</span>
-        <span className="font-mono text-slate-300">
+        <span className="font-mono text-[#B2C1C5]">
           {dhRows.map((r) => r.jointType).join('-')}
         </span>
         <span aria-hidden="true">·</span>
@@ -2127,8 +2127,8 @@ export function Viewport3D() {
             simStatus === 'Sweeping'
               ? 'text-amber-300 font-medium'
               : simStatus === 'Moving'
-              ? 'text-cyan-300 font-medium'
-              : 'text-slate-300'
+              ? 'text-[#E8E9E2] font-medium'
+              : 'text-[#B2C1C5]'
           }
         >
           {simStatus}
@@ -2173,7 +2173,7 @@ export function Viewport3D() {
             onClick={toggleLeftPanel}
             title={leftPanelOpen ? 'Collapse Robot Configuration Panel' : 'Expand Robot Configuration Panel'}
             aria-label={leftPanelOpen ? 'Collapse Left Panel' : 'Expand Left Panel'}
-            className="hidden lg:flex items-center justify-center absolute top-1/2 -translate-y-1/2 left-0 z-20 w-5 h-14 bg-[#111622] hover:bg-[#192234] text-slate-400 hover:text-cyan-300 border-y border-r border-slate-800 rounded-r-md transition-colors cursor-pointer"
+            className="hidden lg:flex items-center justify-center absolute top-1/2 -translate-y-1/2 left-0 z-20 w-5 h-14 bg-[#26394D] hover:bg-[#405B72] text-[#B2C1C5] hover:text-[#E8E9E2] border-y border-r border-[#71899B]/60 rounded-r-md transition-colors cursor-pointer"
           >
             {leftPanelOpen ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
           </button>
@@ -2183,7 +2183,7 @@ export function Viewport3D() {
             onClick={toggleRightPanel}
             title={rightPanelOpen ? 'Collapse Mathematical Inspector Panel' : 'Expand Mathematical Inspector Panel'}
             aria-label={rightPanelOpen ? 'Collapse Right Panel' : 'Expand Right Panel'}
-            className="hidden lg:flex items-center justify-center absolute top-1/2 -translate-y-1/2 right-0 z-20 w-5 h-14 bg-[#111622] hover:bg-[#192234] text-slate-400 hover:text-cyan-300 border-y border-l border-slate-800 rounded-l-md transition-colors cursor-pointer"
+            className="hidden lg:flex items-center justify-center absolute top-1/2 -translate-y-1/2 right-0 z-20 w-5 h-14 bg-[#26394D] hover:bg-[#405B72] text-[#B2C1C5] hover:text-[#E8E9E2] border-y border-l border-[#71899B]/60 rounded-l-md transition-colors cursor-pointer"
           >
             {rightPanelOpen ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
           </button>
@@ -2195,7 +2195,7 @@ export function Viewport3D() {
         <button
           type="button"
           onClick={() => setHudCollapsed((v) => !v)}
-          className="mb-1 flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-slate-300 bg-[#111622] hover:bg-[#192132] border border-slate-800 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+          className="mb-1 flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[#E8E9E2] bg-[#26394D] hover:bg-[#405B72] border border-[#71899B]/60 rounded-md transition-colors whitespace-nowrap cursor-pointer"
           aria-expanded={!hudCollapsed}
         >
           {hudCollapsed ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -2203,9 +2203,9 @@ export function Viewport3D() {
         </button>
 
         {!hudCollapsed && (
-          <div className="flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-2 bg-[#111622] border border-slate-800 rounded-lg shadow-lg">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-2 bg-[#26394D] border border-[#71899B]/60 rounded-lg shadow-md">
             {/* Camera View Presets */}
-            <div className="flex items-center gap-0.5 pr-2 border-r border-slate-800">
+            <div className="flex items-center gap-0.5 pr-2 border-r border-[#405B72]">
               {(['iso', 'front', 'side', 'top'] as CameraPreset[]).map((p) => (
                 <button
                   key={p}
@@ -2213,8 +2213,8 @@ export function Viewport3D() {
                   onClick={() => triggerCameraPreset(p)}
                   className={`px-2.5 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                     cameraPreset === p
-                      ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/40'
-                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent'
+                      ? 'bg-[#71899B] text-[#141E2B] font-semibold border border-[#B2C1C5]/60'
+                      : 'text-[#B2C1C5] hover:text-[#E8E9E2] hover:bg-[#405B72] border border-transparent'
                   }`}
                 >
                   {p === 'iso' ? 'Isometric' : p.charAt(0).toUpperCase() + p.slice(1)}
@@ -2224,7 +2224,7 @@ export function Viewport3D() {
                 type="button"
                 onClick={() => triggerCameraPreset('iso')}
                 title="Reset Camera View"
-                className="flex items-center gap-1 px-2 py-1 text-[11px] text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 rounded transition-colors whitespace-nowrap cursor-pointer"
+                className="flex items-center gap-1 px-2 py-1 text-[11px] text-[#B2C1C5] hover:text-[#E8E9E2] hover:bg-[#405B72] rounded transition-colors whitespace-nowrap cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reset Cam</span>
@@ -2238,8 +2238,8 @@ export function Viewport3D() {
                 onClick={() => setAnimatingDemo(!isAnimatingDemo)}
                 className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                   isAnimatingDemo
-                    ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
-                    : 'text-slate-300 hover:bg-slate-800 border border-transparent'
+                    ? 'bg-[#71899B] text-[#141E2B] font-semibold border border-[#B2C1C5]'
+                    : 'text-[#E8E9E2] hover:bg-[#405B72] border border-transparent'
                 }`}
               >
                 {isAnimatingDemo ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -2249,7 +2249,7 @@ export function Viewport3D() {
               <button
                 type="button"
                 onClick={clearTrail}
-                className="px-2 py-1 text-[11px] text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded transition-colors whitespace-nowrap cursor-pointer"
+                className="px-2 py-1 text-[11px] text-[#B2C1C5] hover:text-[#E8E9E2] hover:bg-[#405B72] rounded transition-colors whitespace-nowrap cursor-pointer"
               >
                 Clear Trail
               </button>
@@ -2258,7 +2258,7 @@ export function Viewport3D() {
                 type="button"
                 onClick={toggleViewportFullscreen}
                 title={isViewportFullscreen ? 'Exit Fullscreen (Esc)' : 'Expand Viewport Fullscreen'}
-                className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-slate-200 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 rounded transition-colors whitespace-nowrap cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-[#E8E9E2] bg-[#405B72] hover:bg-[#71899B] hover:text-[#141E2B] border border-[#71899B] rounded transition-colors whitespace-nowrap cursor-pointer"
               >
                 {isViewportFullscreen ? (
                   <>

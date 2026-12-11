@@ -83,7 +83,7 @@ export function CartesianLabPanel() {
   return (
     <div className="space-y-3">
       {/* Header & Interpolation Convention */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold text-slate-200">
             Cartesian Task-Space Planner · {preset.shortName}
@@ -91,7 +91,7 @@ export function CartesianLabPanel() {
           <button
             type="button"
             onClick={resetCartWaypointsFromRobot}
-            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-slate-300 bg-[#141C2B] hover:bg-[#1C273C] border border-slate-700/80 rounded cursor-pointer"
+            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-slate-300 bg-[#405B72] hover:bg-[#71899B]/50 border border-slate-700/80 rounded cursor-pointer"
           >
             <RotateCcw className="w-2.5 h-2.5" />
             <span>Reset</span>
@@ -106,7 +106,7 @@ export function CartesianLabPanel() {
       </div>
 
       {/* Planner Parameters */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="grid grid-cols-3 gap-1">
           {(['linear', 'cubic', 'quintic'] as CartesianInterpMethod[]).map((m) => (
             <button
@@ -115,8 +115,8 @@ export function CartesianLabPanel() {
               onClick={() => setCartMethod(m)}
               className={`px-2 py-1 text-[10px] font-medium rounded border capitalize cursor-pointer ${
                 cartMethod === m
-                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
-                  : 'bg-[#0D111A] text-slate-400 border-slate-800 hover:text-slate-200'
+                  ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                  : 'bg-[#26394D] text-slate-400 border-slate-800 hover:text-slate-200'
               }`}
             >
               {m}
@@ -135,7 +135,7 @@ export function CartesianLabPanel() {
               aria-label="Cartesian path duration"
               value={cartDuration}
               onChange={(e) => setCartDuration(Number(e.target.value))}
-              className="w-full px-1.5 py-0.5 font-mono text-slate-100 bg-[#0D111A] border border-slate-700 rounded"
+              className="w-full px-1.5 py-0.5 font-mono text-slate-100 bg-[#26394D] border border-slate-700 rounded"
             />
           </label>
           <label className="block">
@@ -148,7 +148,7 @@ export function CartesianLabPanel() {
               aria-label="Cartesian samples per segment"
               value={cartSamplesPerSeg}
               onChange={(e) => setCartSamplesPerSeg(Number(e.target.value))}
-              className="w-full px-1.5 py-0.5 font-mono text-slate-100 bg-[#0D111A] border border-slate-700 rounded"
+              className="w-full px-1.5 py-0.5 font-mono text-slate-100 bg-[#26394D] border border-slate-700 rounded"
             />
           </label>
         </div>
@@ -159,7 +159,7 @@ export function CartesianLabPanel() {
             type="checkbox"
             checked={cartEnforceOrientation}
             onChange={(e) => setCartEnforceOrientation(e.target.checked)}
-            className="accent-cyan-400"
+            className="accent-[#71899B]"
           />
         </label>
         <label className="flex items-center justify-between text-[10.5px] text-slate-300 cursor-pointer">
@@ -174,7 +174,7 @@ export function CartesianLabPanel() {
       </div>
 
       {/* Waypoint Editor */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold text-slate-200">
             Waypoints ({cartWaypoints.length})
@@ -182,7 +182,7 @@ export function CartesianLabPanel() {
           <button
             type="button"
             onClick={addCartWaypoint}
-            className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium text-cyan-200 bg-[#132232] hover:bg-[#192D42] border border-cyan-500/45 rounded cursor-pointer"
+            className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium text-[#E8E9E2] bg-[#405B72] hover:bg-[#405B72] border border-[#71899B] rounded cursor-pointer"
           >
             <Plus className="w-3 h-3" />
             <span>Add Waypoint</span>
@@ -191,9 +191,9 @@ export function CartesianLabPanel() {
 
         <div className="space-y-2 max-h-64 overflow-y-auto pr-0.5">
           {cartWaypoints.map((wp, idx) => (
-            <div key={wp.id} className="p-2 rounded bg-[#0D111A] border border-slate-800 space-y-1.5">
+            <div key={wp.id} className="p-2 rounded bg-[#26394D] border border-slate-800 space-y-1.5">
               <div className="flex items-center justify-between gap-1 text-[10px]">
-                <span className="font-semibold text-cyan-200">
+                <span className="font-semibold text-[#E8E9E2]">
                   {idx === 0 ? 'Start' : idx === cartWaypoints.length - 1 ? 'End' : `Via ${idx}`} · {wp.label}
                 </span>
                 <div className="flex items-center gap-1">
@@ -233,7 +233,7 @@ export function CartesianLabPanel() {
                         pos[aIdx] = v;
                         updateCartWaypoint(wp.id, { position: pos });
                       }}
-                      className="w-full px-1 py-0.5 text-slate-100 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-slate-100 bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                 ))}
@@ -261,7 +261,7 @@ export function CartesianLabPanel() {
                           rpy: { ...wp.rpy, [field]: v * DEG2RAD },
                         });
                       }}
-                      className="w-full px-1 py-0.5 text-slate-300 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-slate-300 bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                 ))}
@@ -273,7 +273,7 @@ export function CartesianLabPanel() {
         <button
           type="button"
           onClick={() => planCartesianMotion()}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md cursor-pointer"
+          className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-[#71899B] hover:bg-[#B2C1C5] rounded-md cursor-pointer"
         >
           <Play className="w-3.5 h-3.5" />
           <span>Plan &amp; Verify Cartesian Path</span>
@@ -284,7 +284,7 @@ export function CartesianLabPanel() {
       {cartResult && (
         <div className="space-y-2.5">
           {cartResult.failures.length > 0 && (
-            <div className="p-2 rounded bg-[#1D1014] border border-rose-500/45 text-[10px] text-rose-200 space-y-1">
+            <div className="p-2 rounded bg-rose-950/35 border border-rose-500/45 text-[10px] text-rose-200 space-y-1">
               <div className="flex items-center gap-1.5 font-semibold text-rose-300">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 <span>Validation Failures</span>
@@ -296,7 +296,7 @@ export function CartesianLabPanel() {
           )}
 
           {cartResult.warnings.length > 0 && (
-            <div className="p-2 rounded bg-[#231B0E] border border-amber-500/40 text-[10px] text-amber-200 space-y-1">
+            <div className="p-2 rounded bg-amber-950/30 border border-amber-500/40 text-[10px] text-amber-200 space-y-1">
               <div className="font-semibold text-amber-300">Engineering Warnings</div>
               {cartResult.warnings.map((w, i) => (
                 <div key={i}>• {w}</div>
@@ -305,7 +305,7 @@ export function CartesianLabPanel() {
           )}
 
           {cartResult.failures.length === 0 && (
-            <div className="p-2 rounded bg-[#0B1E1A] border border-emerald-500/40 text-[10px] text-emerald-200 flex items-center gap-1.5">
+            <div className="p-2 rounded bg-emerald-950/30 border border-emerald-500/40 text-[10px] text-emerald-200 flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span>100% FK-verified Cartesian trajectory ({cartResult.totalSamples} samples).</span>
             </div>
@@ -313,7 +313,7 @@ export function CartesianLabPanel() {
 
           {/* Playback controls */}
           {cartResult.samples.length > 0 && (
-            <div className="p-2 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+            <div className="p-2 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
               <div className="flex items-center justify-between text-[10px]">
                 <span className="text-slate-200 font-mono">
                   t = {cartPlayTime.toFixed(2)} / {cartResult.duration.toFixed(2)} s
@@ -349,24 +349,24 @@ export function CartesianLabPanel() {
           )}
 
           {/* Path Quality Metrics */}
-          <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+          <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
             <div className="text-[11px] font-semibold text-slate-200">Path Quality Metrics</div>
             <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
-              <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+              <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
                 <span className="text-slate-500 block font-sans">Completion</span>
                 <span className={cartResult.completionPct === 100 ? 'text-emerald-300' : 'text-rose-300'}>
                   {cartResult.completionPct.toFixed(1)}% ({cartResult.reachableCount}/{cartResult.totalSamples})
                 </span>
               </div>
-              <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+              <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
                 <span className="text-slate-500 block font-sans">Max Pos Error</span>
-                <span className="text-cyan-300">{(cartResult.maxPosError * 1000).toFixed(3)} mm</span>
+                <span className="text-[#E8E9E2]">{(cartResult.maxPosError * 1000).toFixed(3)} mm</span>
               </div>
-              <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+              <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
                 <span className="text-slate-500 block font-sans">Max Ori Error</span>
                 <span className="text-slate-200">{(cartResult.maxOriError * RAD2DEG).toFixed(2)}°</span>
               </div>
-              <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+              <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
                 <span className="text-slate-500 block font-sans">Max Joint Step</span>
                 <span className="text-amber-300">{cartResult.maxJointStep.toFixed(3)} rad-eq</span>
               </div>
@@ -381,7 +381,7 @@ export function CartesianLabPanel() {
             <button
               type="button"
               onClick={() => validateActivePathCollisions('cartesian')}
-              className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1 text-[10.5px] font-medium text-amber-200 bg-[#261D0D] hover:bg-[#332712] border border-amber-500/45 rounded cursor-pointer"
+              className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1 text-[10.5px] font-medium text-amber-200 bg-[#405B72] hover:bg-[#71899B]/50 border border-amber-500/45 rounded cursor-pointer"
             >
               <ShieldAlert className="w-3.5 h-3.5" />
               <span>Check Path Against Obstacles &amp; Self-Collision</span>
@@ -391,8 +391,8 @@ export function CartesianLabPanel() {
               <div
                 className={`p-2 rounded border text-[10px] ${
                   pathCollisionReport.hasCollision
-                    ? 'bg-[#1D1014] border-rose-500/45 text-rose-200'
-                    : 'bg-[#0B1E1A] border-emerald-500/40 text-emerald-200'
+                    ? 'bg-rose-950/35 border-rose-500/45 text-rose-200'
+                    : 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
                 }`}
               >
                 {pathCollisionReport.hasCollision
@@ -434,7 +434,7 @@ export function CollisionLabPanel() {
   return (
     <div className="space-y-3">
       {/* Header & Honest Educational Approximation Disclaimer */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
           <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
           <span>Geometric Collision &amp; Clearance Lab</span>
@@ -450,7 +450,7 @@ export function CollisionLabPanel() {
               type="checkbox"
               checked={showCollisionProxies}
               onChange={(e) => setShowCollisionProxies(e.target.checked)}
-              className="accent-cyan-400"
+              className="accent-[#71899B]"
             />
           </label>
           <label className="flex items-center justify-between text-slate-300 cursor-pointer">
@@ -469,8 +469,8 @@ export function CollisionLabPanel() {
       <div
         className={`p-2.5 rounded-md border space-y-1.5 text-[10.5px] ${
           liveReport.colliding
-            ? 'bg-[#1D1014] border-rose-500/50 text-rose-200'
-            : 'bg-[#0B1E1A] border-emerald-500/40 text-emerald-200'
+            ? 'bg-rose-950/35 border-rose-500/50 text-rose-200'
+            : 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
         }`}
       >
         <div className="flex items-center justify-between font-semibold">
@@ -491,7 +491,7 @@ export function CollisionLabPanel() {
       </div>
 
       {/* Obstacles CRUD */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold text-slate-200">
             Obstacles ({obstacles.length})
@@ -502,7 +502,7 @@ export function CollisionLabPanel() {
                 key={sh}
                 type="button"
                 onClick={() => addObstacle(sh)}
-                className="px-1.5 py-0.5 text-[9.5px] font-medium capitalize text-cyan-200 bg-[#132232] hover:bg-[#192D42] border border-cyan-500/40 rounded cursor-pointer"
+                className="px-1.5 py-0.5 text-[9.5px] font-medium capitalize text-[#E8E9E2] bg-[#405B72] hover:bg-[#405B72] border border-[#71899B] rounded cursor-pointer"
               >
                 +{sh}
               </button>
@@ -512,7 +512,7 @@ export function CollisionLabPanel() {
 
         <div className="space-y-2 max-h-60 overflow-y-auto pr-0.5">
           {obstacles.map((obs) => (
-            <div key={obs.id} className="p-2 rounded bg-[#0D111A] border border-slate-800 space-y-1.5">
+            <div key={obs.id} className="p-2 rounded bg-[#26394D] border border-slate-800 space-y-1.5">
               <div className="flex items-center justify-between gap-1 text-[10px]">
                 <span className="font-medium text-slate-200 truncate">{obs.label}</span>
                 <div className="flex items-center gap-1.5">
@@ -521,7 +521,7 @@ export function CollisionLabPanel() {
                       type="checkbox"
                       checked={obs.enabled}
                       onChange={(e) => updateObstacle(obs.id, { enabled: e.target.checked })}
-                      className="accent-cyan-400"
+                      className="accent-[#71899B]"
                     />
                     Check
                   </label>
@@ -529,7 +529,7 @@ export function CollisionLabPanel() {
                     type="button"
                     aria-label={`Toggle visibility of ${obs.label}`}
                     onClick={() => updateObstacle(obs.id, { visible: !obs.visible })}
-                    className="p-0.5 text-slate-400 hover:text-cyan-300 cursor-pointer"
+                    className="p-0.5 text-slate-400 hover:text-[#E8E9E2] cursor-pointer"
                   >
                     {obs.visible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
                   </button>
@@ -560,7 +560,7 @@ export function CollisionLabPanel() {
                         c[aIdx] = v;
                         updateObstacle(obs.id, { center: c });
                       }}
-                      className="w-full px-1 py-0.5 text-slate-100 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-slate-100 bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                 ))}
@@ -576,7 +576,7 @@ export function CollisionLabPanel() {
                     aria-label={`${obs.label} radius`}
                     value={obs.radius}
                     onChange={(e) => updateObstacle(obs.id, { radius: Math.max(0.02, Number(e.target.value)) })}
-                    className="w-full px-1 py-0.5 text-slate-100 bg-[#080B11] border border-slate-700 rounded"
+                    className="w-full px-1 py-0.5 text-slate-100 bg-[#141E2B] border border-slate-700 rounded"
                   />
                 </label>
               )}
@@ -597,7 +597,7 @@ export function CollisionLabPanel() {
                           next[hIdx] = v;
                           updateObstacle(obs.id, { halfExtents: next });
                         }}
-                        className="w-full px-1 py-0.5 text-slate-100 bg-[#080B11] border border-slate-700 rounded"
+                        className="w-full px-1 py-0.5 text-slate-100 bg-[#141E2B] border border-slate-700 rounded"
                       />
                     </label>
                   ))}
@@ -614,7 +614,7 @@ export function CollisionLabPanel() {
                       min={0.02}
                       value={obs.radius}
                       onChange={(e) => updateObstacle(obs.id, { radius: Math.max(0.02, Number(e.target.value)) })}
-                      className="w-full px-1 py-0.5 text-slate-100 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-slate-100 bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                   <label>
@@ -625,7 +625,7 @@ export function CollisionLabPanel() {
                       min={0.04}
                       value={obs.capsuleLength}
                       onChange={(e) => updateObstacle(obs.id, { capsuleLength: Math.max(0.04, Number(e.target.value)) })}
-                      className="w-full px-1 py-0.5 text-slate-100 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-slate-100 bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                   <label>
@@ -633,7 +633,7 @@ export function CollisionLabPanel() {
                     <select
                       value={obs.capsuleAxis}
                       onChange={(e) => updateObstacle(obs.id, { capsuleAxis: e.target.value as 'x' | 'y' | 'z' })}
-                      className="w-full px-1 py-0.5 text-slate-100 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-slate-100 bg-[#141E2B] border border-slate-700 rounded"
                     >
                       <option value="x">X</option>
                       <option value="y">Y</option>
@@ -648,14 +648,14 @@ export function CollisionLabPanel() {
       </div>
 
       {/* Path Validation */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="text-[11px] font-semibold text-slate-200">Path Collision Validation</div>
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
             disabled={!cartResult}
             onClick={() => validateActivePathCollisions('cartesian')}
-            className="px-2 py-1 text-[10px] font-medium rounded border border-cyan-500/45 bg-[#132232] text-cyan-200 disabled:opacity-40 cursor-pointer"
+            className="px-2 py-1 text-[10px] font-medium rounded border border-[#71899B] bg-[#405B72] text-[#E8E9E2] disabled:opacity-40 cursor-pointer"
           >
             Validate Cartesian Path
           </button>
@@ -663,14 +663,14 @@ export function CollisionLabPanel() {
             type="button"
             disabled={!trajResult}
             onClick={() => validateActivePathCollisions('trajectory')}
-            className="px-2 py-1 text-[10px] font-medium rounded border border-amber-500/45 bg-[#261D0D] text-amber-200 disabled:opacity-40 cursor-pointer"
+            className="px-2 py-1 text-[10px] font-medium rounded border border-amber-500/45 bg-[#405B72] text-amber-200 disabled:opacity-40 cursor-pointer"
           >
             Validate Joint Path
           </button>
         </div>
 
         {pathCollisionReport && (
-          <div className="p-2 rounded bg-[#0D111A] border border-slate-800 text-[10px] font-mono space-y-1">
+          <div className="p-2 rounded bg-[#26394D] border border-slate-800 text-[10px] font-mono space-y-1">
             <div className="flex justify-between">
               <span className="text-slate-400">Collision-Free:</span>
               <span className={pathCollisionReport.hasCollision ? 'text-rose-300' : 'text-emerald-300'}>
@@ -679,7 +679,7 @@ export function CollisionLabPanel() {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Min Clearance:</span>
-              <span className="text-cyan-300">{fmt(pathCollisionReport.minClearance * 1000, 1)} mm</span>
+              <span className="text-[#E8E9E2]">{fmt(pathCollisionReport.minClearance * 1000, 1)} mm</span>
             </div>
             {pathCollisionReport.firstCollisionSample !== null && (
               <div className="text-rose-300">

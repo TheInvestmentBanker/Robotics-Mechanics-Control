@@ -52,7 +52,7 @@ function deriveCompanionFsmSnapshot(
 
 const BT_STATUS_COLORS: Record<string, string> = {
   success: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45',
-  running: 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50',
+  running: 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]',
   failure: 'bg-rose-500/20 text-rose-300 border-rose-500/50',
   cancelled: 'bg-amber-500/20 text-amber-200 border-amber-500/45',
   idle: 'bg-slate-800/60 text-slate-400 border-slate-700',
@@ -90,24 +90,24 @@ export function TaskPlannerPanel() {
         explanation="Behavior Trees compose hierarchical reactivity (`Sequence`, `Selector`, `Retry`, `Timeout`) cleanly without combinatorial state transitions found in flat FSMs."
       />
 
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="flex items-center justify-between">
           <span className="font-semibold text-slate-200 flex items-center gap-1">
-            <GitBranch className="w-3.5 h-3.5 text-cyan-400" />
+            <GitBranch className="w-3.5 h-3.5 text-[#B2C1C5]" />
             Live Behavior Tree Execution
           </span>
           <div className="flex gap-1">
             <button
               type="button"
               onClick={() => initMissionAction()}
-              className="px-2 py-0.5 bg-[#0D111A] border border-slate-700 hover:border-cyan-500/50 rounded text-slate-200 cursor-pointer"
+              className="px-2 py-0.5 bg-[#26394D] border border-slate-700 hover:border-[#71899B] rounded text-slate-200 cursor-pointer"
             >
               Init Tree
             </button>
             <button
               type="button"
               onClick={() => stepMissionAction()}
-              className="px-2 py-0.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold rounded cursor-pointer"
+              className="px-2 py-0.5 bg-[#71899B] hover:bg-[#B2C1C5] text-slate-950 font-semibold rounded cursor-pointer"
             >
               Tick
             </button>
@@ -121,10 +121,10 @@ export function TaskPlannerPanel() {
             return (
               <div
                 key={n.id}
-                className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#0D111A] border border-slate-800/80"
+                className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#26394D] border border-slate-800/80"
               >
                 <span className="text-slate-200 truncate">
-                  <span className="font-mono text-[9px] text-cyan-400 mr-1.5">[{n.kind}]</span>
+                  <span className="font-mono text-[9px] text-[#B2C1C5] mr-1.5">[{n.kind}]</span>
                   {n.label}
                 </span>
                 <span className={`px-1.5 py-0.5 rounded border font-mono text-[8.5px] uppercase ${cls}`}>
@@ -151,7 +151,7 @@ export function TaskPlannerPanel() {
         );
         const fsmStates: CompanionFsmState[] = ['IDLE', 'PERCEIVE', 'NAVIGATE', 'MANIPULATE', 'COMPLETE', 'FAULT'];
         return (
-          <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5 text-[10px]">
+          <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5 text-[10px]">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-slate-200 flex items-center gap-1">
                 <Workflow className="w-3.5 h-3.5 text-amber-400" />
@@ -182,7 +182,7 @@ export function TaskPlannerPanel() {
                         ? stName === 'FAULT'
                           ? 'bg-rose-500/25 border-rose-400 text-rose-200 font-semibold'
                           : 'bg-amber-500/20 border-amber-400/70 text-amber-200 font-semibold'
-                        : 'bg-[#0D111A] border-slate-800 text-slate-500'
+                        : 'bg-[#26394D] border-slate-800 text-slate-500'
                     }`}
                   >
                     {stName}
@@ -199,12 +199,12 @@ export function TaskPlannerPanel() {
 
       {/* Trace History */}
       {history.length > 0 && (
-        <div className="p-2 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1 text-[9.5px]">
+        <div className="p-2 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1 text-[9.5px]">
           <span className="font-semibold text-slate-300 block">Tick History (Last 8 Events)</span>
           <div className="max-h-32 overflow-y-auto space-y-1 font-mono">
             {history.slice(-8).map((h, i) => (
               <div key={i} className="text-slate-400">
-                <span className="text-cyan-400">t={h.tick}</span> · {h.label} →{' '}
+                <span className="text-[#B2C1C5]">t={h.tick}</span> · {h.label} →{' '}
                 <span className="text-slate-200">{h.status}</span>
                 {h.detail ? ` (${h.detail})` : ''}
               </div>
@@ -243,7 +243,7 @@ export function AssemblyMissionPanel() {
       />
 
       {/* Scenario & Fault Injection Controls */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="flex items-center gap-1.5 font-semibold text-slate-200">
           <Workflow className="w-3.5 h-3.5 text-amber-400" />
           <span>Assembly &amp; Automation Scenario</span>
@@ -253,7 +253,7 @@ export function AssemblyMissionPanel() {
           aria-label="Assembly scenario"
           value={missionScenarioId}
           onChange={(e) => initMissionAction(e.target.value as AssemblyScenarioId, missionFaultPreset)}
-          className="w-full px-1.5 py-1 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+          className="w-full px-1.5 py-1 bg-[#26394D] border border-slate-700 rounded text-slate-100"
         >
           <option value="vision-pick-place">1. Vision-Guided Pick &amp; Place (Red Block)</option>
           <option value="color-sorting">2. Color Sorting (Cyan Module to Zone B)</option>
@@ -268,7 +268,7 @@ export function AssemblyMissionPanel() {
             aria-label="Mission fault injection"
             value={missionFaultPreset}
             onChange={(e) => initMissionAction(missionScenarioId, e.target.value as MissionFaultPreset)}
-            className="w-full px-1.5 py-1 bg-[#0D111A] border border-slate-700 rounded text-slate-200"
+            className="w-full px-1.5 py-1 bg-[#26394D] border border-slate-700 rounded text-slate-200"
           >
             <option value="nominal">Nominal Run (Full Automation)</option>
             <option value="fault-perception">Test Perception Failure (Miss Target)</option>
@@ -282,7 +282,7 @@ export function AssemblyMissionPanel() {
           <button
             type="button"
             onClick={() => setMissionPlaying(!missionPlaying)}
-            className="flex-1 flex items-center justify-center gap-1 py-1.5 font-semibold bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-1 py-1.5 font-semibold bg-[#71899B] hover:bg-[#B2C1C5] text-slate-950 rounded cursor-pointer"
           >
             {missionPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
             <span>{missionPlaying ? 'Pause' : 'Run Mission'}</span>
@@ -290,7 +290,7 @@ export function AssemblyMissionPanel() {
           <button
             type="button"
             onClick={() => stepMissionAction()}
-            className="p-1.5 bg-[#0D111A] border border-slate-700 rounded text-slate-200 cursor-pointer"
+            className="p-1.5 bg-[#26394D] border border-slate-700 rounded text-slate-200 cursor-pointer"
             title="Step Single Tick"
           >
             <SkipForward className="w-3.5 h-3.5" />
@@ -298,7 +298,7 @@ export function AssemblyMissionPanel() {
           <button
             type="button"
             onClick={() => initMissionAction(missionScenarioId, missionFaultPreset)}
-            className="p-1.5 bg-[#0D111A] border border-slate-700 rounded text-slate-200 cursor-pointer"
+            className="p-1.5 bg-[#26394D] border border-slate-700 rounded text-slate-200 cursor-pointer"
             title="Restart Mission"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -306,7 +306,7 @@ export function AssemblyMissionPanel() {
           <button
             type="button"
             onClick={() => cancelMissionAction()}
-            className="p-1.5 bg-[#2A1419] border border-rose-500/45 rounded text-rose-300 cursor-pointer"
+            className="p-1.5 bg-rose-950/35 border border-rose-500/45 rounded text-rose-300 cursor-pointer"
             title="Cancel & Safe Stow"
           >
             <Square className="w-3.5 h-3.5" />
@@ -316,9 +316,9 @@ export function AssemblyMissionPanel() {
 
       {/* Live Mission State & Timeline */}
       {bb && (
-        <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+        <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-cyan-300">{bb.currentPhaseLabel}</span>
+            <span className="font-semibold text-[#E8E9E2]">{bb.currentPhaseLabel}</span>
             <span className={`px-1.5 py-0.5 rounded border font-mono text-[9px] uppercase ${BT_STATUS_COLORS[status]}`}>
               {status}
             </span>
@@ -356,10 +356,10 @@ export function AssemblyMissionPanel() {
                     ? 'bg-rose-950/20 border-rose-500/35 text-rose-200'
                     : ev.status === 'ok'
                     ? 'bg-emerald-950/15 border-emerald-500/30 text-emerald-200'
-                    : 'bg-[#0D111A] border-slate-800 text-slate-300'
+                    : 'bg-[#26394D] border-slate-800 text-slate-300'
                 }`}
               >
-                <span className="text-cyan-400">[{ev.phase}]</span> {ev.message}
+                <span className="text-[#B2C1C5]">[{ev.phase}]</span> {ev.message}
               </div>
             ))}
           </div>
@@ -367,7 +367,7 @@ export function AssemblyMissionPanel() {
       )}
 
       {/* Assembly Parts Summary */}
-      <div className="p-2 rounded bg-[#080B11] border border-slate-800/85 text-[9px] text-slate-400">
+      <div className="p-2 rounded bg-[#141E2B] border border-slate-800/85 text-[9px] text-slate-400">
         Workstation Components:{' '}
         {DEFAULT_ASSEMBLY_COMPONENTS.map((c) => c.label).join(' · ')}
       </div>

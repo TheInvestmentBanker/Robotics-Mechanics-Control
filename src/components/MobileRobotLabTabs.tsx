@@ -86,33 +86,33 @@ export function MobileRobotLabPanel() {
       />
 
       {/* Live Pose & Telemetry */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between text-[10.5px]">
           <span className="font-semibold text-slate-200">Mobile Base State</span>
-          <span className="font-mono text-cyan-300">t = {fmt(mobileSimTime, 2)} s</span>
+          <span className="font-mono text-[#E8E9E2]">t = {fmt(mobileSimTime, 2)} s</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
-          <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
             <span className="text-[9px] text-slate-500 block">x_W (m)</span>
-            <span className="text-cyan-300">{fmt(mobilePose.x, 3)}</span>
+            <span className="text-[#E8E9E2]">{fmt(mobilePose.x, 3)}</span>
           </div>
-          <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
             <span className="text-[9px] text-slate-500 block">y_W (m)</span>
-            <span className="text-cyan-300">{fmt(mobilePose.y, 3)}</span>
+            <span className="text-[#E8E9E2]">{fmt(mobilePose.y, 3)}</span>
           </div>
-          <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
             <span className="text-[9px] text-slate-500 block">Heading θ</span>
             <span className="text-amber-300">{fmt(mobilePose.theta * RAD2DEG, 1)}°</span>
           </div>
-          <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
             <span className="text-[9px] text-slate-500 block">Linear v</span>
             <span className="text-emerald-300">{fmt(resolvedTwist.v, 3)} m/s</span>
           </div>
-          <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
             <span className="text-[9px] text-slate-500 block">Angular ω</span>
             <span className="text-emerald-300">{fmt(resolvedTwist.omega, 3)} r/s</span>
           </div>
-          <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
             <span className="text-[9px] text-slate-500 block">Wheel φ L/R</span>
             <span className="text-slate-300">
               {fmt(mobileWheelAngleL, 1)}/{fmt(mobileWheelAngleR, 1)}
@@ -122,7 +122,7 @@ export function MobileRobotLabPanel() {
       </div>
 
       {/* Geometry Parameters */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <span className="font-semibold text-slate-200 block">Platform Parameters (SI)</span>
         <div className="grid grid-cols-2 gap-2">
           <label>
@@ -137,7 +137,7 @@ export function MobileRobotLabPanel() {
                 const v = Number(e.target.value);
                 if (Number.isFinite(v) && v >= 0.03) setMobileRobotParams({ wheelRadius: v });
               }}
-              className="w-full px-1.5 py-0.5 bg-[#0D111A] border border-slate-700 rounded font-mono text-slate-100"
+              className="w-full px-1.5 py-0.5 bg-[#26394D] border border-slate-700 rounded font-mono text-slate-100"
             />
           </label>
           <label>
@@ -152,14 +152,14 @@ export function MobileRobotLabPanel() {
                 const v = Number(e.target.value);
                 if (Number.isFinite(v) && v >= 0.16) setMobileRobotParams({ wheelSeparation: v });
               }}
-              className="w-full px-1.5 py-0.5 bg-[#0D111A] border border-slate-700 rounded font-mono text-slate-100"
+              className="w-full px-1.5 py-0.5 bg-[#26394D] border border-slate-700 rounded font-mono text-slate-100"
             />
           </label>
         </div>
       </div>
 
       {/* Velocity Control Mode */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[10.5px] font-semibold text-slate-200">Command Mode</span>
           <div className="flex gap-1">
@@ -170,8 +170,8 @@ export function MobileRobotLabPanel() {
                 onClick={() => setMobileCommand({ mode: m })}
                 className={`px-2 py-0.5 text-[9.5px] rounded border cursor-pointer ${
                   mobileCommand.mode === m
-                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
-                    : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                    ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                    : 'bg-[#26394D] text-slate-400 border-slate-800'
                 }`}
               >
                 {m === 'wheel-speeds' ? 'Wheel ωL / ωR' : 'Body (v, ω)'}
@@ -185,7 +185,7 @@ export function MobileRobotLabPanel() {
             <label className="block">
               <div className="flex justify-between">
                 <span className="text-slate-300">Left Wheel ωL</span>
-                <span className="font-mono text-cyan-300">{fmt(mobileCommand.omegaL, 2)} rad/s</span>
+                <span className="font-mono text-[#E8E9E2]">{fmt(mobileCommand.omegaL, 2)} rad/s</span>
               </div>
               <input
                 type="range"
@@ -218,7 +218,7 @@ export function MobileRobotLabPanel() {
             <label className="block">
               <div className="flex justify-between">
                 <span className="text-slate-300">Linear Speed v</span>
-                <span className="font-mono text-cyan-300">{fmt(mobileCommand.v, 2)} m/s</span>
+                <span className="font-mono text-[#E8E9E2]">{fmt(mobileCommand.v, 2)} m/s</span>
               </div>
               <input
                 type="range"
@@ -253,7 +253,7 @@ export function MobileRobotLabPanel() {
           <button
             type="button"
             onClick={() => setMobileSimPlaying(!mobileSimPlaying)}
-            className="flex-1 flex items-center justify-center gap-1 py-1 text-[10.5px] font-semibold bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-1 py-1 text-[10.5px] font-semibold bg-[#71899B] hover:bg-[#B2C1C5] text-slate-950 rounded cursor-pointer"
           >
             {mobileSimPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
             <span>{mobileSimPlaying ? 'Pause' : 'Drive'}</span>
@@ -261,7 +261,7 @@ export function MobileRobotLabPanel() {
           <button
             type="button"
             onClick={() => resetMobileRobot()}
-            className="flex items-center gap-1 px-2.5 py-1 text-[10.5px] bg-[#0D111A] border border-slate-700 hover:border-slate-500 text-slate-200 rounded cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1 text-[10.5px] bg-[#26394D] border border-slate-700 hover:border-slate-500 text-slate-200 rounded cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Reset</span>
@@ -270,7 +270,7 @@ export function MobileRobotLabPanel() {
             aria-label="Mobile simulation speed"
             value={mobileSimSpeed}
             onChange={(e) => setMobileSimSpeed(Number(e.target.value))}
-            className="px-1.5 py-1 text-[10px] bg-[#0D111A] border border-slate-700 rounded font-mono text-slate-200"
+            className="px-1.5 py-1 text-[10px] bg-[#26394D] border border-slate-700 rounded font-mono text-slate-200"
           >
             <option value={0.5}>0.5×</option>
             <option value={1.0}>1.0×</option>
@@ -280,7 +280,7 @@ export function MobileRobotLabPanel() {
       </div>
 
       {/* Teleoperation Pad (mirrors WASD keyboard controls) */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between text-[10px]">
           <span className="font-semibold text-slate-200">Teleoperation (Keys: W / A / S / D / Space)</span>
         </div>
@@ -290,7 +290,7 @@ export function MobileRobotLabPanel() {
             type="button"
             onClick={() => pulseTeleop(0.55, 0)}
             title="Forward (W)"
-            className="p-1.5 bg-[#0D111A] hover:bg-cyan-500/20 border border-slate-700 rounded flex justify-center text-cyan-300 cursor-pointer"
+            className="p-1.5 bg-[#26394D] hover:bg-[#71899B]/30 border border-slate-700 rounded flex justify-center text-[#E8E9E2] cursor-pointer"
           >
             <ArrowUp className="w-3.5 h-3.5" />
           </button>
@@ -299,7 +299,7 @@ export function MobileRobotLabPanel() {
             type="button"
             onClick={() => pulseTeleop(0.0, 1.4)}
             title="Spin Left (A)"
-            className="p-1.5 bg-[#0D111A] hover:bg-cyan-500/20 border border-slate-700 rounded flex justify-center text-cyan-300 cursor-pointer"
+            className="p-1.5 bg-[#26394D] hover:bg-[#71899B]/30 border border-slate-700 rounded flex justify-center text-[#E8E9E2] cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
           </button>
@@ -310,7 +310,7 @@ export function MobileRobotLabPanel() {
               setMobileSimPlaying(false);
             }}
             title="Stop (Space)"
-            className="p-1.5 bg-[#2A1419] hover:bg-rose-500/30 border border-rose-500/40 rounded flex justify-center text-rose-300 cursor-pointer"
+            className="p-1.5 bg-rose-950/35 hover:bg-rose-500/30 border border-rose-500/40 rounded flex justify-center text-rose-300 cursor-pointer"
           >
             <Square className="w-3.5 h-3.5" />
           </button>
@@ -318,7 +318,7 @@ export function MobileRobotLabPanel() {
             type="button"
             onClick={() => pulseTeleop(0.0, -1.4)}
             title="Spin Right (D)"
-            className="p-1.5 bg-[#0D111A] hover:bg-cyan-500/20 border border-slate-700 rounded flex justify-center text-cyan-300 cursor-pointer"
+            className="p-1.5 bg-[#26394D] hover:bg-[#71899B]/30 border border-slate-700 rounded flex justify-center text-[#E8E9E2] cursor-pointer"
           >
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -327,7 +327,7 @@ export function MobileRobotLabPanel() {
             type="button"
             onClick={() => pulseTeleop(-0.45, 0)}
             title="Reverse (S)"
-            className="p-1.5 bg-[#0D111A] hover:bg-cyan-500/20 border border-slate-700 rounded flex justify-center text-amber-300 cursor-pointer"
+            className="p-1.5 bg-[#26394D] hover:bg-[#71899B]/30 border border-slate-700 rounded flex justify-center text-amber-300 cursor-pointer"
           >
             <ArrowDown className="w-3.5 h-3.5" />
           </button>
@@ -364,7 +364,7 @@ export function LidarMappingLabPanel() {
         rects.push({
           x: gx / step,
           y: (occupancyGrid.height - 1 - gy) / step,
-          fill: st === 'occupied' ? '#F43F5E' : '#164E63',
+          fill: st === 'occupied' ? '#F43F5E' : '#405B72',
         });
       }
     }
@@ -382,10 +382,10 @@ export function LidarMappingLabPanel() {
       />
 
       {/* LiDAR Sensor Config */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="flex items-center justify-between">
           <span className="font-semibold text-slate-200 flex items-center gap-1">
-            <Radar className="w-3.5 h-3.5 text-cyan-400" />
+            <Radar className="w-3.5 h-3.5 text-[#B2C1C5]" />
             LiDAR Parameters
           </span>
           <label className="flex items-center gap-1 text-[9.5px] text-slate-300 cursor-pointer">
@@ -393,7 +393,7 @@ export function LidarMappingLabPanel() {
               type="checkbox"
               checked={mobileShowLidarRays}
               onChange={(e) => setMobileNavConfig({ showLidarRays: e.target.checked })}
-              className="accent-cyan-400"
+              className="accent-[#71899B]"
             />
             <span>3D Rays</span>
           </label>
@@ -412,7 +412,7 @@ export function LidarMappingLabPanel() {
                 const d = Number(e.target.value);
                 if (Number.isFinite(d)) setLidarConfig({ fovRad: (Math.max(45, Math.min(360, d)) * Math.PI) / 180 });
               }}
-              className="w-full px-1.5 py-0.5 bg-[#0D111A] border border-slate-700 rounded font-mono text-slate-100"
+              className="w-full px-1.5 py-0.5 bg-[#26394D] border border-slate-700 rounded font-mono text-slate-100"
             />
           </label>
           <label>
@@ -427,7 +427,7 @@ export function LidarMappingLabPanel() {
                 const n = Number(e.target.value);
                 if (Number.isFinite(n)) setLidarConfig({ numRays: Math.max(16, Math.min(240, n)) });
               }}
-              className="w-full px-1.5 py-0.5 bg-[#0D111A] border border-slate-700 rounded font-mono text-slate-100"
+              className="w-full px-1.5 py-0.5 bg-[#26394D] border border-slate-700 rounded font-mono text-slate-100"
             />
           </label>
           <label>
@@ -442,7 +442,7 @@ export function LidarMappingLabPanel() {
                 const mm = Number(e.target.value);
                 if (Number.isFinite(mm) && mm >= 0) setLidarConfig({ noiseStdM: mm / 1000 });
               }}
-              className="w-full px-1.5 py-0.5 bg-[#0D111A] border border-slate-700 rounded font-mono text-slate-100"
+              className="w-full px-1.5 py-0.5 bg-[#26394D] border border-slate-700 rounded font-mono text-slate-100"
             />
           </label>
         </div>
@@ -451,7 +451,7 @@ export function LidarMappingLabPanel() {
           <button
             type="button"
             onClick={() => runLidarScanAction(true)}
-            className="flex-1 flex items-center justify-center gap-1 py-1 text-[10px] font-semibold bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-1 py-1 text-[10px] font-semibold bg-[#71899B] hover:bg-[#B2C1C5] text-slate-950 rounded cursor-pointer"
           >
             <Radar className="w-3 h-3" />
             <span>Capture Scan &amp; Update Map</span>
@@ -462,7 +462,7 @@ export function LidarMappingLabPanel() {
             onClick={() => {
               if (lidarScan) downloadCSV('lidar-scan.csv', serializeLidarScanCSV(lidarScan));
             }}
-            className="flex items-center gap-1 px-2 py-1 text-[10px] bg-[#0D111A] border border-slate-700 hover:border-cyan-500/50 text-slate-200 rounded disabled:opacity-45 cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1 text-[10px] bg-[#26394D] border border-slate-700 hover:border-[#71899B] text-slate-200 rounded disabled:opacity-45 cursor-pointer"
           >
             <Download className="w-3 h-3" />
             <span>CSV</span>
@@ -471,7 +471,7 @@ export function LidarMappingLabPanel() {
       </div>
 
       {/* Occupancy Grid Stats + Actions + 2D Map Preview */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="flex items-center justify-between">
           <span className="font-semibold text-slate-200 flex items-center gap-1">
             <MapIcon className="w-3.5 h-3.5 text-amber-400" />
@@ -482,22 +482,22 @@ export function LidarMappingLabPanel() {
               type="checkbox"
               checked={mobileShowGridOverlay}
               onChange={(e) => setMobileNavConfig({ showGridOverlay: e.target.checked })}
-              className="accent-cyan-400"
+              className="accent-[#71899B]"
             />
             <span>Floor Map</span>
           </label>
         </div>
 
         <div className="grid grid-cols-3 gap-1 font-mono text-[9.5px]">
-          <div className="p-1 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1 rounded bg-[#26394D] border border-slate-800">
             <span className="text-slate-500 block">Explored</span>
-            <span className="text-cyan-300">{fmt(stats.exploredPct, 1)}%</span>
+            <span className="text-[#E8E9E2]">{fmt(stats.exploredPct, 1)}%</span>
           </div>
-          <div className="p-1 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1 rounded bg-[#26394D] border border-slate-800">
             <span className="text-slate-500 block">Free Cells</span>
             <span className="text-emerald-300">{stats.freeCells}</span>
           </div>
-          <div className="p-1 rounded bg-[#0D111A] border border-slate-800">
+          <div className="p-1 rounded bg-[#26394D] border border-slate-800">
             <span className="text-slate-500 block">Occupied</span>
             <span className="text-rose-300">{stats.occupiedCells}</span>
           </div>
@@ -507,7 +507,7 @@ export function LidarMappingLabPanel() {
         <div className="flex items-center gap-2">
           <svg
             viewBox={`0 0 ${previewCells.size} ${previewCells.size}`}
-            className="w-28 h-28 rounded border border-slate-800 bg-[#05080F] shrink-0"
+            className="w-28 h-28 rounded border border-slate-800 bg-[#141E2B] shrink-0"
           >
             {previewCells.rects.map((c, i) => (
               <rect key={i} x={c.x} y={c.y} width={1} height={1} fill={c.fill} />
@@ -524,7 +524,7 @@ export function LidarMappingLabPanel() {
             <button
               type="button"
               onClick={() => clearOccupancyGridAction()}
-              className="w-full flex items-center justify-center gap-1 py-1 px-2 text-[10px] bg-[#0D111A] border border-slate-700 hover:border-rose-500/50 text-slate-300 rounded cursor-pointer"
+              className="w-full flex items-center justify-center gap-1 py-1 px-2 text-[10px] bg-[#26394D] border border-slate-700 hover:border-rose-500/50 text-slate-300 rounded cursor-pointer"
             >
               <Trash2 className="w-3 h-3" />
               <span>Clear Map</span>
@@ -535,7 +535,7 @@ export function LidarMappingLabPanel() {
 
       {/* Live Ray Table Sample */}
       {lidarScan && (
-        <div className="p-2 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1 text-[9.5px]">
+        <div className="p-2 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1 text-[9.5px]">
           <div className="flex justify-between text-slate-300 font-medium">
             <span>Scan Table ({lidarScan.validHitsCount} hits / {lidarScan.invalidCount} dropped)</span>
             <span className="font-mono text-slate-500">Top 12 beams</span>
@@ -555,7 +555,7 @@ export function LidarMappingLabPanel() {
                   <tr key={r.index}>
                     <td className="py-0.5 text-slate-400">#{r.index}</td>
                     <td className="py-0.5 text-slate-200">{(r.localAngle * RAD2DEG).toFixed(1)}°</td>
-                    <td className="py-0.5 text-cyan-300">{Number.isFinite(r.range) ? `${r.range.toFixed(2)} m` : '—'}</td>
+                    <td className="py-0.5 text-[#E8E9E2]">{Number.isFinite(r.range) ? `${r.range.toFixed(2)} m` : '—'}</td>
                     <td className="py-0.5">
                       {!r.valid ? (
                         <span className="text-rose-400">INVALID</span>

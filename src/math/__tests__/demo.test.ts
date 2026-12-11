@@ -123,19 +123,27 @@ describe('Milestone 7 — Guided Engineering Demonstration & Showcase', () => {
     expect(useProgressStore.getState().completedLessonIds).toEqual(priorProgressCompleted);
   });
 
-  it('ships offline-first manifest, local icon, service worker, and zero remote Google Fonts CDN links in index.html', () => {
+  it('ships offline-first manifest, local icons, service worker, and zero remote Google Fonts CDN links in index.html', () => {
     const root = resolve(__dirname, '../../..');
     const indexHtml = readFileSync(resolve(root, 'index.html'), 'utf-8');
     expect(indexHtml).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/);
     expect(indexHtml).toMatch(/manifest\.webmanifest/);
-    expect(indexHtml).toMatch(/icon\.svg/);
+    expect(indexHtml).toMatch(/favicon\.ico/);
+    expect(indexHtml).toMatch(/favicon-32x32\.png/);
+    expect(indexHtml).not.toMatch(/icon\.svg/);
 
-    expect(existsSync(resolve(root, 'public/icon.svg'))).toBe(true);
+    expect(existsSync(resolve(root, 'public/favicon.ico'))).toBe(true);
+    expect(existsSync(resolve(root, 'public/favicon-32x32.png'))).toBe(true);
+    expect(existsSync(resolve(root, 'public/favicon-16x16.png'))).toBe(true);
+    expect(existsSync(resolve(root, 'public/apple-touch-icon.png'))).toBe(true);
+    expect(existsSync(resolve(root, 'public/icon-192x192.png'))).toBe(true);
+    expect(existsSync(resolve(root, 'public/icon-512x512.png'))).toBe(true);
+    expect(existsSync(resolve(root, 'public/images/robotics-manipulator-logo.png'))).toBe(true);
     expect(existsSync(resolve(root, 'public/sw.js'))).toBe(true);
 
     const manifestRaw = readFileSync(resolve(root, 'public/manifest.webmanifest'), 'utf-8');
     const manifest = JSON.parse(manifestRaw);
     expect(manifest.display).toBe('standalone');
-    expect(manifest.icons?.[0]?.src).toBe('/icon.svg');
+    expect(manifest.icons?.[0]?.src).toBe('/icon-192x192.png');
   });
 });

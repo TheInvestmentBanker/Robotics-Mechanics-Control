@@ -58,9 +58,9 @@ function TransformVisualizer() {
   const yy = oy - T[1][1] * 34;
 
   return (
-    <div className="p-3 rounded-lg bg-[#080B11] border border-slate-800 space-y-3">
+    <div className="p-3 rounded-lg bg-[#141E2B] border border-slate-800 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-cyan-300">
+        <span className="text-xs font-semibold text-[#E8E9E2]">
           Interactive Visualizer · SE(3) Rigid Composition
         </span>
         <div className="flex items-center gap-1 text-[10px]">
@@ -69,8 +69,8 @@ function TransformVisualizer() {
             onClick={() => setOrder('local')}
             className={`px-2 py-0.5 rounded border cursor-pointer ${
               order === 'local'
-                ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
-                : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                : 'bg-[#26394D] text-slate-400 border-slate-800'
             }`}
           >
             Local: Trans · Rot
@@ -81,7 +81,7 @@ function TransformVisualizer() {
             className={`px-2 py-0.5 rounded border cursor-pointer ${
               order === 'global'
                 ? 'bg-amber-500/20 text-amber-200 border-amber-500/45'
-                : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                : 'bg-[#26394D] text-slate-400 border-slate-800'
             }`}
           >
             Global: Rot · Trans
@@ -109,7 +109,7 @@ function TransformVisualizer() {
                     const n = Number(e.target.value);
                     if (Number.isFinite(n)) setter(n);
                   }}
-                  className="w-full px-1.5 py-1 font-mono text-[11px] bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+                  className="w-full px-1.5 py-1 font-mono text-[11px] bg-[#26394D] border border-slate-700 rounded text-slate-100"
                 />
               </label>
             ))}
@@ -124,8 +124,8 @@ function TransformVisualizer() {
                 onClick={() => setAxis(ax)}
                 className={`px-2 py-0.5 text-[10px] font-mono rounded border cursor-pointer ${
                   axis === ax
-                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
-                    : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                    ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                    : 'bg-[#26394D] text-slate-400 border-slate-800'
                 }`}
               >
                 Rot_{ax}
@@ -144,10 +144,10 @@ function TransformVisualizer() {
           />
 
           {/* 2D Frame SVG Preview */}
-          <svg viewBox="0 0 220 150" className="w-full h-32 rounded bg-[#05070B] border border-slate-800">
+          <svg viewBox="0 0 220 150" className="w-full h-32 rounded bg-[#141E2B] border border-slate-800">
             <line x1="110" y1="90" x2="144" y2="90" stroke="#EF4444" strokeOpacity="0.4" strokeWidth="1.5" />
             <line x1="110" y1="90" x2="110" y2="56" stroke="#10B981" strokeOpacity="0.4" strokeWidth="1.5" />
-            <text x="114" y="102" fontSize="9" fill="#64748B" fontFamily="monospace">{'{0}'}</text>
+            <text x="114" y="102" fontSize="9" fill="#B2C1C5" fontFamily="monospace">{'{0}'}</text>
             <line x1={ox} y1={oy} x2={xx} y2={xy} stroke="#EF4444" strokeWidth="2.2" />
             <line x1={ox} y1={oy} x2={yx} y2={yy} stroke="#10B981" strokeWidth="2.2" />
             <circle cx={ox} cy={oy} r="3.2" fill="#22D3EE" />
@@ -159,17 +159,17 @@ function TransformVisualizer() {
           <div className="text-[10px] font-mono text-emerald-300">
             {val.classification} · det(R) = {fmt(val.determinant, 2)}
           </div>
-          <div className="grid grid-cols-4 gap-1 p-2 rounded bg-[#0D111A] border border-slate-800 font-mono tabular-nums text-[11px]">
+          <div className="grid grid-cols-4 gap-1 p-2 rounded bg-[#26394D] border border-slate-800 font-mono tabular-nums text-[11px]">
             {T.flatMap((row, r) =>
               row.map((cell, c) => (
                 <div
                   key={`${r}-${c}`}
                   className={`px-1 py-1 text-right rounded ${
                     c === 3 && r < 3
-                      ? 'bg-[#112233] text-cyan-200'
+                      ? 'bg-[#405B72] text-[#E8E9E2]'
                       : r === 3
                       ? 'text-slate-500'
-                      : 'bg-[#080B11] text-slate-200'
+                      : 'bg-[#141E2B] text-slate-200'
                   }`}
                 >
                   {fmt(cell, 3)}
@@ -207,9 +207,9 @@ function DHVisualizer({ onOpenWorkbench }: { onOpenWorkbench?: () => void }) {
   const setSelectedFrameIndex = useLabStore((s) => s.setSelectedFrameIndex);
 
   return (
-    <div className="p-3 rounded-lg bg-[#080B11] border border-slate-800 space-y-3">
+    <div className="p-3 rounded-lg bg-[#141E2B] border border-slate-800 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-cyan-300">
+        <span className="text-xs font-semibold text-[#E8E9E2]">
           Interactive Visualizer · Standard DH Chain &amp; Frames
         </span>
         <div className="flex flex-wrap gap-1">
@@ -220,8 +220,8 @@ function DHVisualizer({ onOpenWorkbench }: { onOpenWorkbench?: () => void }) {
               onClick={() => selectRobotLocal(id)}
               className={`px-2 py-0.5 text-[10px] rounded border cursor-pointer ${
                 robotId === id
-                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
-                  : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                  ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                  : 'bg-[#26394D] text-slate-400 border-slate-800'
               }`}
             >
               {ROBOT_PRESETS[id].shortName}
@@ -240,14 +240,14 @@ function DHVisualizer({ onOpenWorkbench }: { onOpenWorkbench?: () => void }) {
                 key={row.id}
                 onClick={() => setSelectedJoint(idx)}
                 className={`p-2 rounded border cursor-pointer ${
-                  safeIdx === idx ? 'bg-[#122030] border-cyan-500/50' : 'bg-[#0D111A] border-slate-800'
+                  safeIdx === idx ? 'bg-[#405B72] border-[#71899B]' : 'bg-[#26394D] border-slate-800'
                 }`}
               >
                 <div className="flex justify-between text-[10px] font-mono mb-1">
                   <span className="text-slate-200">
                     J{idx + 1} ({row.jointType}) · a={row.a.toFixed(2)}m, α={(row.alpha * RAD2DEG).toFixed(0)}°
                   </span>
-                  <span className="text-cyan-300">
+                  <span className="text-[#E8E9E2]">
                     {isRev ? `${(val * RAD2DEG).toFixed(1)}°` : `${val.toFixed(3)}m`}
                   </span>
                 </div>
@@ -275,7 +275,7 @@ function DHVisualizer({ onOpenWorkbench }: { onOpenWorkbench?: () => void }) {
                 setSelectedFrameIndex(safeIdx + 1);
                 onOpenWorkbench();
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-slate-950 bg-[#71899B] hover:bg-[#B2C1C5] rounded cursor-pointer"
             >
               <ExternalLink className="w-3 h-3" />
               <span>Highlight Frame {'{'}{safeIdx + 1}{'}'} in 3D Workbench</span>
@@ -288,15 +288,15 @@ function DHVisualizer({ onOpenWorkbench }: { onOpenWorkbench?: () => void }) {
             Local Link Transform A{safeIdx + 1} &amp; Cumulative T₀^{safeIdx + 1}
           </div>
           {Ai && (
-            <div className="p-2 rounded bg-[#0D111A] border border-slate-800 grid grid-cols-4 gap-1 text-right">
+            <div className="p-2 rounded bg-[#26394D] border border-slate-800 grid grid-cols-4 gap-1 text-right">
               {Ai.flat().map((v, k) => (
                 <span key={k} className="text-slate-200">{fmt(v, 3)}</span>
               ))}
             </div>
           )}
           {T0i && (
-            <div className="p-2 rounded bg-[#0D111A] border border-slate-800 space-y-1">
-              <div className="text-cyan-300">Origin {'{'}{safeIdx + 1}{'}'} in Base {'{0}'}:</div>
+            <div className="p-2 rounded bg-[#26394D] border border-slate-800 space-y-1">
+              <div className="text-[#E8E9E2]">Origin {'{'}{safeIdx + 1}{'}'} in Base {'{0}'}:</div>
               <div>
                 x = {fmt(T0i[0][3], 4)} m · y = {fmt(T0i[1][3], 4)} m · z = {fmt(T0i[2][3], 4)} m
               </div>
@@ -336,9 +336,9 @@ function IKVisualizer() {
   );
 
   return (
-    <div className="p-3 rounded-lg bg-[#080B11] border border-slate-800 space-y-3">
+    <div className="p-3 rounded-lg bg-[#141E2B] border border-slate-800 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-cyan-300">
+        <span className="text-xs font-semibold text-[#E8E9E2]">
           Interactive Visualizer · Real IK Solver &amp; FK Verification
         </span>
         <div className="flex flex-wrap gap-1">
@@ -349,8 +349,8 @@ function IKVisualizer() {
               onClick={() => switchRobot(id)}
               className={`px-2 py-0.5 text-[10px] rounded border cursor-pointer ${
                 robotId === id
-                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
-                  : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                  ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                  : 'bg-[#26394D] text-slate-400 border-slate-800'
               }`}
             >
               {ROBOT_PRESETS[id].shortName}
@@ -377,19 +377,19 @@ function IKVisualizer() {
                 const n = Number(e.target.value);
                 if (Number.isFinite(n)) setter(n);
               }}
-              className="w-full px-2 py-1 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-2 py-1 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
         ))}
       </div>
 
-      <div className={`p-2 rounded border text-[11px] ${report.reachable ? 'bg-[#0B1E1A] border-emerald-500/40 text-emerald-200' : 'bg-[#1D1014] border-rose-500/40 text-rose-200'}`}>
+      <div className={`p-2 rounded border text-[11px] ${report.reachable ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200' : 'bg-rose-950/35 border-rose-500/40 text-rose-200'}`}>
         {report.summary}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
         {report.solutions.map((sol, idx) => (
-          <div key={idx} className="p-2 rounded bg-[#0D111A] border border-slate-800 text-[10px] font-mono space-y-0.5">
+          <div key={idx} className="p-2 rounded bg-[#26394D] border border-slate-800 text-[10px] font-mono space-y-0.5">
             <div className="flex justify-between">
               <span className="text-slate-200 font-sans font-medium">{sol.branchLabel}</span>
               <span className={sol.success ? 'text-emerald-300' : 'text-rose-300'}>
@@ -397,7 +397,7 @@ function IKVisualizer() {
               </span>
             </div>
             <div className="text-slate-400">pos err: {(sol.positionError * 1000).toFixed(2)} mm</div>
-            <div className="text-cyan-300 break-words">
+            <div className="text-[#E8E9E2] break-words">
               q = [{sol.q.map((v, j) => preset.dh[j].jointType === 'R' ? `${(v * RAD2DEG).toFixed(1)}°` : `${v.toFixed(3)}m`).join(', ')}]
             </div>
           </div>
@@ -427,9 +427,9 @@ function JacobianVisualizer() {
   const safeCol = Math.min(highlightCol, preset.dh.length - 1);
 
   return (
-    <div className="p-3 rounded-lg bg-[#080B11] border border-slate-800 space-y-3">
+    <div className="p-3 rounded-lg bg-[#141E2B] border border-slate-800 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-cyan-300">
+        <span className="text-xs font-semibold text-[#E8E9E2]">
           Interactive Visualizer · 6×{preset.dof} Geometric Jacobian &amp; Singularity
         </span>
         <div className="flex flex-wrap gap-1">
@@ -440,8 +440,8 @@ function JacobianVisualizer() {
               onClick={() => switchRobot(id)}
               className={`px-2 py-0.5 text-[10px] rounded border cursor-pointer ${
                 robotId === id
-                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
-                  : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                  ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                  : 'bg-[#26394D] text-slate-400 border-slate-800'
               }`}
             >
               {ROBOT_PRESETS[id].shortName}
@@ -453,7 +453,7 @@ function JacobianVisualizer() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[10px] font-mono">
         <div className="space-y-1.5">
           {preset.dh.map((row, idx) => (
-            <div key={row.id} className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+            <div key={row.id} className="p-1.5 rounded bg-[#26394D] border border-slate-800">
               <div className="flex justify-between text-slate-300">
                 <span>J{idx + 1} ({row.jointType})</span>
                 <span>q̇={qDot[idx]?.toFixed(2)} {row.jointType === 'R' ? 'rad/s' : 'm/s'}</span>
@@ -473,14 +473,14 @@ function JacobianVisualizer() {
               />
             </div>
           ))}
-          <div className="p-2 rounded bg-[#0D111A] border border-slate-800 space-y-0.5">
-            <div className="text-cyan-300">v = [{twist.linear.map((v) => fmt(v, 3)).join(', ')}] m/s</div>
+          <div className="p-2 rounded bg-[#26394D] border border-slate-800 space-y-0.5">
+            <div className="text-[#E8E9E2]">v = [{twist.linear.map((v) => fmt(v, 3)).join(', ')}] m/s</div>
             <div className="text-amber-300">ω = [{twist.angular.map((v) => fmt(v, 3)).join(', ')}] rad/s</div>
             <div className="text-slate-300">Status: {analysis.status} · Rank {analysis.rank}/{analysis.maxRank} · κ = {fmt(analysis.conditionNumber, 2)}</div>
           </div>
         </div>
 
-        <div className="overflow-x-auto p-2 rounded bg-[#0D111A] border border-slate-800">
+        <div className="overflow-x-auto p-2 rounded bg-[#26394D] border border-slate-800">
           <table className="w-full text-right border-collapse">
             <thead>
               <tr className="border-b border-slate-800 text-slate-400">
@@ -490,7 +490,7 @@ function JacobianVisualizer() {
                     <button
                       type="button"
                       onClick={() => setHighlightCol(c)}
-                      className={`px-1 rounded cursor-pointer ${safeCol === c ? 'bg-cyan-500/25 text-cyan-200' : ''}`}
+                      className={`px-1 rounded cursor-pointer ${safeCol === c ? 'bg-[#71899B]/30 text-[#E8E9E2]' : ''}`}
                     >
                       J{c + 1}({r.jointType})
                     </button>
@@ -503,7 +503,7 @@ function JacobianVisualizer() {
                 <tr key={lbl} className={r === 3 ? 'border-t border-slate-700' : ''}>
                   <td className="text-left text-slate-400 py-0.5">{lbl}</td>
                   {preset.dh.map((_, c) => (
-                    <td key={c} className={safeCol === c ? 'text-cyan-200 bg-cyan-500/10' : 'text-slate-300'}>
+                    <td key={c} className={safeCol === c ? 'text-[#E8E9E2] bg-[#405B72]/45' : 'text-slate-300'}>
                       {fmt(J[r][c], 2)}
                     </td>
                   ))}
@@ -539,16 +539,16 @@ function DynamicsVisualizer() {
   );
 
   return (
-    <div className="p-3 rounded-lg bg-[#080B11] border border-slate-800 space-y-3">
+    <div className="p-3 rounded-lg bg-[#141E2B] border border-slate-800 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-cyan-300">
+        <span className="text-xs font-semibold text-[#E8E9E2]">
           Interactive Visualizer · Live RNEA Effort Decomposition
         </span>
         <select
           aria-label="Dynamics visualizer robot"
           value={robotId}
           onChange={(e) => setRobotId(e.target.value as RobotId)}
-          className="px-2 py-0.5 text-[11px] bg-[#0D111A] border border-slate-700 rounded text-slate-200"
+          className="px-2 py-0.5 text-[11px] bg-[#26394D] border border-slate-700 rounded text-slate-200"
         >
           {MILESTONE_ROBOT_IDS.map((id) => (
             <option key={id} value={id}>{ROBOT_PRESETS[id].shortName}</option>
@@ -598,7 +598,7 @@ function DynamicsVisualizer() {
             {preset.dh.map((r, i) => (
               <tr key={r.id} className="border-b border-slate-800/60">
                 <td className="text-left py-1 text-slate-300">J{i + 1} ({r.jointType === 'R' ? 'N·m' : 'N'})</td>
-                <td className="text-cyan-300 font-semibold">{fmt(dyn.totalEffort[i], 3)}</td>
+                <td className="text-[#E8E9E2] font-semibold">{fmt(dyn.totalEffort[i], 3)}</td>
                 <td className="text-amber-200">{fmt(dyn.gravityVec[i], 3)}</td>
                 <td className="text-slate-300">{fmt(dyn.coriolisVec[i], 3)}</td>
                 <td className="text-slate-400">{fmt(dyn.frictionVec[i], 3)}</td>
@@ -649,9 +649,9 @@ function TrajectoryVisualizer() {
   const maxV = Math.max(...allV);
 
   return (
-    <div className="p-3 rounded-lg bg-[#080B11] border border-slate-800 space-y-3">
+    <div className="p-3 rounded-lg bg-[#141E2B] border border-slate-800 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-cyan-300">
+        <span className="text-xs font-semibold text-[#E8E9E2]">
           Interactive Visualizer · Cubic vs Quintic vs Trapezoidal
         </span>
         <div className="flex items-center gap-3 text-[10px] font-mono">
@@ -664,20 +664,20 @@ function TrajectoryVisualizer() {
       <div className="grid grid-cols-3 gap-2 text-[11px] font-mono">
         <label>
           <span className="text-slate-400 block">q0 (rad)</span>
-          <input type="number" step={0.2} value={q0} onChange={(e) => setQ0(Number(e.target.value) || 0)} className="w-full px-1.5 py-1 bg-[#0D111A] border border-slate-700 rounded text-slate-100" />
+          <input type="number" step={0.2} value={q0} onChange={(e) => setQ0(Number(e.target.value) || 0)} className="w-full px-1.5 py-1 bg-[#26394D] border border-slate-700 rounded text-slate-100" />
         </label>
         <label>
           <span className="text-slate-400 block">qf (rad)</span>
-          <input type="number" step={0.2} value={qf} onChange={(e) => setQf(Number(e.target.value) || 0)} className="w-full px-1.5 py-1 bg-[#0D111A] border border-slate-700 rounded text-slate-100" />
+          <input type="number" step={0.2} value={qf} onChange={(e) => setQf(Number(e.target.value) || 0)} className="w-full px-1.5 py-1 bg-[#26394D] border border-slate-700 rounded text-slate-100" />
         </label>
         <label>
           <span className="text-slate-400 block">Duration T (s)</span>
-          <input type="number" step={0.2} min={0.5} max={8} value={dur} onChange={(e) => setDur(Math.max(0.5, Number(e.target.value) || 2))} className="w-full px-1.5 py-1 bg-[#0D111A] border border-slate-700 rounded text-slate-100" />
+          <input type="number" step={0.2} min={0.5} max={8} value={dur} onChange={(e) => setDur(Math.max(0.5, Number(e.target.value) || 2))} className="w-full px-1.5 py-1 bg-[#26394D] border border-slate-700 rounded text-slate-100" />
         </label>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div className="p-2 rounded bg-[#0D111A] border border-slate-800">
+        <div className="p-2 rounded bg-[#26394D] border border-slate-800">
           <div className="text-[10px] text-slate-400 mb-1">Position q(t) (rad)</div>
           <svg viewBox="0 0 240 85" className="w-full h-24">
             <polyline fill="none" stroke="#22D3EE" strokeWidth="1.5" points={toPoints(curves.cubP, minP, maxP)} />
@@ -685,7 +685,7 @@ function TrajectoryVisualizer() {
             <polyline fill="none" stroke="#F59E0B" strokeWidth="1.5" points={toPoints(curves.trpP, minP, maxP)} />
           </svg>
         </div>
-        <div className="p-2 rounded bg-[#0D111A] border border-slate-800">
+        <div className="p-2 rounded bg-[#26394D] border border-slate-800">
           <div className="text-[10px] text-slate-400 mb-1">Velocity q̇(t) (rad/s)</div>
           <svg viewBox="0 0 240 85" className="w-full h-24">
             <polyline fill="none" stroke="#22D3EE" strokeWidth="1.5" points={toPoints(curves.cubV, minV, maxV)} />

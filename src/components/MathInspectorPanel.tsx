@@ -130,14 +130,14 @@ function ToggleRow({
         className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${
           checked && !disabled
             ? accent === 'amber'
-              ? 'bg-amber-500/80 border-amber-400'
-              : 'bg-cyan-500/80 border-cyan-400'
-            : 'bg-[#080B11] border-slate-700'
+              ? 'bg-[#B2C1C5] border-[#E8E9E2]'
+              : 'bg-[#71899B] border-[#B2C1C5]'
+            : 'bg-[#141E2B] border-[#71899B]/45'
         }`}
       >
         <span
-          className={`inline-block h-2.5 w-2.5 rounded-full bg-white transition-transform ${
-            checked && !disabled ? 'translate-x-3.5' : 'translate-x-0.5'
+          className={`inline-block h-2.5 w-2.5 rounded-full transition-transform ${
+            checked && !disabled ? 'translate-x-3.5 bg-[#141E2B]' : 'translate-x-0.5 bg-[#B2C1C5]'
           }`}
         />
       </span>
@@ -283,14 +283,14 @@ function MatrixCellInput({
           onNavigate(row, col + 1);
         }
       }}
-      className={`w-full px-1 py-1 text-right font-mono tabular-nums text-[11px] rounded border focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50 transition-colors ${
+      className={`w-full px-1 py-1 text-right font-mono tabular-nums text-[11px] rounded border focus:outline-none focus:border-[#E8E9E2] focus:ring-1 focus:ring-[#B2C1C5]/50 transition-colors ${
         isSelected
-          ? 'border-amber-400 ring-1 ring-amber-400/40 bg-[#181E2B] text-amber-100'
+          ? 'border-[#E8E9E2] ring-1 ring-[#B2C1C5]/50 bg-[#71899B] text-[#141E2B] font-semibold'
           : isBottomRow
-          ? 'bg-[#10141F] border-slate-800 text-slate-400'
+          ? 'bg-[#141E2B] border-slate-800 text-[#B2C1C5]/75'
           : isPositionCol
-          ? 'bg-[#131A26] border-cyan-500/35 text-cyan-200'
-          : 'bg-[#0B1019] border-slate-700/80 text-amber-100'
+          ? 'bg-[#405B72] border-[#71899B] text-[#E8E9E2]'
+          : 'bg-[#26394D] border-[#71899B]/45 text-[#E8E9E2]'
       }`}
     />
   );
@@ -310,7 +310,7 @@ function ReadOnlyMatrix4({
   return (
     <div>
       {title && <div className="text-[11px] font-medium text-slate-400 mb-1">{title}</div>}
-      <div className="grid grid-cols-4 gap-1 p-1.5 bg-[#080B11] border border-slate-800/90 rounded-md">
+      <div className="grid grid-cols-4 gap-1 p-1.5 bg-[#141E2B] border border-slate-800/90 rounded-md">
         {M.map((row, r) =>
           row.map((val, c) => {
             const isPos = c === 3 && r < 3;
@@ -325,12 +325,12 @@ function ReadOnlyMatrix4({
                   onSelectCell ? 'cursor-pointer' : 'cursor-default'
                 } ${
                   isSel
-                    ? 'bg-cyan-500/25 text-cyan-100 border border-cyan-400'
+                    ? 'bg-[#71899B] text-[#141E2B] border border-[#E8E9E2] font-semibold'
                     : isBot
-                    ? 'bg-[#0C1018] text-slate-500 border border-transparent'
+                    ? 'bg-[#141E2B] text-[#B2C1C5]/70 border border-transparent'
                     : isPos
-                    ? 'bg-[#0F1B26] text-cyan-300 border border-cyan-500/20'
-                    : 'bg-[#0F141F] text-slate-200 border border-slate-800/70 hover:border-slate-600'
+                    ? 'bg-[#405B72] text-[#E8E9E2] border border-[#71899B]'
+                    : 'bg-[#26394D] text-[#E8E9E2] border border-[#71899B]/45 hover:border-[#B2C1C5]'
                 }`}
               >
                 {fmt(val, 3)}
@@ -363,11 +363,11 @@ function SectionHeader({
     >
       <div className="flex items-center gap-1.5">
         {open ? (
-          <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-300" />
+          <ChevronDown className="w-3.5 h-3.5 text-[#B2C1C5] group-hover:text-[#E8E9E2]" />
         ) : (
-          <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-300" />
+          <ChevronRight className="w-3.5 h-3.5 text-[#B2C1C5] group-hover:text-[#E8E9E2]" />
         )}
-        <span className="text-xs font-semibold text-slate-200 group-hover:text-cyan-200 transition-colors">
+        <span className="text-xs font-semibold text-[#E8E9E2] group-hover:text-[#B2C1C5] transition-colors">
           {title}
         </span>
       </div>
@@ -536,10 +536,10 @@ export function MathInspectorPanel() {
   };
 
   return (
-    <aside className="w-full lg:w-[308px] xl:w-[324px] shrink-0 bg-[#0D111A] border-l border-slate-800/90 flex flex-col h-full overflow-hidden">
+    <aside className="w-full lg:w-[308px] xl:w-[324px] shrink-0 bg-[#26394D] border-l border-slate-800/90 flex flex-col h-full overflow-hidden">
       {/* Compact Lab Switcher */}
-      <div className="px-3 pt-2.5 pb-2 border-b border-slate-800/90 bg-[#0A0E16] space-y-1">
-        <div className="grid grid-cols-5 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+      <div className="px-3 pt-2.5 pb-2 border-b border-slate-800/90 bg-[#141E2B] space-y-1">
+        <div className="grid grid-cols-5 gap-1 p-1 bg-[#141E2B] border border-[#405B72] rounded-md">
           {(
             [
               ['inspector', 'Inspector'],
@@ -557,8 +557,8 @@ export function MathInspectorPanel() {
                 onClick={() => setActiveInspectorTab(tabId)}
                 className={`px-1 py-1 text-[9.5px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-[#152233] text-cyan-200 border border-cyan-500/45'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                    ? 'bg-[#71899B] text-[#141E2B] border border-[#B2C1C5]/80 font-semibold'
+                    : 'text-[#B2C1C5] hover:text-[#E8E9E2] hover:bg-[#405B72]/50 border border-transparent'
                 }`}
               >
                 {label}
@@ -566,7 +566,7 @@ export function MathInspectorPanel() {
             );
           })}
         </div>
-        <div className="grid grid-cols-4 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+        <div className="grid grid-cols-4 gap-1 p-1 bg-[#141E2B] border border-[#405B72] rounded-md">
           {(
             [
               ['dynamics', 'Dynamics'],
@@ -583,8 +583,8 @@ export function MathInspectorPanel() {
                 onClick={() => setActiveInspectorTab(tabId)}
                 className={`px-1 py-1 text-[9.5px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-[#261D0D] text-amber-200 border border-amber-500/45'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                    ? 'bg-[#71899B] text-[#141E2B] border border-[#B2C1C5]/80 font-semibold'
+                    : 'text-[#B2C1C5] hover:text-[#E8E9E2] hover:bg-[#405B72]/50 border border-transparent'
                 }`}
               >
                 {label}
@@ -592,7 +592,7 @@ export function MathInspectorPanel() {
             );
           })}
         </div>
-        <div className="grid grid-cols-6 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+        <div className="grid grid-cols-6 gap-1 p-1 bg-[#141E2B] border border-[#405B72] rounded-md">
           {(
             [
               ['multi-robot', '2-Rob'],
@@ -611,8 +611,8 @@ export function MathInspectorPanel() {
                 onClick={() => setActiveInspectorTab(tabId)}
                 className={`px-0.5 py-1 text-[9px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/45'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                    ? 'bg-[#71899B] text-[#141E2B] border border-[#B2C1C5]/80 font-semibold'
+                    : 'text-[#B2C1C5] hover:text-[#E8E9E2] hover:bg-[#405B72]/50 border border-transparent'
                 }`}
               >
                 {label}
@@ -620,7 +620,7 @@ export function MathInspectorPanel() {
             );
           })}
         </div>
-        <div className="grid grid-cols-5 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+        <div className="grid grid-cols-5 gap-1 p-1 bg-[#141E2B] border border-[#405B72] rounded-md">
           {(
             [
               ['mobile-base', 'Mob'],
@@ -638,8 +638,8 @@ export function MathInspectorPanel() {
                 onClick={() => setActiveInspectorTab(tabId)}
                 className={`px-0.5 py-1 text-[9px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-sky-500/20 text-sky-200 border border-sky-500/45'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                    ? 'bg-[#71899B] text-[#141E2B] border border-[#B2C1C5]/80 font-semibold'
+                    : 'text-[#B2C1C5] hover:text-[#E8E9E2] hover:bg-[#405B72]/50 border border-transparent'
                 }`}
               >
                 {label}
@@ -647,7 +647,7 @@ export function MathInspectorPanel() {
             );
           })}
         </div>
-        <div className="grid grid-cols-5 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+        <div className="grid grid-cols-5 gap-1 p-1 bg-[#141E2B] border border-[#405B72] rounded-md">
           {(
             [
               ['vision-cam', 'Cam'],
@@ -665,8 +665,8 @@ export function MathInspectorPanel() {
                 onClick={() => setActiveInspectorTab(tabId)}
                 className={`px-0.5 py-1 text-[9px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-violet-500/20 text-violet-200 border border-violet-500/45'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                    ? 'bg-[#71899B] text-[#141E2B] border border-[#B2C1C5]/80 font-semibold'
+                    : 'text-[#B2C1C5] hover:text-[#E8E9E2] hover:bg-[#405B72]/50 border border-transparent'
                 }`}
               >
                 {label}
@@ -713,8 +713,8 @@ export function MathInspectorPanel() {
           />
           {poseOpen && (
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1 font-mono tabular-nums text-[11px]">
-                <div className="text-[10px] text-slate-500 mb-1">Position (m)</div>
+              <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1 font-mono tabular-nums text-[11px]">
+                <div className="text-[10px] text-slate-400 mb-1">Position (m)</div>
                 <div className="flex justify-between">
                   <span className="text-red-400">X</span>
                   <span className="text-slate-100">{fmt(eePos[0], 4)}</span>
@@ -729,7 +729,7 @@ export function MathInspectorPanel() {
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1 font-mono tabular-nums text-[11px]">
+              <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1 font-mono tabular-nums text-[11px]">
                 <div className="text-[10px] text-slate-500 mb-1">Orientation RPY</div>
                 {eeRPY ? (
                   <>
@@ -770,14 +770,14 @@ export function MathInspectorPanel() {
           {matrixOpen && (
             <div className="mt-2.5 space-y-2.5">
               {/* Mode Toggle */}
-              <div className="grid grid-cols-2 gap-1 p-1 bg-[#080B11] border border-slate-800/90 rounded-md">
+              <div className="grid grid-cols-2 gap-1 p-1 bg-[#141E2B] border border-[#405B72] rounded-md">
                 <button
                   type="button"
                   onClick={() => setTransformMode('robot')}
                   className={`px-2 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                     transformMode === 'robot'
-                      ? 'bg-[#122634] text-cyan-200 border border-cyan-500/45'
-                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                      ? 'bg-[#71899B] text-[#141E2B] border border-[#B2C1C5]/80 font-semibold'
+                      : 'text-[#B2C1C5] hover:text-[#E8E9E2] border border-transparent'
                   }`}
                 >
                   Robot Mode
@@ -787,8 +787,8 @@ export function MathInspectorPanel() {
                   onClick={() => setTransformMode('direct-matrix')}
                   className={`px-2 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                     transformMode === 'direct-matrix'
-                      ? 'bg-[#2B1F0E] text-amber-200 border border-amber-500/45'
-                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                      ? 'bg-[#71899B] text-[#141E2B] border border-[#B2C1C5]/80 font-semibold'
+                      : 'text-[#B2C1C5] hover:text-[#E8E9E2] border border-transparent'
                   }`}
                 >
                   Direct Matrix
@@ -802,7 +802,7 @@ export function MathInspectorPanel() {
                     aria-label="Select frame transformation"
                     value={matrixViewSelection}
                     onChange={(e) => setMatrixViewSelection(e.target.value as MatrixViewSelection)}
-                    className="flex-1 bg-[#080B11] border border-slate-800 focus:border-cyan-500 rounded px-2 py-1.5 text-[11px] font-mono text-slate-200 focus:outline-none"
+                    className="flex-1 bg-[#141E2B] border border-[#71899B]/50 focus:border-[#E8E9E2] rounded px-2 py-1.5 text-[11px] font-mono text-[#E8E9E2] focus:outline-none"
                   >
                     <option value="ee">End-Effector (Base → Frame {dhRows.length})</option>
                     {dhRows.map((row, idx) => (
@@ -826,8 +826,8 @@ export function MathInspectorPanel() {
                     onSelectCell={(r, c) => setSelectedCell([r, c])}
                   />
                   {selectedCell && (
-                    <div className="px-2 py-1.5 rounded bg-[#080B11] border border-slate-800/80 text-[10px] text-slate-300 leading-snug">
-                      <span className="font-mono text-cyan-400 mr-1">
+                    <div className="px-2 py-1.5 rounded bg-[#141E2B] border border-slate-800/80 text-[10px] text-slate-300 leading-snug">
+                      <span className="font-mono text-[#E8E9E2] font-semibold mr-1">
                         T[{selectedCell[0] + 1},{selectedCell[1] + 1}] ={' '}
                         {fmt(displayedMatrix[selectedCell[0]][selectedCell[1]], 4)}
                       </span>
@@ -837,7 +837,7 @@ export function MathInspectorPanel() {
                 </>
               ) : (
                 <div className="space-y-2">
-                  <div className="grid grid-cols-4 gap-1 p-1.5 bg-[#080B11] border border-amber-500/40 rounded-md">
+                  <div className="grid grid-cols-4 gap-1 p-1.5 bg-[#141E2B] border border-[#71899B]/60 rounded-md">
                     {directMatrix.map((row, r) =>
                       row.map((val, c) => (
                         <MatrixCellInput
@@ -864,8 +864,8 @@ export function MathInspectorPanel() {
                     )}
                   </div>
                   {selectedCell && (
-                    <div className="px-2 py-1.5 rounded bg-[#080B11] border border-amber-500/30 text-[10px] text-slate-300 leading-snug">
-                      <span className="font-mono text-amber-300 mr-1">
+                    <div className="px-2 py-1.5 rounded bg-[#141E2B] border border-[#71899B]/50 text-[10px] text-slate-300 leading-snug">
+                      <span className="font-mono text-[#E8E9E2] font-semibold mr-1">
                         M[{selectedCell[0] + 1},{selectedCell[1] + 1}] ={' '}
                         {fmt(directMatrix[selectedCell[0]][selectedCell[1]], 4)}
                       </span>
@@ -877,21 +877,21 @@ export function MathInspectorPanel() {
                     <button
                       type="button"
                       onClick={resetDirectMatrixIdentity}
-                      className="px-2 py-1 text-[10px] text-slate-200 bg-[#141C2B] hover:bg-[#1C273C] border border-slate-700/80 rounded cursor-pointer"
+                      className="px-2 py-1 text-[10px] text-[#E8E9E2] bg-[#405B72] hover:bg-[#71899B]/55 border border-[#71899B]/60 rounded cursor-pointer"
                     >
                       Identity
                     </button>
                     <button
                       type="button"
                       onClick={syncDirectMatrixFromFK}
-                      className="px-2 py-1 text-[10px] text-slate-200 bg-[#141C2B] hover:bg-[#1C273C] border border-slate-700/80 rounded cursor-pointer"
+                      className="px-2 py-1 text-[10px] text-[#E8E9E2] bg-[#405B72] hover:bg-[#71899B]/55 border border-[#71899B]/60 rounded cursor-pointer"
                     >
                       From Robot
                     </button>
                     <button
                       type="button"
                       onClick={perturbDirectMatrixShear}
-                      className="px-2 py-1 text-[10px] text-amber-200 bg-[#251B0D] hover:bg-[#332410] border border-amber-500/35 rounded cursor-pointer"
+                      className="px-2 py-1 text-[10px] text-amber-200 bg-[#405B72] hover:bg-amber-950/50 border border-amber-500/45 rounded cursor-pointer"
                     >
                       Test Shear
                     </button>
@@ -899,7 +899,7 @@ export function MathInspectorPanel() {
                       <button
                         type="button"
                         onClick={projectDirectMatrixToSE3}
-                        className="flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-cyan-200 bg-[#0E2430] hover:bg-[#143344] border border-cyan-500/45 rounded cursor-pointer"
+                        className="flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-[#E8E9E2] bg-[#405B72] hover:bg-[#71899B]/60 border border-[#B2C1C5]/60 rounded cursor-pointer"
                       >
                         <RefreshCw className="w-2.5 h-2.5" />
                         <span>Project SE(3)</span>
@@ -908,7 +908,7 @@ export function MathInspectorPanel() {
                     <button
                       type="button"
                       onClick={() => applyDirectMatrixViaIK()}
-                      className="flex items-center gap-1 px-2 py-1 text-[10px] font-medium text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded cursor-pointer"
+                      className="flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-[#141E2B] bg-[#71899B] hover:bg-[#B2C1C5] rounded cursor-pointer"
                     >
                       <Crosshair className="w-2.5 h-2.5" />
                       <span>Solve IK</span>
@@ -941,7 +941,7 @@ export function MathInspectorPanel() {
                   <button
                     type="button"
                     onClick={handleCopyMatrix}
-                    className="flex items-center gap-1 px-2 py-1 text-[10px] text-slate-300 bg-[#131A27] hover:bg-[#1A2436] border border-slate-700/80 rounded cursor-pointer"
+                    className="flex items-center gap-1 px-2 py-1 text-[10px] text-[#E8E9E2] bg-[#405B72] hover:bg-[#71899B]/55 border border-[#71899B]/60 rounded cursor-pointer"
                   >
                     {copied ? <Check className="w-2.5 h-2.5 text-emerald-400" /> : <Copy className="w-2.5 h-2.5" />}
                     <span>{copied ? 'Copied' : 'Copy'}</span>
@@ -951,8 +951,8 @@ export function MathInspectorPanel() {
                     onClick={() => setShowInverse((v) => !v)}
                     className={`px-2 py-1 text-[10px] font-mono rounded border cursor-pointer ${
                       showInverse
-                        ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
-                        : 'text-slate-300 bg-[#131A27] hover:bg-[#1A2436] border-slate-700/80'
+                        ? 'bg-[#71899B] text-[#141E2B] border-[#B2C1C5] font-semibold'
+                        : 'text-[#E8E9E2] bg-[#405B72] hover:bg-[#71899B]/55 border-[#71899B]/60'
                     }`}
                   >
                     T⁻¹
@@ -962,7 +962,7 @@ export function MathInspectorPanel() {
 
               {/* Detailed rigid-transform violation diagnostics (never silently altered) */}
               {!se3Validation.isValidSE3 && (
-                <div className="p-2.5 rounded-md bg-[#1D1014] border border-rose-500/45 space-y-1.5">
+                <div className="p-2.5 rounded-md bg-rose-950/35 border border-rose-500/45 space-y-1.5">
                   <div className="grid grid-cols-3 gap-1 text-[10px] font-mono tabular-nums">
                     <div>
                       <span className="text-slate-400 block">det(R)</span>
@@ -998,7 +998,7 @@ export function MathInspectorPanel() {
                   {inverseMatrix ? (
                     <ReadOnlyMatrix4 M={inverseMatrix} title="Inverse Matrix T⁻¹" />
                   ) : (
-                    <div className="p-2 rounded bg-[#1D1014] border border-rose-500/40 text-[11px] text-rose-200">
+                    <div className="p-2 rounded bg-rose-950/35 border border-rose-500/40 text-[11px] text-rose-200">
                       Singular matrix (det ≈ 0) — inverse does not exist.
                     </div>
                   )}
@@ -1020,7 +1020,7 @@ export function MathInspectorPanel() {
           />
 
           {vizOpen && (
-            <div className="mt-2 p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 divide-y divide-slate-800/60">
+            <div className="mt-2 p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 divide-y divide-slate-800/60">
               <div className="pb-1">
                 <ToggleRow
                   label="Enable to show Axis"
@@ -1163,7 +1163,7 @@ export function MathInspectorPanel() {
                     aria-label="Left matrix operand"
                     value={safeLeftKey}
                     onChange={(e) => setMulLeftKey(e.target.value)}
-                    className="bg-[#080B11] border border-slate-700 rounded px-1.5 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-cyan-500"
+                    className="bg-[#141E2B] border border-[#71899B]/50 rounded px-1.5 py-1 text-[11px] font-mono text-[#E8E9E2] focus:outline-none focus:border-[#E8E9E2]"
                   >
                     {Object.entries(matrixPool).map(([k, v]) => (
                       <option key={k} value={k}>
@@ -1171,12 +1171,12 @@ export function MathInspectorPanel() {
                       </option>
                     ))}
                   </select>
-                  <span className="font-mono text-xs text-cyan-400">×</span>
+                  <span className="font-mono text-xs text-[#B2C1C5]">×</span>
                   <select
                     aria-label="Right matrix operand"
                     value={safeRightKey}
                     onChange={(e) => setMulRightKey(e.target.value)}
-                    className="bg-[#080B11] border border-slate-700 rounded px-1.5 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-cyan-500"
+                    className="bg-[#141E2B] border border-[#71899B]/50 rounded px-1.5 py-1 text-[11px] font-mono text-[#E8E9E2] focus:outline-none focus:border-[#E8E9E2]"
                   >
                     {Object.entries(matrixPool).map(([k, v]) => (
                       <option key={k} value={k}>
@@ -1209,8 +1209,8 @@ export function MathInspectorPanel() {
 
           {guideSectionOpen && (
             <div className="mt-2.5 space-y-2.5 text-[11px] text-slate-300 leading-relaxed">
-              <div className="p-2.5 rounded bg-[#080B11] border border-slate-800/80 space-y-1.5">
-                <div className="font-semibold text-cyan-300">Revolute (R) vs Prismatic (P)</div>
+              <div className="p-2.5 rounded bg-[#141E2B] border border-slate-800/80 space-y-1.5">
+                <div className="font-semibold text-[#E8E9E2]">Revolute (R) vs Prismatic (P)</div>
                 <p>
                   Revolute joints rotate about <MathTex math="z_{i-1}" /> by{' '}
                   <MathTex math="\theta_i" />. Prismatic joints translate linearly along{' '}
@@ -1224,21 +1224,21 @@ export function MathInspectorPanel() {
                       const cur = useLabStore.getState().q[0] ?? 0;
                       setJointValue(0, cur + 25 * DEG2RAD > 2.7 ? -0.4 : cur + 25 * DEG2RAD);
                     }}
-                    className="px-2 py-1 text-[10px] text-cyan-200 bg-[#0E2430] hover:bg-[#143344] border border-cyan-500/40 rounded cursor-pointer"
+                    className="px-2 py-1 text-[10px] text-[#E8E9E2] bg-[#405B72] hover:bg-[#71899B]/55 border border-[#71899B]/60 rounded cursor-pointer"
                   >
                     Rotate θ₁ +25°
                   </button>
                   <button
                     type="button"
                     onClick={() => selectRobot('rrp-spherical', [35 * DEG2RAD, 55 * DEG2RAD, 0.62])}
-                    className="px-2 py-1 text-[10px] text-amber-200 bg-[#251B0D] hover:bg-[#332410] border border-amber-500/40 rounded cursor-pointer"
+                    className="px-2 py-1 text-[10px] text-[#E8E9E2] bg-[#405B72] hover:bg-[#71899B]/55 border border-[#71899B]/60 rounded cursor-pointer"
                   >
                     Demo Prismatic (RRP)
                   </button>
                 </div>
               </div>
 
-              <div className="p-2.5 rounded bg-[#080B11] border border-slate-800/80 space-y-1">
+              <div className="p-2.5 rounded bg-[#141E2B] border border-slate-800/80 space-y-1">
                 <div className="font-semibold text-slate-100">Standard DH Convention</div>
                 <div className="overflow-x-auto">
                   <MathTex
@@ -1253,7 +1253,7 @@ export function MathInspectorPanel() {
                 </p>
               </div>
 
-              <div className="p-2.5 rounded bg-[#080B11] border border-slate-800/80 space-y-1.5">
+              <div className="p-2.5 rounded bg-[#141E2B] border border-slate-800/80 space-y-1.5">
                 <div className="font-semibold text-slate-100">Rigid Transforms SE(3)</div>
                 <p>
                   Valid rigid transforms require <MathTex math="R^T R = I" />,{' '}
@@ -1265,7 +1265,7 @@ export function MathInspectorPanel() {
                     setMatrixOpen(true);
                     perturbDirectMatrixShear();
                   }}
-                  className="px-2 py-1 text-[10px] text-amber-200 bg-[#251B0D] hover:bg-[#332410] border border-amber-500/40 rounded cursor-pointer"
+                  className="px-2 py-1 text-[10px] text-amber-200 bg-[#405B72] hover:bg-amber-950/50 border border-amber-500/45 rounded cursor-pointer"
                 >
                   Test Non-Rigid Shear in 3D
                 </button>

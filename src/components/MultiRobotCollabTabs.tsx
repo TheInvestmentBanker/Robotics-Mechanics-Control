@@ -74,10 +74,10 @@ export function MultiRobotLabPanel() {
   return (
     <div className="space-y-3">
       {/* Header & World Activation Toggle */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 text-cyan-400" />
+            <Users className="w-3.5 h-3.5 text-[#B2C1C5]" />
             <span className="text-[11px] font-semibold text-slate-200">
               Dual-Robot Collaboration Cell
             </span>
@@ -88,7 +88,7 @@ export function MultiRobotLabPanel() {
             className={`px-2 py-0.5 text-[10px] font-semibold rounded border cursor-pointer ${
               multiRobotEnabled
                 ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50'
-                : 'bg-[#132232] text-cyan-200 border-cyan-500/45'
+                : 'bg-[#405B72] text-[#E8E9E2] border-[#71899B]'
             }`}
           >
             {multiRobotEnabled ? 'Multi-Robot ON' : 'Enable Cell'}
@@ -100,7 +100,7 @@ export function MultiRobotLabPanel() {
       </div>
 
       {/* Coordinated Handover Sequencer */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold text-slate-200">
             Coordinated Pick-Handover-Place
@@ -108,7 +108,7 @@ export function MultiRobotLabPanel() {
           <button
             type="button"
             onClick={() => buildCollabSequenceAction()}
-            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold text-slate-950 bg-[#71899B] hover:bg-[#B2C1C5] rounded cursor-pointer"
           >
             <Play className="w-3 h-3" />
             <span>Plan 9-Stage Task</span>
@@ -117,7 +117,7 @@ export function MultiRobotLabPanel() {
 
         {collabSequence && collabState && (
           <div className="space-y-2 pt-1">
-            <div className="p-2 rounded bg-[#0D111A] border border-slate-800 space-y-1 text-[10px]">
+            <div className="p-2 rounded bg-[#26394D] border border-slate-800 space-y-1 text-[10px]">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-amber-300">
                   Stage {collabState.stageIndex + 1}/{collabSequence.stages.length}: {collabState.stageTitle}
@@ -125,7 +125,7 @@ export function MultiRobotLabPanel() {
                 <span
                   className={`px-1.5 py-0.5 rounded font-mono text-[9px] ${
                     collabState.objectOwner === 'robot-a'
-                      ? 'bg-cyan-500/20 text-cyan-200'
+                      ? 'bg-[#71899B]/30 text-[#E8E9E2]'
                       : collabState.objectOwner === 'robot-b'
                       ? 'bg-emerald-500/20 text-emerald-200'
                       : 'bg-amber-500/20 text-amber-200'
@@ -146,7 +146,7 @@ export function MultiRobotLabPanel() {
                 type="button"
                 aria-label="Restart collaborative sequence"
                 onClick={() => setCollabTime(0)}
-                className="p-1.5 rounded border border-slate-700 bg-[#0D111A] text-slate-300 hover:text-white cursor-pointer"
+                className="p-1.5 rounded border border-slate-700 bg-[#26394D] text-slate-300 hover:text-white cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
               </button>
@@ -154,7 +154,7 @@ export function MultiRobotLabPanel() {
                 type="button"
                 aria-label="Previous collaborative stage"
                 onClick={() => stepCollabStage(-1)}
-                className="p-1.5 rounded border border-slate-700 bg-[#0D111A] text-slate-300 hover:text-white cursor-pointer"
+                className="p-1.5 rounded border border-slate-700 bg-[#26394D] text-slate-300 hover:text-white cursor-pointer"
               >
                 <SkipBack className="w-3 h-3" />
               </button>
@@ -170,7 +170,7 @@ export function MultiRobotLabPanel() {
                 type="button"
                 aria-label="Next collaborative stage"
                 onClick={() => stepCollabStage(1)}
-                className="p-1.5 rounded border border-slate-700 bg-[#0D111A] text-slate-300 hover:text-white cursor-pointer"
+                className="p-1.5 rounded border border-slate-700 bg-[#26394D] text-slate-300 hover:text-white cursor-pointer"
               >
                 <SkipForward className="w-3 h-3" />
               </button>
@@ -191,9 +191,9 @@ export function MultiRobotLabPanel() {
       </div>
 
       {/* Live Multi-Robot & Object Status */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5 font-mono text-[9.5px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5 font-mono text-[9.5px]">
         {fkA && (
-          <div className="flex justify-between text-cyan-300">
+          <div className="flex justify-between text-[#E8E9E2]">
             <span>EE A (W):</span>
             <span>[{fkA.worldPosition.map((v) => fmt(v, 3)).join(', ')}] m</span>
           </div>
@@ -222,14 +222,14 @@ export function MultiRobotLabPanel() {
           <button
             type="button"
             onClick={() => manualGraspObject(inst.id)}
-            className="flex-1 py-1 px-2 rounded bg-[#132232] hover:bg-[#192D42] border border-cyan-500/40 text-cyan-200 text-[10px] cursor-pointer"
+            className="flex-1 py-1 px-2 rounded bg-[#405B72] hover:bg-[#405B72] border border-[#71899B] text-[#E8E9E2] text-[10px] cursor-pointer"
           >
             Attach to {inst.id === 'robot-a' ? 'A' : 'B'}
           </button>
           <button
             type="button"
             onClick={() => manualReleaseObject()}
-            className="flex-1 py-1 px-2 rounded bg-[#261D0D] hover:bg-[#332712] border border-amber-500/40 text-amber-200 text-[10px] cursor-pointer"
+            className="flex-1 py-1 px-2 rounded bg-[#405B72] hover:bg-[#71899B]/50 border border-amber-500/40 text-amber-200 text-[10px] cursor-pointer"
           >
             Release Obj
           </button>
@@ -238,7 +238,7 @@ export function MultiRobotLabPanel() {
 
       {/* Independent Robot A / Robot B Configurator */}
       {inst && (
-        <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+        <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
           <div className="grid grid-cols-2 gap-1">
             {robotInstances.map((r, idx) => (
               <button
@@ -248,9 +248,9 @@ export function MultiRobotLabPanel() {
                 className={`px-2 py-1 text-[10px] font-semibold rounded border cursor-pointer ${
                   selectedInstIdx === idx
                     ? idx === 0
-                      ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+                      ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
                       : 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50'
-                    : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                    : 'bg-[#26394D] text-slate-400 border-slate-800'
                 }`}
               >
                 {idx === 0 ? 'Robot A' : 'Robot B'}
@@ -263,7 +263,7 @@ export function MultiRobotLabPanel() {
               aria-label={`Model for ${inst.label}`}
               value={inst.modelId}
               onChange={(e) => setRobotInstanceModel(inst.id, e.target.value as RobotId)}
-              className="flex-1 px-1.5 py-1 bg-[#0D111A] border border-slate-700 rounded text-slate-200 text-[10px]"
+              className="flex-1 px-1.5 py-1 bg-[#26394D] border border-slate-700 rounded text-slate-200 text-[10px]"
             >
               {ROBOT_LIST.filter((r) => r.id !== 'prp-gantry').map((r) => (
                 <option key={r.id} value={r.id}>
@@ -275,7 +275,7 @@ export function MultiRobotLabPanel() {
               type="button"
               aria-label={`Toggle visibility for ${inst.label}`}
               onClick={() => setRobotInstanceVisible(inst.id, !inst.visible)}
-              className="p-1.5 rounded border border-slate-700 bg-[#0D111A] text-slate-300 cursor-pointer"
+              className="p-1.5 rounded border border-slate-700 bg-[#26394D] text-slate-300 cursor-pointer"
             >
               {inst.visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
             </button>
@@ -296,7 +296,7 @@ export function MultiRobotLabPanel() {
                     p[aIdx] = v;
                     setRobotInstanceBase(inst.id, p, inst.basePose.rpy.yaw);
                   }}
-                  className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+                  className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
                 />
               </label>
             ))}
@@ -312,7 +312,7 @@ export function MultiRobotLabPanel() {
                     setRobotInstanceBase(inst.id, inst.basePose.position, v * DEG2RAD);
                   }
                 }}
-                className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+                className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
               />
             </label>
           </div>
@@ -373,7 +373,7 @@ export function GraspLabPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Hand className="w-3.5 h-3.5 text-amber-400" />
@@ -382,7 +382,7 @@ export function GraspLabPanel() {
           <button
             type="button"
             onClick={() => setMultiRobotEnabled(true)}
-            className="px-1.5 py-0.5 text-[9.5px] bg-[#132232] text-cyan-200 border border-cyan-500/40 rounded cursor-pointer"
+            className="px-1.5 py-0.5 text-[9.5px] bg-[#405B72] text-[#E8E9E2] border border-[#71899B] rounded cursor-pointer"
           >
             Show Scene
           </button>
@@ -400,17 +400,17 @@ export function GraspLabPanel() {
       </div>
 
       {/* Object Pose & Shape Editor */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between text-[10.5px]">
           <span className="font-semibold text-slate-200 flex items-center gap-1">
-            <Box className="w-3.5 h-3.5 text-cyan-400" />
+            <Box className="w-3.5 h-3.5 text-[#B2C1C5]" />
             Manipulated Object
           </span>
           <select
             aria-label="Manipulated object shape"
             value={manipulatedObject.shape}
             onChange={(e) => updateManipulatedObject({ shape: e.target.value as 'cube' | 'sphere' | 'cylinder' })}
-            className="px-1.5 py-0.5 text-[10px] bg-[#0D111A] border border-slate-700 rounded text-slate-200"
+            className="px-1.5 py-0.5 text-[10px] bg-[#26394D] border border-slate-700 rounded text-slate-200"
           >
             <option value="cube">Cube</option>
             <option value="sphere">Sphere</option>
@@ -433,7 +433,7 @@ export function GraspLabPanel() {
                   nextP[i] = v;
                   updateManipulatedObject({ worldPose: mat4FromRAndP(rpyToMat3(0, 0, 0), nextP) });
                 }}
-                className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+                className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
               />
             </label>
           ))}
@@ -441,7 +441,7 @@ export function GraspLabPanel() {
       </div>
 
       {/* Grasp Planner */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="grid grid-cols-3 gap-1">
           {(['top-down', 'parallel-jaw', 'side'] as GraspType[]).map((gt) => (
             <button
@@ -450,8 +450,8 @@ export function GraspLabPanel() {
               onClick={() => setGraspType(gt)}
               className={`px-1.5 py-1 text-[9.5px] rounded border capitalize cursor-pointer ${
                 graspType === gt
-                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
-                  : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                  ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                  : 'bg-[#26394D] text-slate-400 border-slate-800'
               }`}
             >
               {gt}
@@ -465,7 +465,7 @@ export function GraspLabPanel() {
             <select
               value={targetRobotId}
               onChange={(e) => setTargetRobotId(e.target.value as 'robot-a' | 'robot-b')}
-              className="w-full px-1.5 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-200"
+              className="w-full px-1.5 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-200"
             >
               {robotInstances.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -483,7 +483,7 @@ export function GraspLabPanel() {
               max={0.35}
               value={graspApproachM}
               onChange={(e) => setGraspApproachM(Number(e.target.value))}
-              className="w-full px-1.5 py-0.5 font-mono bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1.5 py-0.5 font-mono bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
         </div>
@@ -495,7 +495,7 @@ export function GraspLabPanel() {
               setMultiRobotEnabled(true);
               evaluateGraspAction(targetRobotId);
             }}
-            className="col-span-2 py-1.5 px-2 rounded bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[10.5px] font-semibold cursor-pointer"
+            className="col-span-2 py-1.5 px-2 rounded bg-[#71899B] hover:bg-[#B2C1C5] text-slate-950 text-[10.5px] font-semibold cursor-pointer"
           >
             Evaluate Grasp Feasibility
           </button>
@@ -506,7 +506,7 @@ export function GraspLabPanel() {
                 ? manualReleaseObject()
                 : manualGraspObject(targetRobotId)
             }
-            className="py-1.5 px-2 rounded bg-[#261D0D] border border-amber-500/45 text-amber-200 text-[10px] font-medium cursor-pointer"
+            className="py-1.5 px-2 rounded bg-[#405B72] border border-amber-500/45 text-amber-200 text-[10px] font-medium cursor-pointer"
           >
             {manipulatedObject.graspState === 'grasped' ? 'Release' : 'Close Grip'}
           </button>
@@ -516,8 +516,8 @@ export function GraspLabPanel() {
           <div
             className={`p-2 rounded border text-[10px] space-y-1 ${
               graspPlanResult.geometricallyFeasible
-                ? 'bg-[#0B1E1A] border-emerald-500/40 text-emerald-200'
-                : 'bg-[#1D1014] border-rose-500/45 text-rose-200'
+                ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                : 'bg-rose-950/35 border-rose-500/45 text-rose-200'
             }`}
           >
             <div className="flex items-center gap-1.5 font-semibold">
@@ -546,7 +546,7 @@ export function GraspLabPanel() {
       </div>
 
       {/* Simplified Grasp Contact Mechanics */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5 text-[10px]">
         <div className="flex items-center justify-between">
           <span className="font-semibold text-slate-200">Friction Cone &amp; Grasp Matrix</span>
           <span className="font-mono text-amber-300">μ = {mu.toFixed(2)}</span>

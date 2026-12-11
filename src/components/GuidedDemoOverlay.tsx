@@ -74,16 +74,16 @@ export const GuidedDemoOverlay: React.FC = () => {
     <section
       role="region"
       aria-label="Guided Engineering Demonstration"
-      className="no-print absolute bottom-3 left-3 right-3 sm:right-auto sm:w-[460px] max-h-[calc(100%-1.5rem)] flex flex-col bg-[#0C121D]/95 backdrop-blur-md border border-cyan-500/40 rounded-lg shadow-[0_14px_40px_rgba(0,0,0,0.65)] z-30 overflow-hidden"
+      className="no-print absolute bottom-3 left-3 right-3 sm:right-auto sm:w-[460px] max-h-[calc(100%-1.5rem)] flex flex-col bg-[#26394D]/96 backdrop-blur-md border border-[#71899B] rounded-lg shadow-xl z-30 overflow-hidden"
     >
       {/* Header strip */}
-      <div className="px-3.5 py-2.5 bg-[#0A101A] border-b border-slate-800 flex items-center justify-between gap-2">
+      <div className="px-3.5 py-2.5 bg-[#141E2B] border-b border-[#405B72] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 text-[10px] font-semibold uppercase tracking-wider shrink-0">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#405B72] border border-[#71899B] text-[#E8E9E2] text-[10px] font-semibold uppercase tracking-wider shrink-0">
             <Sparkles className="w-3 h-3" />
             Demo {stage.number}/{totalStages}
           </span>
-          <h2 className="text-xs font-semibold text-slate-100 truncate">{stage.title}</h2>
+          <h2 className="text-xs font-semibold text-[#E8E9E2] truncate">{stage.title}</h2>
         </div>
 
         <button
@@ -91,7 +91,7 @@ export const GuidedDemoOverlay: React.FC = () => {
           onClick={exitGuidedDemo}
           aria-label="Exit Guided Demonstration"
           title="Exit Guided Demo (Esc)"
-          className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700/80 transition-colors shrink-0"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium text-[#B2C1C5] hover:text-[#E8E9E2] hover:bg-[#405B72] border border-[#71899B]/60 transition-colors shrink-0"
         >
           <X className="w-3.5 h-3.5" />
           <span>Exit</span>
@@ -100,7 +100,7 @@ export const GuidedDemoOverlay: React.FC = () => {
 
       {/* Stage indicator pills */}
       <div
-        className="px-3.5 py-2 bg-[#090D16] border-b border-slate-800/80 flex items-center gap-1.5 overflow-x-auto"
+        className="px-3.5 py-2 bg-[#141E2B]/80 border-b border-[#405B72] flex items-center gap-1.5 overflow-x-auto"
         role="tablist"
         aria-label="Demonstration stages"
       >
@@ -118,10 +118,10 @@ export const GuidedDemoOverlay: React.FC = () => {
               onClick={() => setGuidedDemoStage(item.index)}
               className={`h-6 min-w-7 px-2 rounded text-[11px] font-mono font-semibold transition-colors shrink-0 ${
                 active
-                  ? 'bg-cyan-500 text-slate-950 shadow-sm'
+                  ? 'bg-[#71899B] text-[#141E2B]'
                   : item.index < guidedDemoStage
-                  ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25'
-                  : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                  ? 'bg-[#405B72] text-[#E8E9E2] border border-[#71899B] hover:bg-[#71899B] hover:text-[#141E2B]'
+                  : 'bg-[#26394D] text-[#B2C1C5] border border-[#405B72] hover:text-[#E8E9E2] hover:border-[#71899B]'
               }`}
             >
               {item.number}
@@ -133,13 +133,13 @@ export const GuidedDemoOverlay: React.FC = () => {
       {/* Body */}
       <div className="p-3.5 overflow-y-auto space-y-2.5 text-xs">
         <div>
-          <div className="text-[11px] font-semibold text-cyan-300">{stage.subtitle}</div>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-300">{stage.explanation}</p>
+          <div className="text-[11px] font-semibold text-[#E8E9E2]">{stage.subtitle}</div>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-[#B2C1C5]">{stage.explanation}</p>
         </div>
 
         {/* Stage-specific live computed telemetry */}
         {stage.number === 1 && (
-          <div className="grid grid-cols-2 gap-1.5 bg-[#080C14] border border-slate-800 rounded p-2.5 font-mono text-[11px]">
+          <div className="grid grid-cols-2 gap-1.5 bg-[#141E2B] border border-[#405B72] rounded p-2.5 font-mono text-[11px]">
             <div>
               <span className="text-slate-500 block text-[10px]">Kinematics</span>
               <span className="text-slate-200">6-DOF Serial 6R</span>
@@ -160,7 +160,7 @@ export const GuidedDemoOverlay: React.FC = () => {
         )}
 
         {stage.number === 2 && (
-          <div className="bg-[#080C14] border border-slate-800 rounded p-2.5 space-y-1.5">
+          <div className="bg-[#141E2B] border border-slate-800 rounded p-2.5 space-y-1.5">
             <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
               Active PUMA 560 Joint Angles (deg)
             </div>
@@ -168,10 +168,10 @@ export const GuidedDemoOverlay: React.FC = () => {
               {bundle.stage2Q.map((rad, i) => (
                 <div
                   key={i}
-                  className="bg-slate-900/90 border border-slate-800 rounded px-2 py-1 flex items-center justify-between"
+                  className="bg-[#26394D]/90 border border-slate-800 rounded px-2 py-1 flex items-center justify-between"
                 >
                   <span className="text-slate-400">q{i + 1}</span>
-                  <span className="text-cyan-300 font-semibold">
+                  <span className="text-[#E8E9E2] font-semibold">
                     {(rad * RAD2DEG).toFixed(1)}°
                   </span>
                 </div>
@@ -181,16 +181,16 @@ export const GuidedDemoOverlay: React.FC = () => {
         )}
 
         {stage.number === 3 && (
-          <div className="bg-[#080C14] border border-slate-800 rounded p-2.5 space-y-2 font-mono text-[11px]">
+          <div className="bg-[#141E2B] border border-slate-800 rounded p-2.5 space-y-2 font-mono text-[11px]">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <span className="text-slate-500 block text-[10px] font-sans">Position (World 0)</span>
-                <span className="text-cyan-300">
+                <span className="text-slate-400 block text-[10px] font-sans">Position (World 0)</span>
+                <span className="text-[#E8E9E2] font-semibold">
                   [{bundle.fkStage3.position.map((v) => v.toFixed(4)).join(', ')}] m
                 </span>
               </div>
               <div>
-                <span className="text-slate-500 block text-[10px] font-sans">RPY Orientation</span>
+                <span className="text-slate-400 block text-[10px] font-sans">RPY Orientation</span>
                 <span className="text-slate-200">
                   {(bundle.fkStage3.rpy.roll * RAD2DEG).toFixed(1)}°,{' '}
                   {(bundle.fkStage3.rpy.pitch * RAD2DEG).toFixed(1)}°,{' '}
@@ -210,7 +210,7 @@ export const GuidedDemoOverlay: React.FC = () => {
         )}
 
         {stage.number === 4 && (
-          <div className="bg-[#080C14] border border-slate-800 rounded p-2.5 space-y-2">
+          <div className="bg-[#141E2B] border border-slate-800 rounded p-2.5 space-y-2">
             <div className="flex items-center justify-between text-[10.5px]">
               <span className="text-slate-400 font-mono">
                 Target: [{bundle.ikTargetPos.map((v) => v.toFixed(3)).join(', ')}] m
@@ -230,8 +230,8 @@ export const GuidedDemoOverlay: React.FC = () => {
                     onClick={() => selectIKSolution(origIdx)}
                     className={`w-full text-left px-2 py-1 rounded border text-[10.5px] font-mono flex items-center justify-between transition-colors ${
                       selected
-                        ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-200'
-                        : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700'
+                        ? 'bg-[#71899B]/30 border-[#71899B] text-[#E8E9E2]'
+                        : 'bg-[#26394D]/80 border-slate-800 text-slate-300 hover:border-slate-700'
                     }`}
                   >
                     <span className="truncate font-sans font-medium">{sol.branchLabel}</span>
@@ -247,22 +247,22 @@ export const GuidedDemoOverlay: React.FC = () => {
         )}
 
         {stage.number === 5 && (
-          <div className="bg-[#080C14] border border-slate-800 rounded p-2.5 space-y-1.5 font-mono text-[11px]">
+          <div className="bg-[#141E2B] border border-slate-800 rounded p-2.5 space-y-1.5 font-mono text-[11px]">
             <div className="grid grid-cols-3 gap-1.5">
-              <div className="bg-slate-900/90 border border-slate-800 rounded px-2 py-1">
-                <span className="text-slate-500 block text-[10px] font-sans">Rank</span>
-                <span className="text-cyan-300 font-semibold">
+              <div className="bg-[#26394D]/90 border border-slate-800 rounded px-2 py-1">
+                <span className="text-slate-400 block text-[10px] font-sans">Rank</span>
+                <span className="text-[#E8E9E2] font-semibold">
                   {bundle.jacobianAnalysis.rank}/{bundle.jacobianAnalysis.maxRank}
                 </span>
               </div>
-              <div className="bg-slate-900/90 border border-slate-800 rounded px-2 py-1">
-                <span className="text-slate-500 block text-[10px] font-sans">Manip. w</span>
+              <div className="bg-[#26394D]/90 border border-slate-800 rounded px-2 py-1">
+                <span className="text-slate-400 block text-[10px] font-sans">Manip. w</span>
                 <span className="text-slate-200">
                   {bundle.jacobianAnalysis.manipulability.toFixed(4)}
                 </span>
               </div>
-              <div className="bg-slate-900/90 border border-slate-800 rounded px-2 py-1">
-                <span className="text-slate-500 block text-[10px] font-sans">Cond. κ(J)</span>
+              <div className="bg-[#26394D]/90 border border-slate-800 rounded px-2 py-1">
+                <span className="text-slate-400 block text-[10px] font-sans">Cond. κ(J)</span>
                 <span className="text-amber-300">
                   {bundle.jacobianAnalysis.conditionNumber.toFixed(2)}
                 </span>
@@ -276,7 +276,7 @@ export const GuidedDemoOverlay: React.FC = () => {
         )}
 
         {stage.number === 6 && (
-          <div className="bg-[#080C14] border border-slate-800 rounded p-2.5 flex items-center justify-between gap-2">
+          <div className="bg-[#141E2B] border border-slate-800 rounded p-2.5 flex items-center justify-between gap-2">
             <div className="text-[11px] space-y-0.5 font-mono">
               <div className="text-slate-200">
                 Quintic · {bundle.trajectory.duration.toFixed(2)} s · {bundle.trajectory.samples.length} pts
@@ -288,7 +288,7 @@ export const GuidedDemoOverlay: React.FC = () => {
             <button
               type="button"
               onClick={() => setTrajPlaying(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 text-[11px] font-medium shrink-0"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#71899B] hover:bg-[#B2C1C5] border border-[#71899B] text-[#141E2B] text-[11px] font-semibold shrink-0 transition-colors"
             >
               <Play className="w-3 h-3" />
               Replay
@@ -297,18 +297,18 @@ export const GuidedDemoOverlay: React.FC = () => {
         )}
 
         {stage.number === 7 && (
-          <div className="bg-[#080C14] border border-slate-800 rounded p-2.5 space-y-2">
+          <div className="bg-[#141E2B] border border-slate-800 rounded p-2.5 space-y-2">
             <div className="grid grid-cols-3 gap-1.5 font-mono text-[11px]">
-              <div className="bg-slate-900/90 border border-slate-800 rounded px-2 py-1">
-                <span className="text-slate-500 block text-[10px] font-sans">Max RMS Err</span>
-                <span className="text-cyan-300 font-semibold">{maxRmsDeg.toFixed(2)}°</span>
+              <div className="bg-[#26394D]/90 border border-slate-800 rounded px-2 py-1">
+                <span className="text-slate-400 block text-[10px] font-sans">Max RMS Err</span>
+                <span className="text-[#E8E9E2] font-semibold">{maxRmsDeg.toFixed(2)}°</span>
               </div>
-              <div className="bg-slate-900/90 border border-slate-800 rounded px-2 py-1">
-                <span className="text-slate-500 block text-[10px] font-sans">Peak Torque</span>
+              <div className="bg-[#26394D]/90 border border-slate-800 rounded px-2 py-1">
+                <span className="text-slate-400 block text-[10px] font-sans">Peak Torque</span>
                 <span className="text-slate-200">{maxPeakEffort.toFixed(1)} N·m</span>
               </div>
-              <div className="bg-slate-900/90 border border-slate-800 rounded px-2 py-1">
-                <span className="text-slate-500 block text-[10px] font-sans">Saturation</span>
+              <div className="bg-[#26394D]/90 border border-slate-800 rounded px-2 py-1">
+                <span className="text-slate-400 block text-[10px] font-sans">Saturation</span>
                 <span className="text-emerald-300">{maxSatPct.toFixed(1)}%</span>
               </div>
             </div>
@@ -319,7 +319,7 @@ export const GuidedDemoOverlay: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCtrlPlaying(true)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-200 text-[11px] font-medium shrink-0"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#71899B] hover:bg-[#B2C1C5] border border-[#71899B] text-[#141E2B] text-[11px] font-semibold shrink-0 transition-colors"
               >
                 <Play className="w-3 h-3" />
                 Replay
@@ -329,10 +329,10 @@ export const GuidedDemoOverlay: React.FC = () => {
         )}
 
         {stage.number === 8 && (
-          <div className="bg-[#080C14] border border-slate-800 rounded p-2.5 space-y-1.5 font-mono text-[10.5px]">
+          <div className="bg-[#141E2B] border border-slate-800 rounded p-2.5 space-y-1.5 font-mono text-[10.5px]">
             <div className="flex justify-between text-slate-300">
               <span>FK End-Effector (Stage 3):</span>
-              <span className="text-cyan-300">
+              <span className="text-[#E8E9E2] font-semibold">
                 [{bundle.fkStage3.position.map((v) => v.toFixed(3)).join(', ')}] m
               </span>
             </div>
@@ -348,34 +348,34 @@ export const GuidedDemoOverlay: React.FC = () => {
             </div>
             <div className="flex justify-between text-slate-300">
               <span>Closed-Loop Max RMS Error:</span>
-              <span className="text-cyan-300">{maxRmsDeg.toFixed(2)}° (dt = {(bundle.controlSim.dt * 1000).toFixed(0)} ms RK4)</span>
+              <span className="text-[#E8E9E2] font-semibold">{maxRmsDeg.toFixed(2)}° (dt = {(bundle.controlSim.dt * 1000).toFixed(0)} ms RK4)</span>
             </div>
           </div>
         )}
 
         {/* Key engineering takeaway */}
-        <div className="bg-cyan-500/8 border border-cyan-500/25 rounded px-2.5 py-1.5 flex items-start gap-2">
-          <Compass className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
-          <p className="text-[11px] text-cyan-100/90 leading-snug">
-            <span className="font-semibold text-cyan-300">Takeaway: </span>
+        <div className="bg-[#405B72]/55 border border-[#71899B]/60 rounded px-2.5 py-1.5 flex items-start gap-2">
+          <Compass className="w-3.5 h-3.5 text-[#E8E9E2] shrink-0 mt-0.5" />
+          <p className="text-[11px] text-[#E8E9E2] leading-snug">
+            <span className="font-semibold text-[#E8E9E2]">Takeaway: </span>
             {stage.keyTakeaway}
           </p>
         </div>
       </div>
 
       {/* Footer navigation */}
-      <div className="px-3.5 py-2.5 bg-[#0A101A] border-t border-slate-800 flex items-center justify-between gap-2">
+      <div className="px-3.5 py-2.5 bg-[#141E2B] border-t border-[#405B72] flex items-center justify-between gap-2">
         <button
           type="button"
           disabled={isFirst}
           onClick={() => setGuidedDemoStage(Math.max(0, guidedDemoStage - 1))}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-slate-700 bg-slate-900 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#71899B]/60 bg-[#405B72] text-xs font-medium text-[#E8E9E2] hover:bg-[#71899B] hover:text-[#141E2B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
           Previous
         </button>
 
-        <span className="text-[10.5px] font-mono text-slate-400 hidden sm:inline">
+        <span className="text-[10.5px] font-mono text-[#B2C1C5] hidden sm:inline">
           ← / → navigate · Esc exit
         </span>
 
@@ -383,15 +383,15 @@ export const GuidedDemoOverlay: React.FC = () => {
           <button
             type="button"
             onClick={exitGuidedDemo}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-emerald-500 hover:bg-emerald-400 text-[#141E2B] text-xs font-semibold transition-colors"
           >
-            Finish & Restore
+            Finish &amp; Restore
           </button>
         ) : (
           <button
             type="button"
             onClick={() => setGuidedDemoStage(Math.min(totalStages - 1, guidedDemoStage + 1))}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-[#71899B] hover:bg-[#B2C1C5] text-[#141E2B] text-xs font-semibold transition-colors"
           >
             Next
             <ChevronRight className="w-3.5 h-3.5" />

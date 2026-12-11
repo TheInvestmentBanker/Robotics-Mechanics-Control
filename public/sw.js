@@ -1,5 +1,16 @@
-const CACHE_NAME = 'robotics-lab-shell-v1';
-const APP_SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_NAME = 'robotics-lab-shell-v2';
+const APP_SHELL_URLS = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/favicon.ico',
+  '/favicon-32x32.png',
+  '/favicon-16x16.png',
+  '/apple-touch-icon.png',
+  '/icon-192x192.png',
+  '/icon-512x512.png',
+  '/images/robotics-manipulator-logo.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

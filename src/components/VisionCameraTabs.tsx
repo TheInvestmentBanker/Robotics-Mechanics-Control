@@ -66,10 +66,10 @@ export function CameraLabPanel() {
       />
 
       {/* Camera Mount Presets & Viewport Frustum Toggle */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="flex items-center justify-between">
           <span className="font-semibold text-slate-200 flex items-center gap-1">
-            <Camera className="w-3.5 h-3.5 text-cyan-400" />
+            <Camera className="w-3.5 h-3.5 text-[#B2C1C5]" />
             Camera Mount
           </span>
           <div className="flex gap-2">
@@ -78,7 +78,7 @@ export function CameraLabPanel() {
                 type="checkbox"
                 checked={showCameraFrustum}
                 onChange={(e) => setCameraConfig({ showCameraFrustum: e.target.checked })}
-                className="accent-cyan-400"
+                className="accent-[#71899B]"
               />
               Frustum
             </label>
@@ -109,8 +109,8 @@ export function CameraLabPanel() {
               onClick={() => setCameraConfig({ mountMode: mode })}
               className={`py-1 px-1 rounded border text-[9.5px] cursor-pointer ${
                 cameraMountMode === mode
-                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
-                  : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                  ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                  : 'bg-[#26394D] text-slate-400 border-slate-800'
               }`}
             >
               {lbl}
@@ -124,13 +124,13 @@ export function CameraLabPanel() {
             ref={canvasRef}
             width={cameraIntrinsics.width}
             height={cameraIntrinsics.height}
-            className="w-40 h-[120px] rounded border border-slate-700 bg-[#05080F] shrink-0"
+            className="w-40 h-[120px] rounded border border-slate-700 bg-[#141E2B] shrink-0"
           />
           <div className="flex-1 space-y-1.5">
             <button
               type="button"
               onClick={() => requestLiveCameraCapture()}
-              className="w-full flex items-center justify-center gap-1 py-1 px-2 text-[10px] font-semibold bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded cursor-pointer"
+              className="w-full flex items-center justify-center gap-1 py-1 px-2 text-[10px] font-semibold bg-[#71899B] hover:bg-[#B2C1C5] text-slate-950 rounded cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" />
               <span>Capture Scene Frame</span>
@@ -145,12 +145,12 @@ export function CameraLabPanel() {
       </div>
 
       {/* Intrinsics & Calibration Reprojection Sandbox */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <span className="font-semibold text-slate-200 block">Intrinsics &amp; Calibration Fit</span>
         <label className="block">
           <div className="flex justify-between">
             <span className="text-slate-400">Vertical FOV (°)</span>
-            <span className="font-mono text-cyan-300">{fmt(approxFovDeg, 0)}°</span>
+            <span className="font-mono text-[#E8E9E2]">{fmt(approxFovDeg, 0)}°</span>
           </div>
           <input
             type="range"
@@ -170,7 +170,7 @@ export function CameraLabPanel() {
               step={5}
               value={Number(cameraIntrinsics.fx.toFixed(1))}
               onChange={(e) => setCameraConfig({ fx: Number(e.target.value) })}
-              className="w-full px-1.5 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1.5 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
           <label>
@@ -180,7 +180,7 @@ export function CameraLabPanel() {
               step={2}
               value={Number(cameraIntrinsics.cx.toFixed(1))}
               onChange={(e) => setCameraConfig({ cx: Number(e.target.value) })}
-              className="w-full px-1.5 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+              className="w-full px-1.5 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
             />
           </label>
         </div>
@@ -192,7 +192,7 @@ export function CameraLabPanel() {
           Evaluate Calibration Reprojection Error
         </button>
         {cameraCalibrationSummary && (
-          <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800 font-mono text-[9.5px] flex justify-between">
+          <div className="p-1.5 rounded bg-[#26394D] border border-slate-800 font-mono text-[9.5px] flex justify-between">
             <span className="text-slate-400">RMS Error ({cameraCalibrationSummary.validSamples}/{cameraCalibrationSummary.totalSamples} pts):</span>
             <span className="text-emerald-300">{fmt(cameraCalibrationSummary.rmsReprojectionErrorPx, 2)} px</span>
           </div>
@@ -249,16 +249,16 @@ export function VisionPosePanel() {
       />
 
       {/* Side-by-Side Image Canvases */}
-      <div className="p-2 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[9.5px]">
+      <div className="p-2 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[9.5px]">
         <div className="flex items-center justify-between">
           <span className="font-semibold text-slate-200 flex items-center gap-1">
-            <Eye className="w-3.5 h-3.5 text-cyan-400" />
+            <Eye className="w-3.5 h-3.5 text-[#B2C1C5]" />
             Original / Filtered / HSV Mask
           </span>
           <button
             type="button"
             onClick={() => requestLiveCameraCapture()}
-            className="px-2 py-0.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold rounded cursor-pointer"
+            className="px-2 py-0.5 bg-[#71899B] hover:bg-[#B2C1C5] text-slate-950 font-semibold rounded cursor-pointer"
           >
             Process Frame
           </button>
@@ -267,15 +267,15 @@ export function VisionPosePanel() {
         <div className="grid grid-cols-3 gap-1">
           <div>
             <span className="text-[8.5px] text-slate-400 block mb-0.5">Original</span>
-            <canvas ref={origCanvasRef} className="w-full h-[68px] rounded border border-slate-800 bg-[#05080F]" />
+            <canvas ref={origCanvasRef} className="w-full h-[68px] rounded border border-slate-800 bg-[#141E2B]" />
           </div>
           <div>
             <span className="text-[8.5px] text-slate-400 block mb-0.5 capitalize">{visionFilterOp}</span>
-            <canvas ref={procCanvasRef} className="w-full h-[68px] rounded border border-slate-800 bg-[#05080F]" />
+            <canvas ref={procCanvasRef} className="w-full h-[68px] rounded border border-slate-800 bg-[#141E2B]" />
           </div>
           <div>
             <span className="text-[8.5px] text-slate-400 block mb-0.5">HSV Mask</span>
-            <canvas ref={maskCanvasRef} className="w-full h-[68px] rounded border border-slate-800 bg-[#05080F]" />
+            <canvas ref={maskCanvasRef} className="w-full h-[68px] rounded border border-slate-800 bg-[#141E2B]" />
           </div>
         </div>
 
@@ -286,7 +286,7 @@ export function VisionPosePanel() {
             <select
               value={visionFilterOp}
               onChange={(e) => setVisionParams({ filterOp: e.target.value as typeof visionFilterOp })}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-200"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-200"
             >
               <option value="sobel">Sobel Magnitude</option>
               <option value="canny">Canny-Style Edges</option>
@@ -306,7 +306,7 @@ export function VisionPosePanel() {
                 else if (v === 'cyan') setVisionParams({ hsvParams: { hueMinDeg: 170, hueMaxDeg: 210, satMin: 0.45, valMin: 0.35 } });
                 else if (v === 'amber') setVisionParams({ hsvParams: { hueMinDeg: 25, hueMaxDeg: 55, satMin: 0.5, valMin: 0.4 } });
               }}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-200"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-200"
             >
               <option value="red">Red Block (340°–20°)</option>
               <option value="cyan">Cyan Module (170°–210°)</option>
@@ -325,7 +325,7 @@ export function VisionPosePanel() {
                 max={360}
                 value={visionHsvParams.hueMinDeg}
                 onChange={(e) => setVisionParams({ hsvParams: { ...visionHsvParams, hueMinDeg: Number(e.target.value) } })}
-                className="w-1/2 px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+                className="w-1/2 px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
               />
               <input
                 type="number"
@@ -333,7 +333,7 @@ export function VisionPosePanel() {
                 max={360}
                 value={visionHsvParams.hueMaxDeg}
                 onChange={(e) => setVisionParams({ hsvParams: { ...visionHsvParams, hueMaxDeg: Number(e.target.value) } })}
-                className="w-1/2 px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded text-slate-100"
+                className="w-1/2 px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded text-slate-100"
               />
             </div>
           </label>
@@ -349,35 +349,35 @@ export function VisionPosePanel() {
                 setVisionParams({ depthNoiseStdM: Math.max(0, Number(e.target.value)) / 1000 });
                 processVisionFrame();
               }}
-              className="w-full px-1 py-0.5 bg-[#0D111A] border border-slate-700 rounded font-mono text-slate-100"
+              className="w-full px-1 py-0.5 bg-[#26394D] border border-slate-700 rounded font-mono text-slate-100"
             />
           </label>
         </div>
       </div>
 
       {/* Detected Components & 3D Localization */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5 text-[10px]">
         <div className="flex items-center justify-between font-semibold text-slate-200">
           <span className="flex items-center gap-1">
             <Crosshair className="w-3.5 h-3.5 text-amber-400" />
             Detections &amp; 3D Pose ({visionDetectedComponents.length})
           </span>
           {visionTrackEntry && (
-            <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#0D111A] border border-slate-700 text-cyan-300">
+            <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#26394D] border border-slate-700 text-[#E8E9E2]">
               {visionTrackEntry.trackId} ({visionTrackEntry.status})
             </span>
           )}
         </div>
 
         {visionLocalization && visionLocalization.valid ? (
-          <div className="space-y-1 font-mono text-[9.5px] p-2 rounded bg-[#0D111A] border border-slate-800">
+          <div className="space-y-1 font-mono text-[9.5px] p-2 rounded bg-[#26394D] border border-slate-800">
             <div className="flex justify-between">
               <span className="text-slate-400">Shape / Area:</span>
               <span className="text-emerald-300">{visionLocalization.shapeClass} ({visionLocalization.areaPx} px)</span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Centroid (u, v):</span>
-              <span className="text-cyan-300">
+              <span className="text-[#E8E9E2]">
                 ({fmt(visionLocalization.noisyPixelCentroid[0], 1)}, {fmt(visionLocalization.noisyPixelCentroid[1], 1)}) px
               </span>
             </div>
@@ -435,10 +435,10 @@ export function VisualServoPanel() {
         ]}
       />
 
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
         <div className="flex items-center justify-between">
           <span className="font-semibold text-slate-200 flex items-center gap-1">
-            <Sliders className="w-3.5 h-3.5 text-cyan-400" />
+            <Sliders className="w-3.5 h-3.5 text-[#B2C1C5]" />
             PUMA 560 Visual Servo Controller
           </span>
           <div className="flex gap-1">
@@ -449,8 +449,8 @@ export function VisualServoPanel() {
                 onClick={() => setServoConfig({ mode: m })}
                 className={`px-2 py-0.5 rounded border text-[9.5px] cursor-pointer ${
                   servoMode === m
-                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
-                    : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                    ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                    : 'bg-[#26394D] text-slate-400 border-slate-800'
                 }`}
               >
                 {m}
@@ -478,26 +478,26 @@ export function VisualServoPanel() {
         <button
           type="button"
           onClick={() => runVisualServoAction()}
-          className="w-full py-1.5 px-3 rounded bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs cursor-pointer"
+          className="w-full py-1.5 px-3 rounded bg-[#71899B] hover:bg-[#B2C1C5] text-slate-950 font-semibold text-xs cursor-pointer"
         >
           Run {servoMode} Convergence Loop
         </button>
       </div>
 
       {servoResult && (
-        <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2 text-[10px]">
+        <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2 text-[10px]">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1 font-semibold text-emerald-300">
               <CheckCircle2 className="w-3.5 h-3.5" />
               {servoResult.status.toUpperCase()} ({servoResult.samples.length} steps)
             </span>
-            <span className="font-mono text-cyan-300">{fmt(servoResult.finalFeatureErrorPx, 2)} px</span>
+            <span className="font-mono text-[#E8E9E2]">{fmt(servoResult.finalFeatureErrorPx, 2)} px</span>
           </div>
 
           {/* Image Feature Plane Preview + Error Curve */}
           <div className="grid grid-cols-2 gap-2">
             {activeSample && (
-              <svg viewBox="0 0 160 120" className="w-full h-24 rounded bg-[#05080F] border border-slate-800">
+              <svg viewBox="0 0 160 120" className="w-full h-24 rounded bg-[#141E2B] border border-slate-800">
                 {activeSample.desiredPixels.map((pt, i) => (
                   <circle key={`d-${i}`} cx={pt[0]} cy={pt[1]} r={3} fill="none" stroke="#10B981" strokeWidth={1.2} />
                 ))}
@@ -506,7 +506,7 @@ export function VisualServoPanel() {
                 ))}
               </svg>
             )}
-            <svg viewBox="0 0 140 90" className="w-full h-24 rounded bg-[#05080F] border border-slate-800">
+            <svg viewBox="0 0 140 90" className="w-full h-24 rounded bg-[#141E2B] border border-slate-800">
               <polyline
                 fill="none"
                 stroke="#22D3EE"

@@ -90,7 +90,7 @@ function MiniSVGChart({
   const mapY = (v: number) => padT + plotH - ((v - minY) / (maxY - minY)) * plotH;
 
   return (
-    <div className="p-2 rounded bg-[#080B11] border border-slate-800/85 space-y-1">
+    <div className="p-2 rounded bg-[#141E2B] border border-slate-800/85 space-y-1">
       <div className="flex items-center justify-between text-[10px]">
         <span className="font-medium text-slate-300">
           {title} ({unit})
@@ -113,7 +113,7 @@ function MiniSVGChart({
             x2={width - padR}
             y1={mapY(0)}
             y2={mapY(0)}
-            stroke="#334155"
+            stroke="#71899B"
             strokeDasharray="2 2"
             strokeWidth={0.8}
           />
@@ -124,16 +124,16 @@ function MiniSVGChart({
           width={plotW}
           height={plotH}
           fill="none"
-          stroke="#1E293B"
+          stroke="#405B72"
           strokeWidth={1}
         />
-        <text x={padL - 3} y={padT + 6} textAnchor="end" fontSize="8" fill="#64748B" fontFamily="monospace">
+        <text x={padL - 3} y={padT + 6} textAnchor="end" fontSize="8" fill="#B2C1C5" fontFamily="monospace">
           {fmt(maxY, 2)}
         </text>
-        <text x={padL - 3} y={padT + plotH} textAnchor="end" fontSize="8" fill="#64748B" fontFamily="monospace">
+        <text x={padL - 3} y={padT + plotH} textAnchor="end" fontSize="8" fill="#B2C1C5" fontFamily="monospace">
           {fmt(minY, 2)}
         </text>
-        <text x={width - padR} y={height - 2} textAnchor="end" fontSize="8" fill="#64748B" fontFamily="monospace">
+        <text x={width - padR} y={height - 2} textAnchor="end" fontSize="8" fill="#B2C1C5" fontFamily="monospace">
           {maxT.toFixed(1)}s
         </text>
 
@@ -324,7 +324,7 @@ export function DynamicsLabPanel() {
   return (
     <div className="space-y-3">
       {/* Header & Equation */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold text-slate-200">
             RNEA Inverse Dynamics · {preset.shortName}
@@ -332,7 +332,7 @@ export function DynamicsLabPanel() {
           <button
             type="button"
             onClick={resetInertialDefaults}
-            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-slate-300 bg-[#141C2B] hover:bg-[#1C273C] border border-slate-700/80 rounded cursor-pointer"
+            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-slate-300 bg-[#405B72] hover:bg-[#71899B]/50 border border-slate-700/80 rounded cursor-pointer"
           >
             <RotateCcw className="w-2.5 h-2.5" />
             <span>Defaults</span>
@@ -351,15 +351,15 @@ export function DynamicsLabPanel() {
         <button
           type="button"
           onClick={() => setEquationOpen(!equationOpen)}
-          className="text-[10px] text-cyan-300 hover:text-cyan-200 underline cursor-pointer"
+          className="text-[10px] text-[#E8E9E2] hover:text-[#E8E9E2] underline cursor-pointer"
         >
           {equationOpen ? 'Hide Dynamic Equation Guide' : 'Explain Equation Terms & RNEA Scope'}
         </button>
 
         {equationOpen && (
-          <div className="p-2.5 rounded bg-[#0D111A] border border-slate-800 text-[10.5px] text-slate-300 space-y-1.5">
+          <div className="p-2.5 rounded bg-[#26394D] border border-slate-800 text-[10.5px] text-slate-300 space-y-1.5">
             <div>
-              • <span className="text-cyan-200"><MathTex math={String.raw`M(q)\ddot{q}`} /></span>: Inertial coupling torque from joint accelerations.
+              • <span className="text-[#E8E9E2]"><MathTex math={String.raw`M(q)\ddot{q}`} /></span>: Inertial coupling torque from joint accelerations.
             </div>
             <div>
               • <span className="text-slate-100"><MathTex math={String.raw`C(q,\dot{q})\dot{q}`} /></span>: Generalized velocity-dependent Coriolis &amp; centrifugal torque vector computed directly via RNEA (a unique torque vector, without factorizing a non-unique matrix <MathTex math={String.raw`C(q,\dot{q})`} />).
@@ -389,7 +389,7 @@ export function DynamicsLabPanel() {
               type="checkbox"
               checked={showTorqueIndicators}
               onChange={(e) => setShowTorqueIndicators(e.target.checked)}
-              className="accent-cyan-400"
+              className="accent-[#71899B]"
             />
           </label>
         </div>
@@ -397,7 +397,7 @@ export function DynamicsLabPanel() {
 
       {/* Validation Error Banner if invalid */}
       {!validation.valid && (
-        <div className="p-2.5 rounded-md bg-[#1D1014] border border-rose-500/45 text-[10px] text-rose-200 space-y-1">
+        <div className="p-2.5 rounded-md bg-rose-950/35 border border-rose-500/45 text-[10px] text-rose-200 space-y-1">
           <div className="flex items-center gap-1.5 font-semibold">
             <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
             <span>Invalid Inertial Parameters</span>
@@ -409,7 +409,7 @@ export function DynamicsLabPanel() {
       )}
 
       {/* Gravity & Friction Controls */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold text-slate-200">Gravity Vector g₀ (m/s²)</span>
           <div className="flex gap-1">
@@ -424,7 +424,7 @@ export function DynamicsLabPanel() {
                 key={lbl}
                 type="button"
                 onClick={() => setGravityVec(vec)}
-                className="px-1.5 py-0.5 text-[9px] font-mono text-slate-300 bg-[#131A27] hover:bg-[#1A2436] border border-slate-700/80 rounded cursor-pointer"
+                className="px-1.5 py-0.5 text-[9px] font-mono text-slate-300 bg-[#26394D] hover:bg-[#405B72] border border-slate-700/80 rounded cursor-pointer"
               >
                 {lbl}
               </button>
@@ -447,7 +447,7 @@ export function DynamicsLabPanel() {
                   next[idx] = v;
                   setGravityVec(next);
                 }}
-                className="w-full px-1.5 py-1 text-[10px] font-mono tabular-nums text-slate-100 bg-[#0D111A] border border-slate-700/80 focus:border-cyan-400 rounded focus:outline-none"
+                className="w-full px-1.5 py-1 text-[10px] font-mono tabular-nums text-slate-100 bg-[#26394D] border border-slate-700/80 focus:border-[#71899B] rounded focus:outline-none"
               />
             </label>
           ))}
@@ -458,13 +458,13 @@ export function DynamicsLabPanel() {
             type="checkbox"
             checked={dynamicsIncludeFriction}
             onChange={(e) => setDynamicsIncludeFriction(e.target.checked)}
-            className="accent-cyan-400"
+            className="accent-[#71899B]"
           />
         </label>
       </div>
 
       {/* Link Inertial & Dynamic State Table */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="text-[11px] font-semibold text-slate-200">
           Link Masses, Friction &amp; Motion State (q̇, q̈)
         </div>
@@ -474,7 +474,7 @@ export function DynamicsLabPanel() {
             const link = linkInertialParams[i];
             if (!link) return null;
             return (
-              <div key={row.id} className="p-2 rounded bg-[#0D111A] border border-slate-800/90 space-y-1.5">
+              <div key={row.id} className="p-2 rounded bg-[#26394D] border border-slate-800/90 space-y-1.5">
                 <div className="flex items-center justify-between text-[10px]">
                   <span className="font-medium text-slate-200">
                     Link {i + 1} ({row.jointType})
@@ -496,7 +496,7 @@ export function DynamicsLabPanel() {
                         const v = Number(e.target.value);
                         if (Number.isFinite(v)) setLinkMass(i, v);
                       }}
-                      className="w-full px-1 py-0.5 text-[10px] font-mono tabular-nums text-slate-100 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-[10px] font-mono tabular-nums text-slate-100 bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                   <label className="block">
@@ -511,7 +511,7 @@ export function DynamicsLabPanel() {
                         const v = Number(e.target.value);
                         if (Number.isFinite(v)) setLinkFriction(i, 'viscous', v);
                       }}
-                      className="w-full px-1 py-0.5 text-[10px] font-mono tabular-nums text-slate-100 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-[10px] font-mono tabular-nums text-slate-100 bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                   <label className="block">
@@ -524,7 +524,7 @@ export function DynamicsLabPanel() {
                       aria-label={`Dynamics qDot ${i + 1}`}
                       value={Number((dynQDot[i] ?? 0).toFixed(2))}
                       onChange={(e) => setDynQDot(i, Number(e.target.value))}
-                      className="w-full px-1 py-0.5 text-[10px] font-mono tabular-nums text-cyan-200 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-[10px] font-mono tabular-nums text-[#E8E9E2] bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                   <label className="block">
@@ -537,7 +537,7 @@ export function DynamicsLabPanel() {
                       aria-label={`Dynamics qDDot ${i + 1}`}
                       value={Number((dynQDDot[i] ?? 0).toFixed(2))}
                       onChange={(e) => setDynQDDot(i, Number(e.target.value))}
-                      className="w-full px-1 py-0.5 text-[10px] font-mono tabular-nums text-amber-200 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-[10px] font-mono tabular-nums text-amber-200 bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                 </div>
@@ -550,7 +550,7 @@ export function DynamicsLabPanel() {
       {/* Torque / Force Decomposition & Energy */}
       {breakdown && decomp && (
         <>
-          <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+          <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-slate-200">
                 5-Term Effort Decomposition
@@ -576,12 +576,12 @@ export function DynamicsLabPanel() {
                   {dhRows.map((row, i) => (
                     <tr key={row.id}>
                       <td className="py-1 text-slate-300">J{i + 1}</td>
-                      <td className="py-1 text-right text-sky-300">{fmt(decomp.inertialVec[i], 2)}</td>
+                      <td className="py-1 text-right text-[#B2C1C5]">{fmt(decomp.inertialVec[i], 2)}</td>
                       <td className="py-1 text-right text-slate-300">{fmt(decomp.velocityVec[i], 2)}</td>
                       <td className="py-1 text-right text-amber-200">{fmt(decomp.gravityVec[i], 2)}</td>
                       <td className="py-1 text-right text-slate-400">{fmt(decomp.viscousFrictionVec[i], 2)}</td>
                       <td className="py-1 text-right text-slate-400">{fmt(decomp.coulombFrictionVec[i], 2)}</td>
-                      <td className="py-1 text-right text-cyan-300 font-semibold">
+                      <td className="py-1 text-right text-[#E8E9E2] font-semibold">
                         {fmt(decomp.totalEffort[i], 2)}
                       </td>
                     </tr>
@@ -591,15 +591,15 @@ export function DynamicsLabPanel() {
             </div>
 
             <div className="pt-1.5 border-t border-slate-800/70 grid grid-cols-3 gap-1.5 font-mono tabular-nums text-[10px]">
-              <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+              <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
                 <span className="text-slate-400 block">Kinetic K</span>
-                <span className="text-cyan-300">{fmt(breakdown.kineticEnergy, 3)} J</span>
+                <span className="text-[#E8E9E2]">{fmt(breakdown.kineticEnergy, 3)} J</span>
               </div>
-              <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+              <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
                 <span className="text-slate-400 block">Potential U</span>
                 <span className="text-amber-200">{fmt(breakdown.potentialEnergy, 3)} J</span>
               </div>
-              <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+              <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
                 <span className="text-slate-400 block">Total E</span>
                 <span className="text-slate-100">{fmt(breakdown.totalEnergy, 3)} J</span>
               </div>
@@ -607,11 +607,11 @@ export function DynamicsLabPanel() {
 
             {energyReport && (
               <div className="grid grid-cols-2 gap-1.5 font-mono tabular-nums text-[9.5px] text-slate-300">
-                <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+                <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
                   <span className="text-slate-400 block">Actuator Power Στq̇</span>
-                  <span className="text-cyan-300">{fmt(energyReport.totalActuatorPower, 3)} W</span>
+                  <span className="text-[#E8E9E2]">{fmt(energyReport.totalActuatorPower, 3)} W</span>
                 </div>
-                <div className="p-1.5 rounded bg-[#0D111A] border border-slate-800">
+                <div className="p-1.5 rounded bg-[#26394D] border border-slate-800">
                   <span className="text-slate-400 block">Friction Heat Power</span>
                   <span className="text-amber-200">{fmt(energyReport.frictionDissipationPower, 3)} W</span>
                 </div>
@@ -625,7 +625,7 @@ export function DynamicsLabPanel() {
           </div>
 
           {/* Comparative Dynamics Experiments */}
-          <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+          <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
             <div className="text-[11px] font-semibold text-slate-200">
               Comparative Dynamics Experiments
             </div>
@@ -643,14 +643,14 @@ export function DynamicsLabPanel() {
                   key={id}
                   type="button"
                   onClick={() => runDynExperiment(id)}
-                  className="px-2 py-0.5 text-[9.5px] font-medium text-amber-200 bg-[#261D0D] hover:bg-[#332712] border border-amber-500/40 rounded cursor-pointer"
+                  className="px-2 py-0.5 text-[9.5px] font-medium text-amber-200 bg-[#405B72] hover:bg-[#71899B]/50 border border-amber-500/40 rounded cursor-pointer"
                 >
                   {lbl}
                 </button>
               ))}
             </div>
             {dynCompResult && (
-              <div className="p-2 rounded bg-[#0D111A] border border-slate-800 font-mono text-[9.5px] space-y-1">
+              <div className="p-2 rounded bg-[#26394D] border border-slate-800 font-mono text-[9.5px] space-y-1">
                 <div className="text-slate-300 font-sans font-medium">
                   {dynCompResult.baselineLabel} vs {dynCompResult.variantLabel}
                 </div>
@@ -659,7 +659,7 @@ export function DynamicsLabPanel() {
                     <span>J{i + 1}:</span>
                     <span>
                       {fmt(dynCompResult.baseline.totalEffort[i], 2)} →{' '}
-                      <span className="text-cyan-300">{fmt(dynCompResult.variant.totalEffort[i], 2)}</span>{' '}
+                      <span className="text-[#E8E9E2]">{fmt(dynCompResult.variant.totalEffort[i], 2)}</span>{' '}
                       (Δ {fmt(dynCompResult.effortDelta[i], 2)})
                     </span>
                   </div>
@@ -669,7 +669,7 @@ export function DynamicsLabPanel() {
           </div>
 
           {/* Mass Matrix M(q) */}
-          <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+          <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
             <div className="flex items-center justify-between text-[10px]">
               <span className="font-semibold text-slate-200 text-[11px]">
                 Inertia Matrix M(q) ({dhRows.length}×{dhRows.length})
@@ -691,7 +691,7 @@ export function DynamicsLabPanel() {
                         <td
                           key={c}
                           className={`py-0.5 px-1 text-right ${
-                            r === c ? 'text-cyan-200 font-semibold' : 'text-slate-400'
+                            r === c ? 'text-[#E8E9E2] font-semibold' : 'text-slate-400'
                           }`}
                         >
                           {fmt(val, 3)}
@@ -757,11 +757,11 @@ export function TrajectoryLabPanel() {
   return (
     <div className="space-y-3">
       {/* Method Selector */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="text-[11px] font-semibold text-slate-200">
           Joint-Space Trajectory Generator
         </div>
-        <div className="grid grid-cols-3 gap-1 p-1 bg-[#0D111A] border border-slate-800 rounded">
+        <div className="grid grid-cols-3 gap-1 p-1 bg-[#26394D] border border-slate-800 rounded">
           {(
             [
               ['cubic', 'Cubic'],
@@ -775,7 +775,7 @@ export function TrajectoryLabPanel() {
               onClick={() => setTrajMethod(id)}
               className={`py-1 text-[10px] font-medium rounded cursor-pointer ${
                 trajMethod === id
-                  ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/45'
+                  ? 'bg-[#71899B]/30 text-[#E8E9E2] border border-[#71899B]'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
@@ -794,7 +794,7 @@ export function TrajectoryLabPanel() {
             aria-label="Trajectory duration"
             value={trajDuration}
             onChange={(e) => setTrajDuration(Number(e.target.value))}
-            className="w-20 px-1.5 py-0.5 text-right font-mono text-[11px] text-slate-100 bg-[#0D111A] border border-slate-700 rounded"
+            className="w-20 px-1.5 py-0.5 text-right font-mono text-[11px] text-slate-100 bg-[#26394D] border border-slate-700 rounded"
           />
         </div>
 
@@ -805,7 +805,7 @@ export function TrajectoryLabPanel() {
             const scale = isRev ? RAD2DEG : 1;
             const unit = isRev ? '°' : 'm';
             return (
-              <div key={row.id} className="p-1.5 rounded bg-[#0D111A] border border-slate-800/90 space-y-1">
+              <div key={row.id} className="p-1.5 rounded bg-[#26394D] border border-slate-800/90 space-y-1">
                 <div className="flex items-center justify-between text-[10px]">
                   <span className="font-mono text-slate-200">
                     J{idx + 1} ({row.jointType})
@@ -826,7 +826,7 @@ export function TrajectoryLabPanel() {
                         const v = Number(e.target.value);
                         if (Number.isFinite(v)) setTrajStartQ(idx, v / scale);
                       }}
-                      className="w-full px-1 py-0.5 text-slate-100 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-slate-100 bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                   <label>
@@ -840,7 +840,7 @@ export function TrajectoryLabPanel() {
                         const v = Number(e.target.value);
                         if (Number.isFinite(v)) setTrajTargetQ(idx, v / scale);
                       }}
-                      className="w-full px-1 py-0.5 text-cyan-200 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-[#E8E9E2] bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                   <label>
@@ -852,7 +852,7 @@ export function TrajectoryLabPanel() {
                       aria-label={`Traj vMax ${idx + 1}`}
                       value={Number((trajVMax[idx] ?? 2).toFixed(2))}
                       onChange={(e) => setTrajVMax(idx, Number(e.target.value))}
-                      className="w-full px-1 py-0.5 text-slate-200 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-slate-200 bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                   <label>
@@ -864,7 +864,7 @@ export function TrajectoryLabPanel() {
                       aria-label={`Traj aMax ${idx + 1}`}
                       value={Number((trajAMax[idx] ?? 4).toFixed(2))}
                       onChange={(e) => setTrajAMax(idx, Number(e.target.value))}
-                      className="w-full px-1 py-0.5 text-slate-200 bg-[#080B11] border border-slate-700 rounded"
+                      className="w-full px-1 py-0.5 text-slate-200 bg-[#141E2B] border border-slate-700 rounded"
                     />
                   </label>
                 </div>
@@ -876,7 +876,7 @@ export function TrajectoryLabPanel() {
         <button
           type="button"
           onClick={() => generateTrajectory()}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-950 bg-[#71899B] hover:bg-[#B2C1C5] rounded-md transition-colors cursor-pointer"
         >
           <Activity className="w-3.5 h-3.5" />
           <span>Generate Synchronized Trajectory</span>
@@ -886,7 +886,7 @@ export function TrajectoryLabPanel() {
       {/* Playback & Graphs */}
       {trajResult && plotData && (
         <div className="space-y-2.5">
-          <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+          <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
             <div className="flex items-center justify-between text-[10px]">
               <span className="font-medium text-slate-200">
                 Playback · t = {trajTime.toFixed(2)} / {trajResult.duration.toFixed(2)} s
@@ -920,7 +920,7 @@ export function TrajectoryLabPanel() {
                 <button
                   type="button"
                   onClick={resetTrajectoryPlayback}
-                  className="flex items-center gap-1 px-2 py-1 text-[10px] text-slate-200 bg-[#141C2B] hover:bg-[#1C273C] border border-slate-700 rounded cursor-pointer"
+                  className="flex items-center gap-1 px-2 py-1 text-[10px] text-slate-200 bg-[#405B72] hover:bg-[#71899B]/50 border border-slate-700 rounded cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Reset</span>
@@ -934,8 +934,8 @@ export function TrajectoryLabPanel() {
                     onClick={() => setTrajSpeed(sp)}
                     className={`px-1.5 py-0.5 text-[9px] font-mono rounded border cursor-pointer ${
                       trajSpeed === sp
-                        ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
-                        : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                        ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                        : 'bg-[#26394D] text-slate-400 border-slate-800'
                     }`}
                   >
                     {sp}×
@@ -954,8 +954,8 @@ export function TrajectoryLabPanel() {
                 onClick={() => setSelectedJoint(idx)}
                 className={`px-2 py-0.5 text-[10px] font-mono rounded border cursor-pointer ${
                   safeJ === idx
-                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
-                    : 'bg-[#080B11] text-slate-400 border-slate-800'
+                    ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                    : 'bg-[#141E2B] text-slate-400 border-slate-800'
                 }`}
               >
                 J{idx + 1}
@@ -1047,10 +1047,10 @@ export function MotionControlLabPanel() {
   return (
     <div className="space-y-3">
       {/* Controller Architecture & Options */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
-            <Sliders className="w-3.5 h-3.5 text-cyan-400" />
+            <Sliders className="w-3.5 h-3.5 text-[#B2C1C5]" />
             <span className="text-[11px] font-semibold text-slate-200">
               Closed-Loop RNEA + PID Servo
             </span>
@@ -1058,7 +1058,7 @@ export function MotionControlLabPanel() {
           <button
             type="button"
             onClick={resetControlDefaults}
-            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-slate-300 bg-[#141C2B] hover:bg-[#1C273C] border border-slate-700/80 rounded cursor-pointer"
+            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] text-slate-300 bg-[#405B72] hover:bg-[#71899B]/50 border border-slate-700/80 rounded cursor-pointer"
           >
             <RotateCcw className="w-2.5 h-2.5" />
             <span>Defaults</span>
@@ -1080,7 +1080,7 @@ export function MotionControlLabPanel() {
               className={`px-1.5 py-1 text-[10px] font-medium rounded border cursor-pointer ${
                 ctrlArchitecture === arch
                   ? 'bg-amber-500/20 text-amber-200 border-amber-500/50'
-                  : 'bg-[#0D111A] text-slate-400 border-slate-800 hover:text-slate-200'
+                  : 'bg-[#26394D] text-slate-400 border-slate-800 hover:text-slate-200'
               }`}
             >
               {lbl}
@@ -1109,7 +1109,7 @@ export function MotionControlLabPanel() {
               checked={ctrlGravityComp}
               disabled={ctrlArchitecture === 'computed-torque'}
               onChange={(e) => setCtrlGravityComp(e.target.checked)}
-              className="accent-cyan-400"
+              className="accent-[#71899B]"
             />
           </label>
           <div className="space-y-0.5">
@@ -1152,7 +1152,7 @@ export function MotionControlLabPanel() {
               aria-label="Control simulation duration"
               value={ctrlDuration}
               onChange={(e) => setCtrlDuration(Number(e.target.value))}
-              className="w-20 px-1.5 py-0.5 text-right font-mono text-[11px] text-slate-100 bg-[#0D111A] border border-slate-700 rounded"
+              className="w-20 px-1.5 py-0.5 text-right font-mono text-[11px] text-slate-100 bg-[#26394D] border border-slate-700 rounded"
             />
           </div>
         </div>
@@ -1167,8 +1167,8 @@ export function MotionControlLabPanel() {
                 onClick={() => setSelectedJoint(idx)}
                 className={`px-2 py-0.5 text-[10px] font-mono rounded border cursor-pointer ${
                   safeJ === idx
-                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
-                    : 'bg-[#0D111A] text-slate-400 border-slate-800'
+                    ? 'bg-[#71899B]/30 text-[#E8E9E2] border-[#71899B]'
+                    : 'bg-[#26394D] text-slate-400 border-slate-800'
                 }`}
               >
                 J{idx + 1}({row.jointType})
@@ -1194,7 +1194,7 @@ export function MotionControlLabPanel() {
                   aria-label={`Joint ${safeJ + 1} ${field}`}
                   value={gainsJ[field]}
                   onChange={(e) => setCtrlGain(safeJ, field, Number(e.target.value))}
-                  className="w-full px-1 py-0.5 text-slate-100 bg-[#0D111A] border border-slate-700 rounded"
+                  className="w-full px-1 py-0.5 text-slate-100 bg-[#26394D] border border-slate-700 rounded"
                 />
               </label>
             ))}
@@ -1205,7 +1205,7 @@ export function MotionControlLabPanel() {
           <button
             type="button"
             onClick={() => runClosedLoopSimulation()}
-            className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-950 bg-[#71899B] hover:bg-[#B2C1C5] rounded-md transition-colors cursor-pointer"
           >
             <Play className="w-3.5 h-3.5" />
             <span>Run Active</span>
@@ -1213,7 +1213,7 @@ export function MotionControlLabPanel() {
           <button
             type="button"
             onClick={() => runControllerComparison()}
-            className="flex items-center justify-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 bg-[#261D0D] hover:bg-[#332712] border border-amber-500/45 rounded-md transition-colors cursor-pointer"
+            className="flex items-center justify-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 bg-[#405B72] hover:bg-[#71899B]/50 border border-amber-500/45 rounded-md transition-colors cursor-pointer"
           >
             <Activity className="w-3.5 h-3.5" />
             <span>Compare All 3</span>
@@ -1223,7 +1223,7 @@ export function MotionControlLabPanel() {
 
       {/* Side-by-Side Controller Comparison */}
       {ctrlComparisonReport && (
-        <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-2">
+        <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-2">
           <div className="text-[11px] font-semibold text-slate-200">
             Controller Architecture Comparison (Same Reference &amp; Initial State)
           </div>
@@ -1250,7 +1250,7 @@ export function MotionControlLabPanel() {
                           ? 'PID + G'
                           : 'Computed-τ'}
                       </td>
-                      <td className="py-1 text-right text-cyan-300">
+                      <td className="py-1 text-right text-[#E8E9E2]">
                         {Number.isFinite(run.overallRmsPosError) ? fmt(run.overallRmsPosError, 4) : 'Div'}
                       </td>
                       <td className="py-1 text-right text-amber-200">
@@ -1300,7 +1300,7 @@ export function MotionControlLabPanel() {
       )}
 
       {/* Operational-Space Inertia Analysis Λ(q) */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
         <div className="flex items-center justify-between text-[10.5px]">
           <span className="font-semibold text-slate-200">Operational-Space Inertia Λ(q)</span>
           <span
@@ -1330,7 +1330,7 @@ export function MotionControlLabPanel() {
                       <td
                         key={c}
                         className={`py-0.5 px-1 text-right ${
-                          r === c ? 'text-cyan-300 font-semibold' : 'text-slate-400'
+                          r === c ? 'text-[#E8E9E2] font-semibold' : 'text-slate-400'
                         }`}
                       >
                         {fmt(val, 3)}
@@ -1346,11 +1346,11 @@ export function MotionControlLabPanel() {
       </div>
 
       {/* Educational Guide Accordion */}
-      <div className="p-2.5 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+      <div className="p-2.5 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
         <button
           type="button"
           onClick={() => setEduOpen(!eduOpen)}
-          className="text-[10.5px] font-semibold text-cyan-300 hover:text-cyan-200 cursor-pointer"
+          className="text-[10.5px] font-semibold text-[#E8E9E2] hover:text-[#E8E9E2] cursor-pointer"
         >
           {eduOpen ? 'Hide Control Theory & Hardware Notes' : 'Show Control Theory & Hardware Notes'}
         </button>
@@ -1369,8 +1369,8 @@ export function MotionControlLabPanel() {
           <div
             className={`p-2 rounded-md border text-[10px] ${
               ctrlSimResult.status === 'completed'
-                ? 'bg-[#0B1E1A] border-emerald-500/40 text-emerald-200'
-                : 'bg-[#1D1014] border-rose-500/45 text-rose-200'
+                ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                : 'bg-rose-950/35 border-rose-500/45 text-rose-200'
             }`}
           >
             <div className="flex items-center gap-1.5 font-medium">
@@ -1391,7 +1391,7 @@ export function MotionControlLabPanel() {
           </div>
 
           {ctrlSimResult.samples.length > 0 && (
-            <div className="p-2 rounded-md bg-[#080B11] border border-slate-800/85 space-y-1.5">
+            <div className="p-2 rounded-md bg-[#141E2B] border border-slate-800/85 space-y-1.5">
               <div className="flex items-center justify-between text-[10px]">
                 <span className="text-slate-200">
                   3D Replay · t = {ctrlPlayTime.toFixed(2)} / {ctrlSimResult.duration.toFixed(2)} s
@@ -1419,10 +1419,10 @@ export function MotionControlLabPanel() {
           )}
 
           {metricJ && (
-            <div className="p-2 rounded-md bg-[#080B11] border border-slate-800/85 grid grid-cols-3 gap-1.5 font-mono tabular-nums text-[10px]">
+            <div className="p-2 rounded-md bg-[#141E2B] border border-slate-800/85 grid grid-cols-3 gap-1.5 font-mono tabular-nums text-[10px]">
               <div>
                 <span className="text-slate-400 block">RMS Err</span>
-                <span className="text-cyan-300">
+                <span className="text-[#E8E9E2]">
                   {fmt(metricJ.rmsError * (isRevJ ? RAD2DEG : 1), 3)} {isRevJ ? '°' : 'm'}
                 </span>
               </div>

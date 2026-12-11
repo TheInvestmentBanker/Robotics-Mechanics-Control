@@ -1,6 +1,5 @@
 {
-  "name": "Robotics Lab — Interactive Mechanics & Control Studio",
-  "description": "Interactive robotics engineering workstation for Denavit-Hartenberg kinematics, homogeneous transforms, Jacobians, Lagrangian dynamics, PID control, and NIT Jalandhar MEPE-423 curriculum labs.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "Robotics Mechanics & Control",
+  "description": "Interactive robotics engineering workstation for Denavit-Hartenberg kinematics, dynamics, control, multi-robot collaboration, mobile navigation, computer vision, smart factory digital twin, PLC/HMI, industrial networks/SCADA, and engineering optimization labs.",
+  "requestFramePermissions": []
 }

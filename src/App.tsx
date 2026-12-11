@@ -2,9 +2,14 @@ import { useEffect, useState } from 'react';
 import {
   Award,
   BookOpen,
+  CircuitBoard,
   ClipboardCheck,
   Cpu,
+  Factory,
   FlaskConical,
+  Info,
+  Microscope,
+  Network,
   SlidersHorizontal,
   Sparkles,
   Table2,
@@ -18,6 +23,15 @@ import {
   ExperimentsView,
   ProgressView,
 } from './components/AcademyViews';
+import { AboutUsView } from './components/AboutUsView';
+import { FactoryStudioView } from './components/factory/FactoryStudioView';
+import { NetworkScadaStudioView } from './components/network/NetworkScadaStudioView';
+import { PlcStudioView } from './components/plc/PlcStudioView';
+import { ResearchStudioView } from './components/research/ResearchStudioView';
+import { useFactoryStore } from './store/useFactoryStore';
+import { useNetworkStore } from './store/useNetworkStore';
+import { usePlcStore } from './store/usePlcStore';
+import { useResearchStore } from './store/useResearchStore';
 import { GuidedDemoOverlay } from './components/GuidedDemoOverlay';
 import { MathInspectorPanel } from './components/MathInspectorPanel';
 import { RobotConfigPanel } from './components/RobotConfigPanel';
@@ -54,8 +68,50 @@ export default function App() {
   const missionPlaying = useLabStore((s) => s.missionPlaying);
   const mobileModeEnabled = useLabStore((s) => s.mobileModeEnabled);
 
-  // App-wide section mode: Engineering Workbench vs Learning Academy / Experiments / Assessments / Progress
-  const [appMode, setAppMode] = useState<AppViewMode>('workbench');
+  // App-wide section mode synced safely with URL hash for browser Back/Forward support
+  const validModes: AppViewMode[] = [
+    'workbench',
+    'factory',
+    'plc',
+    'network',
+    'research',
+    'academy',
+    'experiments',
+    'assessments',
+    'progress',
+    'about',
+  ];
+  const readHashMode = (): AppViewMode => {
+    try {
+      const h = window.location.hash.replace(/^#/, '') as AppViewMode;
+      return validModes.includes(h) ? h : 'workbench';
+    } catch {
+      return 'workbench';
+    }
+  };
+  const [appMode, setAppModeState] = useState<AppViewMode>(readHashMode);
+  const setAppMode = (mode: AppViewMode) => {
+    setAppModeState(mode);
+    try {
+      const nextHash = `#${mode}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, '', nextHash);
+      }
+    } catch {
+      // Ignore history errors in restricted sandboxes
+    }
+  };
+  useEffect(() => {
+    const onHashOrPop = () => {
+      setAppModeState(readHashMode());
+    };
+    window.addEventListener('popstate', onHashOrPop);
+    window.addEventListener('hashchange', onHashOrPop);
+    return () => {
+      window.removeEventListener('popstate', onHashOrPop);
+      window.removeEventListener('hashchange', onHashOrPop);
+    };
+  }, []);
   const [selectedExpId, setSelectedExpId] = useState<string>('exp-1');
   const setLastAccessedLesson = useProgressStore((s) => s.setLastAccessedLesson);
 
@@ -208,10 +264,10 @@ export default function App() {
   ];
 
   return (
-    <div className="h-screen w-screen bg-[#080B11] text-[#E6ECF5] flex flex-col overflow-hidden">
+    <div className="h-screen w-screen bg-[#141E2B] text-[#E8E9E2] flex flex-col overflow-hidden">
       {/* Compact Top Bar: [Brand] — [Mode Switcher + Workbench Nav] — [Reset Home] */}
-      <header className="h-12 shrink-0 flex items-center justify-between gap-4 px-4 bg-[#0A0E16] border-b border-slate-800/90 no-print overflow-x-auto">
-        <div className="flex items-center gap-4 shrink-0">
+      <header className="h-12 sm:h-14 shrink-0 flex items-center justify-between gap-4 px-3 sm:px-4 bg-[#141E2B] border-b border-[#405B72] no-print overflow-x-auto">
+        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
           <a
             href="#manipulator-studio"
             onClick={(e) => {
@@ -219,23 +275,35 @@ export default function App() {
               setAppMode('workbench');
               selectRobot('planar-2r');
             }}
-            className="font-display text-[15px] font-semibold tracking-tight text-slate-100 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 sm:gap-2.5 text-[#E8E9E2] hover:text-[#B2C1C5] transition-colors whitespace-nowrap shrink-0"
           >
-            Robotics Lab
+            <img
+              src="/images/robotics-manipulator-logo.png"
+              alt="Robotics Mechanics & Control logo"
+              className="h-9 sm:h-11 w-auto object-contain shrink-0 select-none"
+            />
+            <span className="font-display text-[13px] sm:text-[15px] font-semibold tracking-tight">
+              Robotics Mechanics &amp; Control
+            </span>
           </a>
 
           <div
             role="tablist"
             aria-label="Application Mode"
-            className="flex items-center gap-1 p-0.5 bg-[#080B11] border border-slate-800 rounded-md"
+            className="flex items-center gap-1 p-0.5 bg-[#26394D] border border-[#405B72] rounded-md overflow-x-auto max-w-full"
           >
             {(
               [
                 ['workbench', 'Workbench', Cpu],
+                ['factory', 'Factory Studio', Factory],
+                ['plc', 'PLC Studio', CircuitBoard],
+                ['network', 'Net / SCADA', Network],
+                ['research', 'Research', Microscope],
                 ['academy', 'Academy', BookOpen],
                 ['experiments', 'Experiments', FlaskConical],
                 ['assessments', 'Assessments', ClipboardCheck],
                 ['progress', 'Progress', Award],
+                ['about', 'About Us', Info],
               ] as const
             ).map(([mode, label, Icon]) => {
               const active = appMode === mode;
@@ -248,8 +316,8 @@ export default function App() {
                   onClick={() => setAppMode(mode)}
                   className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-[#152233] text-cyan-200 border border-cyan-500/45'
-                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                      ? 'bg-[#71899B] text-[#141E2B] font-semibold border border-[#B2C1C5]/60'
+                      : 'text-[#B2C1C5] hover:text-[#E8E9E2] hover:bg-[#405B72]/60 border border-transparent'
                   }`}
                 >
                   <Icon className="w-3 h-3" />
@@ -269,8 +337,8 @@ export default function App() {
                 onClick={item.onClick}
                 className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
                   item.active
-                    ? 'text-cyan-300 border-cyan-400'
-                    : 'text-slate-400 hover:text-slate-100 border-transparent'
+                    ? 'text-[#E8E9E2] border-[#71899B]'
+                    : 'text-[#B2C1C5] hover:text-[#E8E9E2] border-transparent'
                 }`}
               >
                 {item.label}
@@ -293,8 +361,8 @@ export default function App() {
             }}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               guidedDemoActive
-                ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/70 hover:bg-cyan-500/30'
-                : 'bg-[#132232] text-cyan-300 border-cyan-500/45 hover:bg-[#192D42]'
+                ? 'bg-[#71899B] text-[#141E2B] font-semibold border-[#B2C1C5]'
+                : 'bg-[#26394D] text-[#E8E9E2] border-[#71899B]/70 hover:bg-[#405B72]'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -305,7 +373,7 @@ export default function App() {
             <button
               type="button"
               onClick={resetHome}
-              className="px-3.5 py-1.5 text-xs font-medium text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3.5 py-1.5 text-xs font-semibold text-[#141E2B] bg-[#B2C1C5] hover:bg-[#E8E9E2] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Reset Home
             </button>
@@ -313,7 +381,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setAppMode('workbench')}
-              className="px-3 py-1.5 text-xs font-medium text-cyan-200 bg-[#132232] hover:bg-[#192D42] border border-cyan-500/45 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3 py-1.5 text-xs font-medium text-[#E8E9E2] bg-[#405B72] hover:bg-[#71899B] hover:text-[#141E2B] border border-[#71899B]/70 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Open 3D Workbench
             </button>
@@ -321,6 +389,15 @@ export default function App() {
         </div>
       </header>
 
+      {appMode === 'factory' && <FactoryStudioView />}
+      {appMode === 'plc' && <PlcStudioView onOpenFactoryView={() => setAppMode('factory')} />}
+      {appMode === 'network' && (
+        <NetworkScadaStudioView
+          onOpenFactoryView={() => setAppMode('factory')}
+          onOpenPlcView={() => setAppMode('plc')}
+        />
+      )}
+      {appMode === 'research' && <ResearchStudioView />}
       {appMode === 'academy' && (
         <AcademyView
           onSwitchMode={setAppMode}
@@ -336,6 +413,22 @@ export default function App() {
             setActiveInspectorTab(tab);
             setAppMode('workbench');
           }}
+          onOpenFactoryTab={(tab) => {
+            useFactoryStore.getState().setActiveSubTab(tab);
+            setAppMode('factory');
+          }}
+          onOpenPlcTab={(tab) => {
+            usePlcStore.getState().setActiveSubTab(tab);
+            setAppMode('plc');
+          }}
+          onOpenNetworkTab={(tab) => {
+            useNetworkStore.getState().setActiveSubTab(tab);
+            setAppMode('network');
+          }}
+          onOpenResearchTab={(tab) => {
+            useResearchStore.getState().setActiveSubTab(tab);
+            setAppMode('research');
+          }}
         />
       )}
       {appMode === 'assessments' && <AssessmentsView />}
@@ -344,6 +437,17 @@ export default function App() {
           onOpenLesson={(lessonId) => {
             setLastAccessedLesson(lessonId);
             setAppMode('academy');
+          }}
+        />
+      )}
+      {appMode === 'about' && (
+        <AboutUsView
+          onNavigateMode={(mode, tab) => {
+            if (tab) {
+              setRightPanelOpen(true);
+              setActiveInspectorTab(tab);
+            }
+            setAppMode(mode);
           }}
         />
       )}
@@ -371,17 +475,17 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileDrawer('left')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-200 bg-[#111622] border border-slate-700 rounded-md cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#E8E9E2] bg-[#26394D] border border-[#71899B] rounded-md cursor-pointer"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#B2C1C5]" />
               <span>Robot</span>
             </button>
             <button
               type="button"
               onClick={() => setMobileDrawer('right')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-200 bg-[#111622] border border-slate-700 rounded-md cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#E8E9E2] bg-[#26394D] border border-[#71899B] rounded-md cursor-pointer"
             >
-              <Table2 className="w-3.5 h-3.5 text-cyan-400" />
+              <Table2 className="w-3.5 h-3.5 text-[#B2C1C5]" />
               <span>Math & Axes</span>
             </button>
           </div>
@@ -398,23 +502,23 @@ export default function App() {
         {mobileDrawer !== 'none' && (
           <div className="lg:hidden fixed inset-0 z-40 flex">
             <div
-              className="fixed inset-0 bg-black/60"
+              className="fixed inset-0 bg-[#141E2B]/75"
               onClick={() => setMobileDrawer('none')}
             />
             <div
-              className={`relative z-50 h-full w-[310px] max-w-[88vw] bg-[#0D111A] flex flex-col shadow-2xl ${
-                mobileDrawer === 'right' ? 'ml-auto' : ''
+              className={`relative z-50 h-full w-[310px] max-w-[88vw] bg-[#26394D] flex flex-col shadow-xl border-r border-[#405B72] ${
+                mobileDrawer === 'right' ? 'ml-auto border-r-0 border-l' : ''
               }`}
             >
-              <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-800 bg-[#0A0E16]">
-                <span className="text-xs font-semibold text-slate-200">
+              <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#405B72] bg-[#141E2B]">
+                <span className="text-xs font-semibold text-[#E8E9E2]">
                   {mobileDrawer === 'left' ? 'Robot Configuration' : 'Mathematical Inspector'}
                 </span>
                 <button
                   type="button"
                   onClick={() => setMobileDrawer('none')}
                   aria-label="Close drawer"
-                  className="p-1 text-slate-400 hover:text-slate-100 rounded cursor-pointer"
+                  className="p-1 text-[#B2C1C5] hover:text-[#E8E9E2] rounded cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -431,7 +535,7 @@ export default function App() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-4 right-4 z-40 max-w-sm px-3.5 py-2 text-xs text-slate-100 bg-[#131C2B] border border-cyan-500/45 rounded-md shadow-lg"
+            className="fixed bottom-4 right-4 z-40 max-w-sm px-3.5 py-2 text-xs text-[#E8E9E2] bg-[#26394D] border border-[#71899B] rounded-md shadow-md"
           >
             {statusMessage}
           </div>

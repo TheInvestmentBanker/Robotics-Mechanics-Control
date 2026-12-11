@@ -96,11 +96,24 @@ npm run build    # Production build into dist/ with service worker + manifest
 ```
 
 ### Offline & Installable PWA Support
-- Production builds register [`public/sw.js`](./public/sw.js) alongside [`public/manifest.webmanifest`](./public/manifest.webmanifest) and vector app icon [`public/icon.svg`](./public/icon.svg).
+- Production builds register [`public/sw.js`](./public/sw.js) alongside [`public/manifest.webmanifest`](./public/manifest.webmanifest), multi-resolution favicon [`public/favicon.ico`](./public/favicon.ico), and PNG application icons (`public/icon-192x192.png`, `public/icon-512x512.png`, `public/apple-touch-icon.png`).
 - All fonts rely on system UI/monospace stacks plus locally bundled KaTeX `.woff2` assets—zero requests go to external font or CDN hosts.
 - Vite dev mode does not register the service worker so HMR stays fast and predictable.
 
 ---
+
+## Completed Milestones Checklist
+
+- [x] **Core Kinematics, Dynamics & Control (Milestones 2–5):** 5 manipulators + custom DH builder, FK/IK, geometric Jacobians, RNEA dynamics, Cubic/Quintic/Trapezoidal trajectories, and RK4 PID/computed-torque control.
+- [x] **Interactive Learning Academy & Offline PWA Showcase (Milestones 6–8):** Structured Academy lessons, experiments, assessments, Guided 8-stage PUMA 560 Demo, Cartesian planning, and geometric collision detection.
+- [x] **Dual-Robot Collaboration, Calibration, Impedance, Sensors & RRT/PRM (Milestone 9):** Multi-robot `{W}` workspace, pick-handover-place, LM DH calibration, impedance walls, Kalman sensor filtering, and RRT/PRM planners.
+- [x] **Mobile Robotics, LiDAR Mapping, A*, EKF & KaTeX Typography (Milestone 10):** Differential-drive kinematics, 2D LiDAR occupancy mapping, A* navigation, EKF localization, mobile manipulation, and standardized KaTeX equation typography.
+- [x] **Computer Vision & Autonomous Mission (Milestone 11):** `Cam`, `CV/Pose`, `Servo`, `BT`, and `Mission` Workbench tabs showing offscreen camera capture, side-by-side filtered & HSV segmentation canvases, IBVS pixel convergence, live Behavior Tree status execution, and full autonomous mobile pick-and-place verification.
+- [x] **Smart Factory & Digital Twin Studio (Milestone 12):** `Factory Studio` mode running the automated Component Manufacturing & Sorting Line alongside the 3D Factory viewport, interactive layout designer, conveyor photo-eye sensors, 4-policy scheduling benchmarks, live OEE dashboard charts, fault injection recovery, and executable workflow DAG compiler.
+- [x] **Industrial PLC & Automation Control Studio (Milestone 13):** `PLC Studio` mode executing deterministic virtual PLC scan cycles, Ladder Logic diagrams with TON/TOF/TP timers & CTU/CTD/CTUD counters, typed Function-Block graphs, 0–10V / 4–20mA analog scaling, operational interlocks, Sequential Function Charts (SFC), trajectory-backed robot programs, Industrial HMI & Alarm lifecycle logs connected directly to Smart Factory conveyors and workstations.
+- [x] **Industrial Communication Networks, SCADA & Distributed Systems (Milestone 14):** `Net / SCADA` mode providing interactive topology design (`Star`, `Line`, `Ring`, `Bus`, `Hierarchical`), IPv4 & CIDR subnet validation, simulated Modbus TCP (`FC01–06`, `FC15–16`, MBAP/exceptions) & Modbus RTU (`CRC-16 0xA001` + serial timing), educational OPC UA address space & subscriptions, SCADA tags (`Good`/`Uncertain`/`Bad`/`Stale`) & Process Graphics, in-memory Historian (`Periodic` & `COV Deadband`, CSV/JSON export), Distributed PLCs (`PLC-1`, `PLC-2`, `PLC-3`) coupled on a single shared clock with the Smart Factory, redundant failover, partition timeout hold, and a defensive OT cybersecurity audit lab.
+- [x] **Platform Identity & About Us Showcase (Milestone 15):** Dedicated `About Us` mode introducing platform creator Rahul Gupta, academic faculty profile for Professor Joseph Anand Vaz (Department of Mechanical Engineering, NIT Jalandhar), live derived platform scale metrics, engineering disciplines navigation, and educational philosophy.
+- [x] **Research, System Identification & Engineering Optimization Studio (Milestone 16):** `Research` mode providing 12 physics-connected engineering case studies, deterministic DAQ with CSV/JSON export & strict unit-validated import (`simulated` vs `imported` provenance), signal processing & Hann/Rectangular FFT spectrum analysis, Levenberg–Marquardt & linear least-squares System Identification with rank/collinearity diagnostics, multi-model window comparison, constrained optimizers (`Nelder–Mead`, `Gradient Descent`, `Damped Newton`, `Coordinate Descent`, `Bounded 1D`), seeded Monte Carlo uncertainty propagation, finite-difference sensitivity, Persistent Excitation design, local Research Notebook persistence, and a 15-section Technical Report generator.
 
 ## Portfolio Screenshot Checklist
 
@@ -109,5 +122,4 @@ When preparing presentation slides or portfolio screenshots from a live run of `
 - [ ] **Guided Demo Overlay:** Stage 4 (Inverse Kinematics) showing multiple FK-verified branch pills overlaid cleanly on the PUMA 560 viewport.
 - [ ] **Closed-Loop Control Plot:** Stage 7 / Control tab showing actual vs. reference tracking curves, torque saturation bounds, and RMS tracking error.
 - [ ] **Academy Module View:** A lesson in `Academy` mode displaying KaTeX derivations and interactive sandbox launch controls.
-- [ ] **PWA / Offline Audit:** Browser DevTools Application panel confirming `manifest.webmanifest`, local SVG icon, and zero external network requests.
-- [ ] **Computer Vision & Autonomous Mission (Milestone 11):** `Cam`, `CV/Pose`, `Servo`, `BT`, and `Mission` Workbench tabs showing offscreen camera capture, side-by-side filtered & HSV segmentation canvases, IBVS pixel convergence, live Behavior Tree status execution, and full autonomous mobile pick-and-place verification.
+- [ ] **PWA / Offline Audit:** Browser DevTools Application panel confirming `manifest.webmanifest`, local PNG/ICO icons, and zero external network requests.

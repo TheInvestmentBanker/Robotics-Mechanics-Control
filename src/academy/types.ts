@@ -1,6 +1,16 @@
 import type { RobotId } from '../math/robots';
 
-export type AppViewMode = 'workbench' | 'academy' | 'experiments' | 'assessments' | 'progress';
+export type AppViewMode =
+  | 'workbench'
+  | 'factory'
+  | 'plc'
+  | 'network'
+  | 'research'
+  | 'academy'
+  | 'experiments'
+  | 'assessments'
+  | 'progress'
+  | 'about';
 
 export type VisualizerKind =
   | 'transforms'
@@ -92,7 +102,31 @@ export interface ExperimentSpec {
     | 'vision-cv'
     | 'vision-servo'
     | 'vision-bt'
-    | 'vision-mission';
+    | 'vision-mission'
+    | 'factory-designer'
+    | 'factory-stations'
+    | 'factory-sched'
+    | 'factory-faults'
+    | 'factory-oee'
+    | 'factory-workflow'
+    | 'plc-scan'
+    | 'plc-io'
+    | 'plc-ladder'
+    | 'plc-timers'
+    | 'plc-hmi'
+    | 'plc-robot'
+    | 'net-topology'
+    | 'net-modbus'
+    | 'net-opcua'
+    | 'net-scada'
+    | 'net-historian'
+    | 'net-security'
+    | 'res-daq'
+    | 'res-signal'
+    | 'res-sysid'
+    | 'res-opt'
+    | 'res-mc'
+    | 'res-design';
 }
 
 export interface AssessmentQuestion {
